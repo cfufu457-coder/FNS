@@ -1,0 +1,172 @@
+/* One durable transaction at a time. Never use browser storage when mounted
+   inside either desktop host. A failed read is NOT a fresh workspace. */
+const KEY = 'detectiveBoardsV2', IDB_NAME = 'fns-database', IDB_STORE = 'kv';
+const FNS_MAX_BYTES = 64 * 1024 * 1024;
+const FNS_NATIVE = window.fnsWin.native;
+let db = null, idbPromise = null, saveTimer = null, savePending = null;
+let revision = 0, persisted = 0, started = false, closing = false;
+let snapshotNeeded = false;
+const pendingJobs = new Set();
+
+function progress(promise) {
+  pendingJobs.add(promise);
+  const done = () => pendingJobs.delete(promise);
+  promise.then(done, done);
+  return promise;
+}
+
+function idb() {
+  if (!idbPromise) idbPromise = new Promise((resolve, reject) => {
+    const rq = indexedDB.open(IDB_NAME, 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore(IDB_STORE);
+    rq.onsuccess = () => resolve(rq.result);
+    rq.onerror = () => reject(rq.error);
+    rq.onblocked = () => reject(new Error('IndexedDB blocked'));
+  });
+  return idbPromise;
+}
+async function idbGet(key) {
+  const d = await idb();
+  return new Promise((resolve, reject) => {
+    const rq = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+    rq.onsuccess = () => resolve(rq.result);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+async function idbSet(key, value) {
+  const d = await idb();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(IDB_STORE, 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error || new Error('IndexedDB'));
+    tx.objectStore(IDB_STORE).put(value, key);
+  });
+}
+async function readWorkspace() {
+  let stored;
+  if (FNS_NATIVE) {
+    stored = await window.fnsWin.load();
+    if (stored === undefined) throw new Error('No response from FNS');
+  } else {
+    if (!(location.protocol === 'file:' ||
+      (['http:', 'https:'].includes(location.protocol) &&
+        ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)))) {
+      throw new Error('FNS desktop bridge unavailable');
+    }
+    stored = await idbGet('db');
+    if (stored == null) stored = JSON.parse(localStorage.getItem(KEY));
+    if (stored == null) {
+      const o = JSON.parse(localStorage.getItem('detectiveBoard'));
+      if (o && Array.isArray(o.notes) && o.notes.length) {
+        stored = {boards: [{...o, id: 'b' + Date.now(), name: o.name || 'Доска №1',
+          created: Date.now(), updated: Date.now()}], boardLinks: []};
+      }
+    }
+  }
+  if (stored == null) return {boards: [], boardLinks: [], settings: {}};
+  if (!Array.isArray(stored.boards)) throw new Error('Invalid FNS workspace');
+  return window.fnsClean.db(stored);
+}
+
+function snapshotEditor() {
+  if (snapshotNeeded && focusNote) focusNote.html = nfEditor.innerHTML;
+  snapshotNeeded = false;
+}
+
+function issueLabel(key) {
+  const copy = {
+    read: ['Ошибка загрузки. Данные не перезаписаны.', 'Памылка загрузкі. Даныя не перазапісаны.', 'Could not load. Existing data was not overwritten.', 'Laden fehlgeschlagen. Daten unverändert.', 'Chargement impossible. Données inchangées.', '载入失败。原数据未被覆盖。', 'लोड नहीं हुआ। पुराना डेटा सुरक्षित है।', '読み込めません。元のデータは変更されていません。'],
+    write: ['Изменения не сохранены. Повтори попытку перед закрытием.', 'Змены не захаваны. Паўтарыце спробу.', 'Unsaved changes. Retry before closing.', 'Änderungen nicht gespeichert. Bitte erneut versuchen.', 'Modifications non enregistrées. Réessayez avant de fermer.', '更改未保存。关闭前请重试。', 'बदलाव सहेजे नहीं गए। फिर कोशिश करें।', '保存できませんでした。閉じる前に再試行してください。'],
+    retry: ['Повторить', 'Паўтарыць', 'Retry', 'Erneut versuchen', 'Réessayer', '重试', 'फिर से', '再試行'],
+    leave: ['Закрыть без сохранения изменений?', 'Закрыць без захавання?', 'Close without saving changes?', 'Ohne Speichern schließen?', 'Fermer sans enregistrer ?', '放弃更改并关闭？', 'बिना सहेजे बंद करें?', '保存せずに閉じますか？'],
+    large: ['Размер файла не должен превышать 64 МиБ.', 'Не больш за 64 МіБ.', 'The file must be 64 MiB or smaller.', 'Maximale Größe: 64 MiB.', 'Taille maximale : 64 Mio.', '最大文件大小：64 MiB。', 'अधिकतम 64 MiB।', 'ファイルは64 MiB以下にしてください。'],
+    exporting: ['Не удалось экспортировать доску.', 'Экспарт не атрымаўся.', 'Could not export the board.', 'Export fehlgeschlagen.', 'Exportation impossible.', '导出失败。', 'निर्यात नहीं हुआ।', 'エクスポートできません。']
+  };
+  return copy[key][LANGS.indexOf(lang())] || copy[key][2];
+}
+
+function showStorageError(err, loading = false) {
+  const current = document.getElementById('storageIssue');
+  if (current) current.remove();
+  const panel = document.createElement('div');
+  panel.id = 'storageIssue';
+  panel.setAttribute('role', 'alert');
+  panel.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:110000;background:#251048;color:#fff;border:1px solid #c084fc;border-radius:16px;padding:14px 18px;font:600 14px Montserrat,system-ui;max-width:90vw;overflow-wrap:anywhere;box-shadow:0 12px 40px #0008;';
+  const detail = String(err?.message || '').slice(0, 320);
+  panel.textContent = issueLabel(loading ? 'read' : 'write') + (detail ? ' ' + detail : '');
+  if (!loading) {
+    const retry = document.createElement('button');
+    retry.className = 'btn';
+    retry.type = 'button';
+    retry.textContent = issueLabel('retry');
+    retry.style.marginLeft = '10px';
+    retry.addEventListener('click', () => flushDb().catch(e => showStorageError(e)));
+    panel.append(retry);
+  }
+  document.body.append(panel);
+}
+
+function persistDb() {
+  if (!started || !db) return;
+  ++revision;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => flushDb().catch(e => { if (!closing) showStorageError(e); }), 160);
+}
+
+async function flushDb() {
+  clearTimeout(saveTimer);
+  if (!started || !db) return;
+  // Await a slow write, then persist the latest edit as a distinct revision.
+  // Never report a successful close before the final ACK is received.
+  while (persisted < revision) {
+    if (savePending) {
+      await savePending;
+      continue;
+    }
+    const target = revision;
+    snapshotEditor();
+    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(() => {
+      persisted = target;
+      document.getElementById('storageIssue')?.remove();
+    });
+    savePending = flight;
+    try {
+      await flight;
+    } finally {
+      if (savePending === flight) savePending = null;
+    }
+  }
+}
+
+if (FNS_NATIVE) {
+  window.fnsWin.onClose(async () => {
+    if (closing) return;
+    closing = true;
+    document.body.inert = true;
+    try {
+      // Imports and image decoding can complete during a window-close request.
+      while (pendingJobs.size) await Promise.allSettled([...pendingJobs]);
+      await flushDb();
+      await window.fnsWin.close();
+    } catch (e) {
+      // Even if native dialogs are disabled, the safe default is to keep
+      // unsaved data in the running process and let the user retry.
+      if (window.confirm(issueLabel('write') + '\n' + String(e?.message || '') +
+          '\n\n' + issueLabel('leave'))) {
+        await window.fnsWin.close();
+        return;
+      }
+      closing = false;
+      document.body.inert = !started;
+      showStorageError(e);
+      window.fnsWin.cancelClose().catch(() => {});
+    }
+  });
+} else {
+  window.addEventListener('pagehide', () => {
+    if (started && persisted !== revision) flushDb().catch(console.warn);
+  });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !closing) flushDb().catch(e => showStorageError(e));
+});

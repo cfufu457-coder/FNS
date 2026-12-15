@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FNS</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @SCRIPT_HASHES@; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<style><!-- include:fonts.css --></style>
+<style>
+:root{--ph:"Напиши что-нибудь...";--noname:"Без названия";--threadGlow:#c9707f55;--c1:#7c3aed;--c2:#db2777;--c3:#2563eb}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:'Montserrat',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;background:transparent}
+#bgGrad{position:fixed;inset:0;z-index:-2;pointer-events:none;transition:opacity .2s;
+ background:linear-gradient(115deg,#140a28,#251048,#171036,#2f1355,#140a28);
+ background:linear-gradient(115deg,color-mix(in srgb,var(--c1) 30%,#0b0616) 0%,color-mix(in srgb,var(--c2) 34%,#100824) 35%,color-mix(in srgb,var(--c3) 28%,#0c0a1e) 65%,color-mix(in srgb,var(--c1) 36%,#0b0616) 100%);
+ background-size:320% 320%;animation:bgshift 40s ease infinite}
+#blurOverlay{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;
+ backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);
+ transition:opacity .3s ease,backdrop-filter .3s ease,-webkit-backdrop-filter .3s ease}
+body.win-inactive #blurOverlay{opacity:1;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+@keyframes bgshift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.blob{position:fixed;border-radius:50%;filter:blur(85px);pointer-events:none;z-index:0;transition:background .3s}
+.b1{width:56vw;height:56vw;background:#7c3aed;opacity:.5;top:-14%;left:-10%;animation:drift1 60s ease-in-out infinite alternate}
+.b2{width:50vw;height:50vw;background:#db2777;opacity:.42;bottom:-18%;right:-8%;animation:drift2 72s ease-in-out infinite alternate}
+.b3{width:42vw;height:42vw;background:#2563eb;opacity:.36;top:35%;left:55%;animation:drift3 84s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(10vw,8vh) scale(1.08)}}
+@keyframes drift2{to{transform:translate(-9vw,-8vh) scale(1.05)}}
+@keyframes drift3{to{transform:translate(-12vw,6vh) scale(.92)}}
+#bg{position:fixed;inset:0;z-index:1;pointer-events:none;transition:opacity .3s}
+body.no-shapes #bg{opacity:0}
+body.no-blobs .blob{opacity:0!important}
+body.bg-dim .blob{opacity:calc(var(--blob-op,.5)*.45)!important}
+body.bg-dim{background-opacity:.6}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50;transition:opacity .35s ease}
+#fade.on{opacity:1;pointer-events:auto}
+/* загрузочный факт */
+#loadtip{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;pointer-events:none;padding:20px;text-align:center}
+#loadtip.show{display:flex}
+#loadBox{max-width:560px;width:100%;background:rgba(20,10,40,.65);border:1px solid rgba(196,144,255,.35);border-radius:20px;padding:22px 26px;backdrop-filter:blur(6px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#loadTitle{font-weight:700;font-size:18px;color:#f0eaff;margin-bottom:10px}
+#loadText{color:#cbb8f0;font-size:14px;line-height:1.55}
+body.inhub #toolbar,body.inhub #wrap,body.inhub #zoomer{display:none}
+#toolbar{position:relative;z-index:3;padding:12px 18px;background:rgba(16,8,34,.55);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.09);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#logo{font-weight:700;font-size:17px;letter-spacing:.4px;margin-right:6px;background:linear-gradient(90deg,#c084fc,#f472b6,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent;caret-color:#fff;border-radius:8px;padding:2px 6px;outline:none;cursor:text;min-width:60px}
+#logo:focus{box-shadow:0 0 0 1px rgba(192,132,252,.5)}
+.btn{font-family:'Montserrat',sans-serif;font-weight:600;font-size:14px;color:#fff;padding:10px 20px;border-radius:999px;border:none;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 4px 18px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .15s,box-shadow .15s;white-space:nowrap;text-align:center}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(168,85,247,.6),inset 0 1px 0 rgba(255,255,255,.28)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn.pink{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+.btn.blue{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+.btn.dim2{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);box-shadow:none}
+.btn.active{background:linear-gradient(135deg,#f43f5e,#fb7185);box-shadow:0 0 24px rgba(244,63,94,.75),inset 0 1px 0 rgba(255,255,255,.3)}
+#wipe{white-space:normal;line-height:1.15}
+#search{font-family:'Montserrat',sans-serif;font-weight:500;font-size:14px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:10px 18px;outline:none;width:220px;transition:border-color .15s,box-shadow .15s,background .15s}
+#search::placeholder{color:#9d8bc7}
+#search:focus{border-color:#a855f7;box-shadow:0 0 16px rgba(168,85,247,.4);background:rgba(255,255,255,.12)}
+#count{font-size:12.5px;color:#fbbf24;font-weight:600;min-width:90px}
+#hint{font-size:12px;color:#b3a5d9;margin-left:auto;font-weight:500}
+#wrap{position:relative;z-index:2;flex:1;overflow:hidden;cursor:grab;touch-action:none}
+#board{position:absolute;top:0;left:0;min-width:2600px;min-height:1800px;width:2600px;height:1800px;transform-origin:0 0;background-image:radial-gradient(rgba(200,160,255,.12) 1px,transparent 1.6px);background-size:32px 32px}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lines line{pointer-events:stroke;cursor:pointer;filter:drop-shadow(0 0 3px var(--threadGlow))}
+.note{position:absolute;width:240px;background:linear-gradient(155deg,rgba(66,38,120,.78),rgba(24,12,50,.9));backdrop-filter:blur(10px);border:1px solid rgba(196,144,255,.32);border-radius:16px;padding:10px 12px 26px;color:#ece5ff;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.09);transform:rotate(var(--rot,0deg));cursor:grab;touch-action:none;transition:width .22s ease,box-shadow .2s,border-color .2s,opacity .25s}
+.note:active{cursor:grabbing}
+.note.selected{border-color:#fb7185;box-shadow:0 0 28px rgba(244,63,94,.55),0 14px 40px rgba(0,0,0,.55)}
+.note.found{border-color:#fbbf24;box-shadow:0 0 26px rgba(251,191,36,.45),0 14px 40px rgba(0,0,0,.55)}
+.note.dim{opacity:.12}
+.note.markmode{cursor:crosshair}.note.markmode .editor{cursor:crosshair}
+.note .head{display:flex;justify-content:space-between;align-items:center;gap:6px;row-gap:4px;margin-bottom:4px;flex-wrap:wrap}
+.note .mins{display:flex;gap:6px;flex-wrap:wrap}
+.mini{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:13px;opacity:.8;cursor:pointer;padding:0;flex:none;transition:background .15s,opacity .15s,transform .15s}
+.mini:hover{opacity:1;background:rgba(168,85,247,.4);transform:scale(1.1)}
+.mini.active{background:rgba(168,85,247,.55);opacity:1;border-color:#c084fc}
+.fmt{display:flex;gap:4px;flex-wrap:wrap}
+.note:not(.open) .fmt{display:none}
+.fmtb{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e5dbff;font-size:13px;cursor:pointer;padding:0;font-family:Georgia,serif;transition:background .15s}
+.fmtb:hover{background:rgba(168,85,247,.45)}
+.note .editor{min-height:64px;outline:none;cursor:text;word-break:break-word;font-family:'Caveat',cursive;font-weight:600;font-size:20px;line-height:1.25;color:#f5efff}
+.note:not(.open) .editor{max-height:150px;overflow:hidden;cursor:pointer}
+.note.open .editor:empty:before{content:var(--ph);color:#9d8bc7}
+.note .doc-img,.doc-img{display:block;margin:10px 0;border-radius:12px;overflow:hidden;border:1px solid rgba(196,144,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);position:relative;max-width:100%;clear:both}
+.doc-img img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
+.doc-img.align-left{float:left;margin:4px 16px 8px 0;clear:left}
+.doc-img.align-right{float:right;margin:4px 0 8px 16px;clear:right}
+.doc-img.align-center{float:none;margin:12px auto;clear:both}
+.doc-img.dragging{opacity:.45;outline:2px dashed #c084fc}
+.doc-img .img-bar{display:flex;gap:4px;padding:5px 6px;background:rgba(10,5,22,.72);justify-content:center}
+.doc-img .img-bar button{border:none;background:rgba(255,255,255,.1);color:#e5dbff;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+.doc-img .img-bar button:hover{background:rgba(168,85,247,.5)}
+.doc-img .img-drag{cursor:grab;padding:2px 8px;font-size:11px;color:#9d8bc7;text-align:center;background:rgba(0,0,0,.2)}
+.doc-img:active .img-drag{cursor:grabbing}
+.note .todo-line{display:flex;align-items:flex-start;gap:5px;margin:3px 0}
+.note .todo-chk{cursor:pointer;user-select:none;flex:none;font-size:19px;line-height:1.2;min-width:20px;text-align:center}
+.note .todo-line.done{opacity:.55;text-decoration:line-through}
+.note .flag-palette{position:absolute;top:-4px;left:18px;display:none;gap:4px;z-index:4;flex-wrap:wrap;max-width:140px}
+.note .flag-palette.show{display:flex}
+.note .flag-palette button{width:18px;height:18px;border-radius:5px;border:1px solid rgba(255,255,255,.45);cursor:pointer;padding:0;transition:transform .12s}
+.note .flag-palette button:hover{transform:scale(1.2)}
+.stamp{position:absolute;right:24px;bottom:6px;font-size:10.5px;color:#8f7fc0;text-align:right;font-family:'Montserrat',sans-serif;font-weight:500;user-select:none;pointer-events:none;white-space:nowrap}
+.flag{position:absolute;top:-9px;left:-9px;width:25px;height:25px;z-index:2;border-radius:8px 8px 8px 3px;border:1px solid rgba(255,255,255,.4);box-shadow:0 3px 10px rgba(0,0,0,.45);cursor:pointer;display:grid;place-items:center;font-size:14px;line-height:1;color:#cbb8f0;transition:transform .15s}
+.flag:hover{transform:scale(1.18)}
+.flag.empty{background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.35)}
+.mlines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.note .marks{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mark{position:absolute;width:15px;height:15px;border-radius:50%;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.75);cursor:pointer;pointer-events:auto;touch-action:none}
+.note.markmode .mark{cursor:grab}
+.mark:hover{filter:brightness(1.2)}
+.mark.sel{outline:2px solid #fff;box-shadow:0 0 14px rgba(255,255,255,.6)}
+.rs{position:absolute;right:3px;bottom:3px;width:18px;height:18px;cursor:nwse-resize;opacity:.5;border-radius:0 0 12px 0;background:linear-gradient(135deg,transparent 0 48%,rgba(196,144,255,.9) 48% 55%,transparent 55% 68%,rgba(196,144,255,.9) 68% 75%,transparent 75% 88%,rgba(196,144,255,.9) 88% 95%,transparent 95%)}
+.rs:hover{opacity:1}
+#board.linkmode .note{cursor:pointer}
+#board.linkmode .note .editor,#board.linkmode .note .head,#board.linkmode .note .flag,#board.linkmode .note .marks,#board.linkmode .note .rs{pointer-events:none}
+#zoomer{position:fixed;right:18px;bottom:18px;z-index:3;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#zoomer .row{display:flex;gap:8px}
+.zbtn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(20,10,40,.7);backdrop-filter:blur(10px);color:#fff;font-size:17px;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.4);transition:background .15s,transform .15s}
+.zbtn:hover{background:rgba(124,58,237,.55);transform:translateY(-2px)}
+.zbtn.pct{width:auto;min-width:62px;border-radius:999px;font-family:'Montserrat';font-weight:600;font-size:13px;padding:0 14px}
+#themePanel{position:fixed;top:64px;right:18px;z-index:12;background:linear-gradient(165deg,rgba(45,26,86,.95),rgba(18,10,38,.97));backdrop-filter:blur(18px);border:1px solid rgba(196,144,255,.35);border-radius:20px;padding:20px;display:none;flex-direction:column;gap:11px;box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);width:min(360px,calc(100vw - 24px))}
+#themePanel.show{display:flex}
+#themePanel h4{margin:0 0 2px;font-size:17px;font-weight:700;background:linear-gradient(90deg,#c084fc,#f472b6,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tp-sec{font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:#8f7fc0;font-weight:700;margin-top:6px}
+.tp-row{display:flex;align-items:center;justify-content:space-between;gap:16px;color:#e5dbff;font-size:13px;font-weight:600}
+.tp-row>span:first-child{flex:1;min-width:0}
+#lbLang{flex:none;width:70px}
+.swatch{width:64px;height:34px;border-radius:10px;cursor:pointer;border:2px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 2px 8px rgba(0,0,0,.4);transition:transform .15s;padding:0;flex:none}
+.swatch:hover{transform:scale(1.07)}
+.seg{display:flex;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:3px;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+.segb{border:none;background:transparent;color:#cbb8f0;font-family:'Montserrat';font-weight:600;font-size:12px;padding:5px 10px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+.segb.on{background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 2px 10px rgba(124,58,237,.5)}
+.switch{position:relative;width:46px;height:25px;flex:none;display:inline-block}
+.switch input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0;z-index:2}
+.switch i{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);transition:background .2s}
+.switch i:before{content:'';position:absolute;top:2.5px;left:3px;width:18px;height:18px;border-radius:50%;background:#cbb8f0;transition:transform .2s,background .2s}
+.switch input:checked+i{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+.switch input:checked+i:before{transform:translateX(20px);background:#fff}
+.tp-sep{height:1px;background:linear-gradient(90deg,transparent,rgba(196,144,255,.4),transparent);margin:3px 0}
+.tp-range{-webkit-appearance:none;appearance:none;flex:1;height:8px;border-radius:999px;outline:none;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.1);margin:0}
+.tp-range::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.35);cursor:pointer}
+.tp-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.35);cursor:pointer}
+#cpick,#guide,#trainAsk{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.55);backdrop-filter:blur(4px)}
+#cpick.show,#guide.show,#trainAsk.show{display:flex}
+#cpPanel,#trainPanel{width:min(340px,calc(100vw - 32px));background:linear-gradient(165deg,rgba(45,26,86,.97),rgba(18,10,38,.98));border:1px solid rgba(196,144,255,.4);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
+#cpTitle,#trainTitle{margin:0;font-size:16px;font-weight:700;background:linear-gradient(90deg,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+#cpPrev{height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.3)}
+.cp-row{display:flex;align-items:center;gap:10px;color:#cbb8f0;font-size:11px;font-weight:700}
+.cp-row span{width:16px;flex:none;letter-spacing:.5px}
+#cpick input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:14px;border-radius:999px;outline:none;border:1px solid rgba(255,255,255,.2);margin:0}
+#cpick input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.45);box-shadow:0 1px 6px rgba(0,0,0,.5);cursor:pointer}
+#cpick input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.45);cursor:pointer}
+#cpH{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#cpPresets{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+#cpPresets button{height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.25);cursor:pointer;padding:0;transition:transform .12s}
+#cpPresets button:hover{transform:scale(1.12)}
+.cp-btns{display:flex;gap:10px;justify-content:flex-end}
+#guidePanel{width:min(560px,calc(100vw - 32px));max-height:84vh;overflow:auto;background:linear-gradient(165deg,rgba(45,26,86,.97),rgba(18,10,38,.98));border:1px solid rgba(196,144,255,.4);border-radius:20px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.1)}
+#guideHead{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-18px;margin:-18px -20px 6px;padding:16px 20px;background:linear-gradient(165deg,rgba(45,26,86,.98),rgba(18,10,38,.98));border-bottom:1px solid rgba(196,144,255,.25);border-radius:20px 20px 0 0;z-index:2}
+#guideTitle{margin:0;font-size:17px;font-weight:700;background:linear-gradient(90deg,#c084fc,#f472b6,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#guideBody h5{margin:14px 0 6px;color:#f0eaff;font-size:14px}
+#guideBody ul{margin:0;padding-left:0;color:#cbb8f0;font-size:13px;line-height:1.55;display:flex;flex-direction:column;gap:8px;list-style:none}
+#guideBody .guide-steps li{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(196,144,255,.18);border-radius:12px;padding:10px 12px}
+#guideBody .gnum{flex:none;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;font-family:'Montserrat',sans-serif}
+#guideIntro{color:#cbb8f0;font-size:13.5px;line-height:1.6;margin:0 0 12px;padding:12px 14px;background:rgba(124,58,237,.15);border-radius:12px;border:1px solid rgba(196,144,255,.25)}
+#langPick{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(5,2,12,.7);backdrop-filter:blur(8px)}
+#langPick.show{display:flex}
+#langPanel{width:min(420px,calc(100vw - 32px));background:linear-gradient(165deg,rgba(45,26,86,.98),rgba(18,10,38,.99));border:1px solid rgba(196,144,255,.45);border-radius:24px;padding:28px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 70px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12);text-align:center}
+#langPanel h4{margin:0;font-size:20px;font-weight:700;background:linear-gradient(90deg,#c084fc,#f472b6,#93c5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#langSub{margin:0;color:#9d8bc7;font-size:13px}
+#langBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+#langBtns button{font-family:'Montserrat',sans-serif;font-weight:600;font-size:15px;color:#fff;padding:13px;border-radius:16px;border:1px solid rgba(196,144,255,.35);cursor:pointer;background:rgba(255,255,255,.06);transition:background .15s,transform .15s,box-shadow .15s}
+#langBtns button:hover{background:linear-gradient(135deg,#7c3aed,#a855f7);transform:translateY(-2px);box-shadow:0 8px 26px rgba(124,58,237,.5)}
+#hub{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column}
+#hubTop{padding:36px 30px 8px;text-align:center}
+#hubTitle{display:inline-block;font-size:48px;font-weight:700;letter-spacing:2px;background:linear-gradient(90deg,#c084fc,#f472b6,#93c5fd,#c084fc);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleShift 9s linear infinite}
+@keyframes titleShift{to{background-position:250% 0}}
+#hubSub{color:#9d8bc7;margin-top:6px;font-size:14px}
+#hubBtns{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+#hubHint{margin-top:12px;font-size:12.5px;color:#7f6fae}
+#hubScroll{flex:1;overflow:auto;overscroll-behavior:contain;cursor:grab}
+#hubScroll.panning{cursor:grabbing}
+#hubInner{position:relative;min-height:100%;min-width:100%;background-image:radial-gradient(rgba(200,160,255,.10) 1px,transparent 1.6px);background-size:32px 32px}
+#hubLines{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+#hubLines line{pointer-events:stroke;cursor:pointer;filter:drop-shadow(0 0 3px var(--threadGlow))}
+#hubCards{position:relative;width:100%;min-height:100%}
+#hubCards.linking .bcard{cursor:crosshair}
+.bcard{position:absolute;width:250px;background:linear-gradient(155deg,rgba(66,38,120,.78),rgba(24,12,50,.9));border:1px solid rgba(196,144,255,.32);border-radius:18px;padding:20px;color:#ece5ff;cursor:grab;user-select:none;touch-action:pan-x pan-y;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:box-shadow .18s,border-color .18s}
+.bcard:hover{border-color:rgba(196,144,255,.65);box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.bcard.drag{cursor:grabbing;z-index:6;border-color:rgba(196,144,255,.8);box-shadow:0 26px 60px rgba(0,0,0,.65)}
+.bcard.sel{border-color:#fb7185;box-shadow:0 0 26px rgba(244,63,94,.5)}
+.bcard h3{font-family:'Caveat',cursive;font-size:27px;margin:2px 0 8px;color:#f5efff;outline:none;border-radius:8px;cursor:text;min-height:32px;user-select:text}
+.bcard h3:focus{box-shadow:0 0 0 1px rgba(192,132,252,.6);background:rgba(255,255,255,.05)}
+.bcard h3:empty:before{content:var(--noname);color:#8f7fc0}
+.bcard .meta{font-size:12.5px;color:#9d8bc7}
+.bcard .bopen{margin-top:14px;font-size:13px;color:#c084fc;font-weight:600}
+.bdel{position:absolute;top:10px;right:10px;border:none;cursor:pointer;background:rgba(255,255,255,.08);color:#cbb8f0;border-radius:8px;font-size:12px;padding:4px 8px;font-family:'Montserrat';font-weight:600;transition:background .15s}
+.bdel:hover{background:rgba(244,63,94,.55);color:#fff}
+#empty{width:100%;text-align:center;color:#7f6fae;padding:70px 20px;font-size:15px}
+/* полноэкранная заметка */
+#noteFocus{position:fixed;inset:0;z-index:58;display:none;flex-direction:column;background:rgba(5,2,14,.88);backdrop-filter:blur(12px)}
+#noteFocus.show{display:flex}
+#nfTop{display:flex;align-items:center;gap:12px;padding:12px 18px;background:rgba(16,8,34,.92);border-bottom:1px solid rgba(255,255,255,.1)}
+#nfBack{font-family:'Montserrat',sans-serif;font-weight:600;font-size:14px;color:#fff;padding:10px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:linear-gradient(135deg,#7c3aed,#a855f7);cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(124,58,237,.4)}
+#nfBack:hover{filter:brightness(1.1)}
+#nfTitle{flex:1;font-family:'Montserrat',sans-serif;font-weight:700;font-size:16px;color:#f0eaff}
+#nfStats{font-size:12px;color:#9d8bc7;white-space:nowrap;font-family:'Montserrat',sans-serif}
+#nfTools{display:flex;flex-direction:column;gap:6px;padding:8px 14px;background:rgba(12,6,26,.85);border-bottom:1px solid rgba(255,255,255,.08)}
+.nf-grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nf-grp-lbl{font-family:'Montserrat',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#8f7fc0;min-width:72px}
+.nfb{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#e5dbff;font-size:13px;cursor:pointer;padding:0;font-family:Georgia,serif;transition:background .15s,transform .12s}
+.nfb:hover{background:rgba(168,85,247,.5);transform:translateY(-1px)}
+.nfb.wide{width:auto;padding:0 12px;font-family:'Montserrat',sans-serif;font-size:12px;font-weight:600}
+.nfb.on{background:linear-gradient(135deg,#7c3aed,#a855f7);border-color:transparent}
+#nfBody{flex:1;display:flex;overflow:hidden}
+#nfTplPanel{width:148px;flex:none;padding:14px 10px;background:rgba(10,5,22,.75);border-right:1px solid rgba(255,255,255,.08);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.nf-tpl-lbl{font-family:'Montserrat',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#8f7fc0;margin-bottom:2px}
+#nfTplGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.nf-tpl{width:100%;aspect-ratio:1;border-radius:10px;border:2px solid rgba(255,255,255,.15);cursor:pointer;padding:0;transition:transform .12s,border-color .15s;position:relative}
+.nf-tpl:hover{transform:scale(1.06)}
+.nf-tpl.on{border-color:#c084fc;box-shadow:0 0 14px rgba(192,132,252,.5)}
+.nf-tpl span{position:absolute;bottom:3px;left:0;right:0;font-size:8px;font-family:'Montserrat',sans-serif;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8);text-align:center}
+#nfTplCustom{width:100%;font-family:'Montserrat',sans-serif;font-size:11px;font-weight:600;padding:7px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#e5dbff;cursor:pointer}
+#nfTplCustom:hover{background:rgba(168,85,247,.35)}
+.nf-lines-lbl{display:flex;align-items:center;gap:6px;font-family:'Montserrat',sans-serif;font-size:11px;color:#cbb8f0;cursor:pointer;user-select:none}
+.nf-lines-lbl input{accent-color:#a855f7}
+#nfStickers{display:flex;gap:3px;flex-wrap:wrap}
+#nfStickers button{border:none;background:rgba(255,255,255,.08);border-radius:8px;padding:4px 6px;font-size:16px;cursor:pointer;line-height:1}
+#nfStickers button:hover{background:rgba(168,85,247,.4);transform:scale(1.15)}
+#nfScroll{flex:1;overflow:auto;padding:20px 24px 36px}
+#nfPaper{max-width:780px;margin:0 auto;min-height:calc(100vh - 200px);border-radius:18px;padding:32px 36px 52px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);position:relative;transition:background .3s,color .3s}
+#nfEditor{outline:none;min-height:55vh;font-family:'Caveat',cursive;font-weight:500;font-size:26px;line-height:1.5;word-break:break-word}
+#nfEditor::after{content:'';display:table;clear:both}
+#nfEditor:empty:before{content:var(--ph);opacity:.55}
+#nfEditor h1,#nfEditor h2{font-family:'Montserrat',sans-serif;font-weight:700;margin:14px 0 8px}
+#nfEditor h1{font-size:30px}#nfEditor h2{font-size:23px}
+#nfEditor blockquote{border-left:4px solid #c084fc;margin:12px 0;padding:8px 16px;font-style:italic;background:rgba(255,255,255,.05);border-radius:0 12px 12px 0}
+#nfEditor .hl{background:rgba(251,191,36,.35);border-radius:3px;padding:0 2px}
+#nfEditor .mood{font-size:48px;text-align:center;margin:10px 0;user-select:none}
+#nfEditor .date-stamp{font-family:'Montserrat',sans-serif;font-size:13px;opacity:.7;border-top:1px dashed currentColor;opacity:.55;padding-top:10px;margin-top:20px}
+#nfEditor ul,#nfEditor ol{margin:8px 0;padding-left:24px}
+#nfEditor hr{border:none;border-top:1px dashed currentColor;opacity:.35;margin:18px 0}
+#nfMeta{position:absolute;top:14px;right:18px;font-size:11px;opacity:.55;font-family:'Montserrat',sans-serif}
+.doc-img .img-drag{cursor:grab;padding:5px 8px;font-size:11px;font-family:'Montserrat',sans-serif;font-weight:600;text-align:center;background:rgba(0,0,0,.25);color:inherit;opacity:.8}
+.doc-img .img-drag::before{content:'↕ '}
+body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-events:none;opacity:.12}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(#7c3aed,#a855f7);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+/* Keep every preference accessible on the minimum 900 × 600 window. */
+#themePanel{max-height:calc(100vh - 76px);overflow-y:auto;overscroll-behavior:contain}
+#themePanel>*{flex-shrink:0}
+#langSeg{max-width:76%}
+.bcard h3,#logo{overflow-wrap:anywhere;white-space:pre-wrap}
+#logo{max-width:min(360px,40vw);max-height:4.5em;overflow:auto}
+.bcard h3{max-height:3.75em;overflow:auto}
+#hubCards.linking .bcard h3{pointer-events:none}
+#nfEditor .todo-line.done{opacity:.55;text-decoration:line-through}
+#nfEditor .todo-chk{cursor:pointer;user-select:none}
+</style>
+</head>
+<body inert>
+<div id="bgGrad"></div>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<canvas id="bg"></canvas>
+<div id="blurOverlay"></div>
+<div id="fade"></div>
+<div id="loadtip"><div id="loadBox"><div id="loadTitle"></div><div id="loadText"></div></div></div>
+
+<div id="langPick">
+  <div id="langPanel">
+    <h4>🌐 Language · Язык · Мова</h4>
+    <p id="langSub">Choose your language · Выбери язык · Абяры мову · 选择语言 · 言語を選択</p>
+    <div id="langBtns">
+      <button type="button" data-lang="ru">🇷🇺 Русский</button>
+      <button type="button" data-lang="be">🇧🇾 Беларуская</button>
+      <button type="button" data-lang="en">🇬🇧 English</button>
+      <button type="button" data-lang="de">🇩🇪 Deutsch</button>
+      <button type="button" data-lang="fr">🇫🇷 Français</button>
+      <button type="button" data-lang="zh">🇨🇳 中文</button>
+      <button type="button" data-lang="hi">🇮 हिन्दी</button>
+      <button type="button" data-lang="ja">🇯🇵 日本語</button>
+    </div>
+  </div>
+</div>
+
+<div id="trainAsk">
+  <div id="trainPanel">
+    <h4 id="trainTitle"></h4>
+    <div class="cp-btns">
+      <button type="button" class="btn dim2" id="trainNo"></button>
+      <button type="button" class="btn" id="trainYes"></button>
+    </div>
+  </div>
+</div>
+
+<div id="cpick">
+  <div id="cpPanel">
+    <h4 id="cpTitle"></h4>
+    <div id="cpPrev"></div>
+    <div class="cp-row"><span id="cpLbH"></span><input type="range" id="cpH" min="0" max="360" value="265"></div>
+    <div class="cp-row"><span id="cpLbS"></span><input type="range" id="cpS" min="0" max="100" value="80"></div>
+    <div class="cp-row"><span id="cpLbL"></span><input type="range" id="cpL" min="0" max="100" value="55"></div>
+    <div id="cpPresets"></div>
+    <div class="cp-btns">
+      <button type="button" class="btn dim2" id="cpCancel"></button>
+      <button type="button" class="btn" id="cpOk"></button>
+    </div>
+  </div>
+</div>
+
+<div id="guide">
+  <div id="guidePanel">
+    <div id="guideHead">
+      <h4 id="guideTitle"></h4>
+      <button type="button" class="mini" id="guideClose">✖</button>
+    </div>
+    <div id="guideBody"></div>
+  </div>
+</div>
+
+<div id="hub">
+  <div id="hubTop">
+    <div id="hubTitle">FNS</div>
+    <div id="hubSub"></div>
+    <div id="hubBtns">
+      <button type="button" class="btn" id="newBoard"></button>
+      <button type="button" class="btn pink" id="linkBoards"></button>
+      <button type="button" class="btn blue" id="importBtn"></button>
+      <button type="button" class="btn blue" id="themeBtnHub"></button>
+      <button type="button" class="btn blue" id="helpBtnHub">❔</button>
+    </div>
+    <div id="hubHint"></div>
+  </div>
+  <div id="hubScroll">
+    <div id="hubInner">
+      <svg id="hubLines"></svg>
+      <div id="hubCards"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toolbar">
+  <button type="button" class="btn blue" id="home"></button>
+  <span id="logo" contenteditable="true" spellcheck="false">Доска</span>
+  <button type="button" class="btn" id="add"></button>
+  <button type="button" class="btn pink" id="link"></button>
+  <button type="button" class="btn blue" id="wipe">🗑</button>
+  <button type="button" class="btn blue" id="shareBtn"></button>
+  <button type="button" class="btn blue" id="themeBtn">⚙️</button>
+  <button type="button" class="btn blue" id="helpBtn">❔</button>
+  <input id="search">
+  <span id="count"></span>
+  <span id="hint"></span>
+</div>
+<div id="wrap"><div id="board"><svg id="lines"></svg></div></div>
+
+<div id="themePanel">
+  <h4 id="setT">⚙️</h4>
+  <div class="tp-sec" id="secBg"></div>
+  <div class="tp-row"><span id="lb1"></span><button type="button" class="swatch" id="sw1"></button></div>
+  <div class="tp-row"><span id="lb2"></span><button type="button" class="swatch" id="sw2"></button></div>
+  <div class="tp-row"><span id="lb3"></span><button type="button" class="swatch" id="sw3"></button></div>
+  <div class="tp-row"><span id="lbThread"></span><button type="button" class="swatch" id="swThread"></button></div>
+  <button type="button" class="btn blue" id="themeReset"></button>
+  <div class="tp-sep"></div>
+  <div class="tp-row"><span id="lbLang"></span>
+    <div class="seg" id="langSeg">
+      <button type="button" class="segb" data-lang="ru">RU</button>
+      <button type="button" class="segb" data-lang="be">BE</button>
+      <button type="button" class="segb" data-lang="en">EN</button>
+      <button type="button" class="segb" data-lang="de">DE</button>
+      <button type="button" class="segb" data-lang="fr">FR</button>
+      <button type="button" class="segb" data-lang="zh">中文</button>
+      <button type="button" class="segb" data-lang="hi">हिं</button>
+      <button type="button" class="segb" data-lang="ja">JA</button>
+    </div>
+  </div>
+  <div class="tp-row"><span id="trainTxt"></span>
+    <span class="switch"><input type="checkbox" id="trainToggle" checked><i></i></span>
+  </div>
+  <div class="tp-row"><span id="transTxt"></span>
+    <span class="switch"><input type="checkbox" id="transToggle" checked><i></i></span>
+  </div>
+  <div class="tp-sep"></div>
+  <div class="tp-sec" id="secApp"></div>
+  <div class="tp-row"><span id="lbShapes"></span>
+    <span class="switch"><input type="checkbox" id="shapesToggle" checked><i></i></span>
+  </div>
+  <div class="tp-row"><span id="lbBlobs"></span>
+    <span class="switch"><input type="checkbox" id="blobsToggle" checked><i></i></span>
+  </div>
+  <div class="tp-row"><span id="lbBgOp"></span>
+    <input type="range" class="tp-range" id="bgOp" min="15" max="100" value="100">
+  </div>
+  <div class="tp-row"><span id="lbAppOp"></span>
+    <input type="range" class="tp-range" id="appOp" min="0" max="100" value="100">
+  </div>
+  <div class="tp-row"><span id="lbOnTop"></span>
+    <span class="switch"><input type="checkbox" id="onTopToggle"><i></i></span>
+  </div>
+  <div class="tp-row"><span id="lbBlur"></span>
+    <span class="switch"><input type="checkbox" id="blurToggle" checked><i></i></span>
+  </div>
+  <div class="tp-row"><span id="lbCutscene"></span>
+    <span class="switch"><input type="checkbox" id="cutsceneToggle" checked><i></i></span>
+  </div>
+</div>
+
+<div id="noteFocus">
+  <div id="nfTop">
+    <button type="button" id="nfBack">← Назад</button>
+    <span id="nfTitle">Заметка</span>
+    <span id="nfStats"></span>
+  </div>
+  <div id="nfTools"></div>
+  <div id="nfBody">
+    <div id="nfTplPanel">
+      <div class="nf-tpl-lbl" id="nfTplLbl">Фон</div>
+      <div id="nfTplGrid"></div>
+      <button type="button" id="nfTplCustom">🎨 Свой цвет</button>
+      <label class="nf-lines-lbl"><input type="checkbox" id="nfLinesChk" checked> <span id="nfLinesLbl">Линовка</span></label>
+    </div>
+    <div id="nfScroll">
+      <div id="nfPaper">
+        <div id="nfMeta"></div>
+        <div id="nfEditor" contenteditable="true" spellcheck="true"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="zoomer">
+  <div class="row">
+    <button type="button" class="zbtn" id="zoomOut">−</button>
+    <button type="button" class="zbtn pct" id="zoomPct">100%</button>
+    <button type="button" class="zbtn" id="zoomIn">+</button>
+  </div>
+  <div class="row">
+    <button type="button" class="zbtn" id="toFirst">🎯</button>
+    <button type="button" class="zbtn" id="resetV">⌂</button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+<!-- include:bridge.js -->
+</script>
+<script>
+<!-- include:sanitize.js -->
+</script>
+<script>
+/* ===== фон ===== */
+const bgc=document.getElementById('bg'),ctx=bgc.getContext('2d');
+const dpr=Math.min(2,window.devicePixelRatio||1);
+function resizeBg(){bgc.width=innerWidth*dpr;bgc.height=innerHeight*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+addEventListener('resize',resizeBg);resizeBg();
+const PN=42,pts=[];
+for(let i=0;i<PN;i++)pts.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.16,vy:(Math.random()-.5)*.16,r:1+Math.random()*1.4});
+function edgesFrom(v){let min=1e9;const d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;const p=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const d=d2(v[i],v[j]);if(d<min-1e-6){min=d;p.length=0;}if(Math.abs(d-min)<1e-6)p.push([i,j]);}return p;}
+const CV=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const CUBE={v:CV,e:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]};
+const OV=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const OCTA={v:OV,e:edgesFrom(OV)};
+const P=(1+Math.sqrt(5))/2;
+const IV=[[0,1,P],[0,1,-P],[0,-1,P],[0,-1,-P],[1,P,0],[1,-P,0],[-1,P,0],[-1,-P,0],[P,0,1],[P,0,-1],[-P,0,1],[-P,0,-1]];
+const ICO={v:IV,e:edgesFrom(IV)};
+const shapes=[];
+for(let i=0;i<5;i++){shapes.push({proto:[CUBE,OCTA,ICO][Math.floor(Math.random()*3)],x:Math.random()*innerWidth,y:Math.random()*innerHeight,scale:26+Math.random()*44,rx:Math.random()*Math.PI,ry:Math.random()*Math.PI,rz:Math.random()*Math.PI,sx:(Math.random()-.5)*.14,sy:(Math.random()-.5)*.14,ax:(Math.random()-.5)*.005,ay:(Math.random()-.5)*.006,az:(Math.random()-.5)*.004,hue:250+Math.random()*70});}
+let bgShapesOn=true;
+function drawShape(s){const cx=Math.cos(s.rx),sx=Math.sin(s.rx),cy=Math.cos(s.ry),sy=Math.sin(s.ry),cz=Math.cos(s.rz),sz=Math.sin(s.rz);
+ const proj=s.proto.v.map(([x,y,z])=>{let y1=y*cx-z*sx,z1=y*sx+z*cx;let x2=x*cy+z1*sy,z2=-x*sy+z1*cy;let x3=x2*cz-y1*sz,y3=x2*sz+y1*cz;const k=3/(3+z2);return[s.x+x3*k*s.scale,s.y+y3*k*s.scale,z2];});
+ ctx.lineWidth=1;
+ for(const[a,b]of s.proto.e){const A=proj[a],B=proj[b];const depth=((A[2]+B[2])/2+1.3)/2.6;ctx.strokeStyle=`hsla(${s.hue},85%,74%,${.07+.2*(1-depth)})`;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();}
+ for(const p of proj){ctx.fillStyle=`hsla(${s.hue},90%,82%,.4)`;ctx.beginPath();ctx.arc(p[0],p[1],1.2,0,7);ctx.fill();}}
+function frame(){ctx.clearRect(0,0,innerWidth,innerHeight);
+ if(bgShapesOn){
+  for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=innerWidth;if(p.x>innerWidth)p.x=0;if(p.y<0)p.y=innerHeight;if(p.y>innerHeight)p.y=0;}
+  for(let i=0;i<PN;i++)for(let j=i+1;j<PN;j++){const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;if(d<16900){ctx.strokeStyle=`rgba(190,150,255,${(1-d/16900)*.16})`;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}
+  ctx.fillStyle='rgba(230,205,255,.65)';for(const p of pts){ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
+  const M=140;for(const s of shapes){s.x+=s.sx;s.y+=s.sy;s.rx+=s.ax;s.ry+=s.ay;s.rz+=s.az;if(s.x<-M)s.x=innerWidth+M;if(s.x>innerWidth+M)s.x=-M;if(s.y<-M)s.y=innerHeight+M;if(s.y>innerHeight+M)s.y=-M;drawShape(s);}
+ }
+ requestAnimationFrame(frame);}
+frame();
+
+/* ===== переводы: 8 языков ===== */
+const STR={
+ru:{hubSub:'Создавай доски, собирай записи, связывай доски между собой',newBoard:'➕ Создать доску',linkBoards:'🧵 Связать доски',importBtn:'📥 Импорт',settings:'⚙️ Настройки',hubHint:'Нажми на доску — открыть · Тяни пустое место — двигаться',hubHintLink:'Кликни две доски по очереди — появится нитка. Те же две ещё раз — убрать.',empty:'Пока нет досок — нажми «➕ Создать доску»',open:'Открыть →',pickLink:'🧵 выбери для связи',delBoard:'Удалить доску',sure:'Точно?',rename:'Кликни, чтобы переименовать',home:'🏠 Доски',addNote:'➕ Заметка',linkModeB:'🧵 Связывать',wipe:'🗑 Очистить',wipeArm:'Точно? Кликни ещё раз',share:'📤 Экспорт',searchPh:'🔍 Поиск...',found:'Найдено',hint:'Кликни заметку — писать · Тяни фон — двигать карту · Колесо — зум',hintLink:'Режим связи: кликай две заметки по очереди.',setT:'⚙️ Настройки',secColors:'Цвета фона и ниток',secApp:'Окно и фон',blob1:'Пятно 1',blob2:'Пятно 2',blob3:'Пятно 3',threadC:'Цвет ниток',resetC:'Сбросить цвета',transT:'Плавное затемнение',shapesT:'Фигуры на фоне',blobsT:'Цветные пятна',bgOpT:'Прозрачность фона',appOpT:'Прозрачность окна',onTopT:'Поверх всех окон',blurT:'Блюр фона в неактивном окне',cutsceneT:'Заставка при запуске',todoT:'Галочка',nfBack:'← На доску',nfTitle:'Редактор заметки',nfWords:n=>'Слов: '+n,nfOpen:'Открыть',nfTpl:'Фон заметки',nfTplCustom:'🎨 Свой цвет',nfLines:'Линовка',grpText:'Текст',grpInsert:'Вставить',grpStyle:'Стиль',stickers:'Стикеры',insertDate:'Дата',insertHr:'Линия',highlight:'Маркер',strike:'Зачёркнутый',h1:'Заголовок',h2:'Подзаголовок',quote:'Цитата',mood:'Настроение',diary:'Дневник',alignL:'Влево',alignC:'Центр',alignR:'Вправо',listB:'Список',listN:'Нумерация',fontUp:'Крупнее',fontDn:'Мельче',langL:'Язык',pick:'Выбери цвет',ok:'Готово',cancel:'Отмена',hL:'Тон',sL:'Насыщ.',lL:'Яркость',zOut:'Отдалить',zIn:'Приблизить',zPct:'100%',zFirst:'К первой заметке',zReset:'Сбросить вид',ph:'Начни писать здесь...',noname:'Без названия',fb:'Доска',photo:'Фото',exp:'Открыть',del:'Удалить',mmT:'📍 Метки на заметке',markT:'Метка: тяни — двигать · клик — связать',flagT:'Флажок — цвет карточки',rsT:'Уголок ◢ — размер',bold:'Жирный',italic:'Курсив',under:'Подчёркнутый',colorT:'Цвет текста',storageFull:'Место закончилось — удали фото.',importErr:'Не удалось прочитать файл.',imported:'Импорт',factT:'💡 Подсказка',guideIntro:'FNS — это доски с заметками. Всё просто: создай доску → добавь заметку → пиши. Ниже — пошаговая инструкция.',boardN:i=>'Доска №'+i,notesW:n=>{const m=n%10,h=n%100;if(m===1&&h!==11)return 'заметка';if(m>=2&&m<=4&&(h<10||h>=20))return 'заметки';return 'заметок';},
+trainAsk:'Показать обучение?',trainYes:'Да, показать',trainNo:'Не сейчас',trainToggle:'Спрашивать при запуске',guideTitle:'📖 Как пользоваться FNS',
+guide:[{t:'Шаг 1 — Начало работы',i:['Нажми «➕ Создать доску» — появится новая доска.','Кликни по доске — откроется рабочее пространство.','Название доски можно изменить — просто кликни по нему.']},
+{t:'Шаг 2 — Заметки',i:['Нажми «➕ Заметка» или дважды кликни по пустому месту — появится заметка.','Кликни по заметке — откроется большой редактор на весь экран.','Пиши текст как в Word: жирный, список, фото, дата.','Нажми «← На доску» или Esc — вернуться к доске.']},
+{t:'Шаг 3 — Фото и оформление',i:['В редакторе нажми 📷 — добавь фото прямо в текст.','Перетащи фото — текст сдвинется и обтекает его.','Слева выбери фон: бумага, ночь, закат и другие шаблоны.','Галочка «Линовка» — линии как в тетради.']},
+{t:'Шаг 4 — Доска',i:['Тяни заметку — переместить. Уголок ◢ — изменить размер.','Тяни фон — двигать карту. Колесо мыши — приблизить/отдалить (1%–250%), как на картах.','🔍 Поиск — найти заметку по тексту.','🧵 Связывать — соединить две заметки ниткой.']},
+{t:'Шаг 5 — Сохранение',i:['Всё сохраняется автоматически — ничего нажимать не нужно.','📤 Экспорт — сохранить доску в файл .fns.json.','📥 Импорт — загрузить доску из файла.','⚙️ Настройки — фон, прозрачность, язык.']}]},
+be:{hubSub:'Стварай дошкі, збірай нататкі, звязвай дошкі паміж сабой',newBoard:'➕ Стварыць дошку',linkBoards:'🧵 Звязаць дошкі',importBtn:'📥 Імпарт',settings:'⚙️ Налады',hubHint:'Клік — адкрыць · Цягні фон або свайп — перамяшчацца · Доўгі націск — перацягнуць дошку',hubHintLink:'Клікай дзве дошкі па чарзе — паміж імі працягнецца нітка. Паўторна тыя ж дзве — прыбраць.',empty:'Пакуль няма ніводнай дошкі — націсні «➕ Стварыць дошку» 👀',open:'Адкрыць →',pickLink:'🧵 абяры для сувязі',delBoard:'Выдаліць дошку',sure:'Дакладна?',rename:'Клікай, каб перайменаваць',home:'🏠 Дошкі',addNote:'➕ Нататка',linkModeB:'🧵 Звязваць',wipe:'🗑 Ачысціць',wipeArm:'Дакладна? Клікай яшчэ раз',share:'📤 Экспарт',searchPh:'🔍 Пошук па нататках...',found:'Знойдзена',hint:'Кола — зум · Цягні фон — ехаць па карце',hintLink:'Рэжым сувязі: пісаць нельга. Клікай дзве нататкі па чарзе.',setT:'⚙️ Налады',secColors:'Колеры фону і нітак',blob1:'Пляма 1',blob2:'Пляма 2',blob3:'Пляма 3',threadC:'Колер нітак',resetC:'Скінуць колеры',transT:'Плыўнае зацемненне пры пераходзе',langL:'Мова',pick:'Абяры колер',ok:'Гатова',cancel:'Адмена',hL:'Тон',sL:'Насыч.',lL:'Яркасць',zOut:'Аддаліць',zIn:'Наблізіць',zPct:'Скінуць маштаб да 100%',zFirst:'Вярнуцца да першай нататкі',zReset:'Скінуць выгляд',ph:'Напішы што-небудзь...',noname:'Без назвы',fb:'Дошка',photo:'Дадаць фота',exp:'Разгарнуць / згарнуць',del:'Выдаліць нататку',mmT:'Пазнакі: у рэжыме — ставіць, цягаць, звязваць; па-за рэжымам клік — колер',markT:'У рэжыме: цягні — рухаць · клік — звязаць. Па-за рэжымам: клік — колер · правы клік — выдаліць',flagT:'Клік — абраць колер, правы клік — прыбраць',rsT:'Пацягні — зменіш шырыню і вышыню',bold:'Тлусты',italic:'Курсіў',under:'Падкрэслены',colorT:'Колер тэксту',storageFull:'Не атрымалася захаваць даныя — выдалі пару фота.',importErr:'Не атрымалася прачытаць файл — гэта дакладна дошка FNS?',imported:'Імпартаваная дошка',factT:'💡 Цікавы факт',boardN:i=>'Дошка №'+i,notesW:n=>{const m=n%10,h=n%100;if(m===1&&h!==11)return 'нататка';if(m>=2&&m<=4&&(h<10||h>=20))return 'нататкі';return 'нататак';},
+trainAsk:'Прайсці навучанне?',trainYes:'Так, прайсці',trainNo:'Пазней',trainToggle:'Пытацца пра навучанне пры запуску',guideTitle:'❔ Навучанне',
+guide:[{t:'🏠 Галоўны экран',i:['➕ Стварыць дошку — новая пустая дошка.','Клік па дошцы — адкрыць. Клік па назве — перайменаваць.','Цягні фон мышшу або свайпай — перамяшчэнне па «пакоі».','Доўгі націск на дошку + цягнуць — пераставіць яе.','🧵 Звязаць дошкі — клікай дзве па чарзе: з\'явіцца нітка. Тыя ж дзве яшчэ раз — прыбраць.','✖ на дошцы — выдаліць (трэба пацвердзіць).','📥 Імпарт і 📤 Экспарт — перанос дошак файлам .fns.json.']},
+{t:'🗒️ Дошка і выгляд',i:['Падвойны клік па фоне — новая нататка.','Цягні фон — перамяшчэнне.','Кола мышы або кнопкі ➖ / ➕ — зум (1%–250%), як на картах. Кнопка «100%» — скід.','🎯 — вярнуцца да першай нататкі. ⌂ — скінуць выгляд.','🔍 Пошук — падсвечвае нататкі з тэкстам, астатнія зацемняе.','🧵 Звязваць — рэжым сувязі: клікай дзве нататкі па чарзе, цягнецца нітка.','Правы клік па нітцы — выдаліць яе.','🗑 Ачысціць — ачышчае дошку; другі націск — пацверджанне.']},
+{t:'📝 Нататкі',i:['Цягні нататку — перамясціць. Куток ◢ справа ўнізе — шырыня і вышыня.','Клік па тэксце — разгарнуць і пісаць. ⤢ — згарнуць (бачна ~800 сімвалаў).','Вылучы тэкст і цісні B / I / U — тлусты / курсіў / падкрэслены.','A — колер тэксту для вылучанага кавалка.','📷 — дадаць фота.','📍 — рэжым пазнак: клік па нататцы ставіць кропку; тут жа кропку можна перацягваць; правы клік — выдаліць.','📍 у рэжыме: клік па метцы (без руху), затым па другой — нітка. Па-за рэжымам клік па метцы — колер.','Сцяжок у кутку нататкі: клік — абраць колер, правы клік — прыбраць.','✏️ ўнізе справа — час стварэння і апошняй змены.','✖ — выдаліць нататку.']},
+{t:'⚙️ Налады і іншае',i:['⚙️ — колеры фону і нітак, мова (8 моў), плыўнае зацемненне, навучанне.','❔ — адкрыць навучанне.','Esc — зачыніць акно або зняць вылучэнне.','Змены аўтаматычна захоўваюцца на гэтай прыладзе. Для пераносу выкарыстоўвай файл .fns.json.','Пры пераходзе на дошку падчас зацемнення паказваюцца выпадковыя факты і парады.']}]},
+en:{hubSub:'Create boards, collect notes, link them together',newBoard:'➕ New board',linkBoards:'🧵 Link boards',importBtn:'📥 Import',settings:'⚙️ Settings',hubHint:'Click — open · Drag background or swipe — pan · Long-press — drag a board',hubHintLink:'Click two boards one after another to connect them. Click the same two again to remove.',empty:'No boards yet — press "➕ New board" 👀',open:'Open →',pickLink:'🧵 pick to link',delBoard:'Delete board',sure:'Sure?',rename:'Click to rename',home:'🏠 Boards',addNote:'➕ Note',linkModeB:'🧵 Link',wipe:'🗑 Clear',wipeArm:'Sure? Click again',share:'📤 Export',searchPh:'🔍 Search notes...',found:'Found',hint:'Wheel — zoom · Drag background — pan',hintLink:'Link mode: typing disabled. Click two notes in a row.',setT:'⚙️ Settings',secColors:'Background & thread colors',secApp:'Window & background',blob1:'Blob 1',blob2:'Blob 2',blob3:'Blob 3',threadC:'Thread color',resetC:'Reset colors',transT:'Smooth fade transition',shapesT:'Background shapes',blobsT:'Color blobs',bgOpT:'Background opacity',appOpT:'Window opacity',onTopT:'Always on top',blurT:'Blur background when inactive',cutsceneT:'Startup animation',todoT:'Checkbox (done)',nfBack:'← Back',nfWords:n=>'Words: '+n,nfOpen:'Open note',nfClose:'Close (Esc)',stickers:'Stickers',insertDate:'Insert date',insertHr:'Divider',highlight:'Highlight',strike:'Strikethrough',h1:'Heading',h2:'Subheading',quote:'Quote',mood:'Mood',paper:'Lined paper',alignL:'Left',alignC:'Center',alignR:'Right',listB:'Bullet list',listN:'Numbered',fontUp:'Larger',fontDn:'Smaller',langL:'Language',pick:'Pick a color',ok:'Done',cancel:'Cancel',hL:'Hue',sL:'Sat.',lL:'Light',zOut:'Zoom out',zIn:'Zoom in',zPct:'Reset zoom to 100%',zFirst:'Back to first note',zReset:'Reset view',ph:'Write something...',noname:'Untitled',fb:'Board',photo:'Add photo',exp:'Expand / collapse',del:'Delete note',mmT:'Marks: in mode — place, drag, link; out of mode click — color',markT:'In mode: drag — move · click — link. Out of mode: click — color · right-click — delete',flagT:'Click — note color · right-click — remove',rsT:'Drag — resize width & height',bold:'Bold',italic:'Italic',under:'Underline',colorT:'Text color',storageFull:'Could not save the data — remove some photos.',importErr:'Could not read the file — is it really an FNS board?',imported:'Imported board',factT:'💡 Interesting fact',boardN:i=>'Board #'+i,notesW:n=>n===1?'note':'notes',
+trainAsk:'Take the tutorial?',trainYes:"Yes, let's go",trainNo:'Later',trainToggle:'Ask about tutorial on startup',guideTitle:'❔ Tutorial',
+guide:[{t:'🏠 Home screen',i:['➕ New board — creates an empty board.','Click a board — open. Click its name — rename.','Drag the background or swipe — pan around the room.','Long-press a board and drag — move it.','🧵 Link boards — click two boards in a row: a thread appears. Same two again — remove.','✖ on a board — delete (asks to confirm).','📥 Import &  Export — transfer boards via a .fns.json file.']},
+{t:'🗒️ Board & view',i:['Double-click the background — new note.','Drag the background — pan.','Mouse wheel or ➖ / ➕ — zoom (1%–250%), just like a map. "100%" button — reset.','🎯 — back to the first note. ⌂ — reset view.','🔍 Search — highlights notes containing the text, dims the rest.','🧵 Link — link mode: click two notes in a row to connect them with a thread.','Right-click a thread — delete it.','🗑 Clear — wipes the board; second click confirms.']},
+{t:'📝 Notes',i:['Drag a note — move it. The ◢ corner at bottom-right — width & height.','Click the text — expand & type. ⤢ — collapse (shows ~800 chars).','Select text and press B / I / U — bold / italic / underline.','A — text color for the selected fragment.','📷 — attach a photo.','📍 — marks mode: click the note to place a dot; here you can drag dots; right-click — delete.','📍 in mode: click a mark (without moving), then another — a thread. Out of mode, clicking a mark — color.','Corner flag: click — pick a color, right-click — remove.','✏️ bottom-right — created & last-modified time.','✖ — delete the note.']},
+{t:'⚙️ Settings & misc',i:['⚙️ — background & thread colors, language (8 languages), fade transition, tutorial.','❔ — open the tutorial.','Esc — close dialogs or cancel selection.','Changes are saved automatically on this device. Use a .fns.json file to transfer a board.','When entering a board, the fade shows random facts & tips.']}]},
+de:{hubSub:'Erstelle Boards, sammle Notizen, verbinde Boards miteinander',newBoard:'➕ Neues Board',linkBoards:'🧵 Boards verbinden',importBtn:'📥 Import',settings:'⚙️ Einstellungen',hubHint:'Klick — öffnen · Hintergrund ziehen oder wischen — bewegen · Lang drücken — Board verschieben',hubHintLink:'Zwei Boards nacheinander anklicken — ein Faden erscheint. Gleiche zwei erneut — entfernen.',empty:'Noch keine Boards — drücke „➕ Neues Board" 👀',open:'Öffnen →',pickLink:'🧵 zum Verbinden wählen',delBoard:'Board löschen',sure:'Sicher?',rename:'Klicken, um umzubenennen',home:'🏠 Boards',addNote:'➕ Notiz',linkModeB:'🧵 Verbinden',wipe:'🗑 Leeren',wipeArm:'Sicher? Nochmal klicken',share:'📤 Export',searchPh:'🔍 Notizen durchsuchen...',found:'Gefunden',hint:'Rad — Zoom · Hintergrund ziehen — bewegen',hintLink:'Verbindungsmodus: Tippen gesperrt. Zwei Notizen nacheinander anklicken.',setT:'⚙️ Einstellungen',secColors:'Hintergrund- & Fadenfarben',blob1:'Fleck 1',blob2:'Fleck 2',blob3:'Fleck 3',threadC:'Fadenfarbe',resetC:'Farben zurücksetzen',transT:'Sanfte Überblendung',langL:'Sprache',pick:'Farbe wählen',ok:'Fertig',cancel:'Abbrechen',hL:'Ton',sL:'Sätt.',lL:'Hellig.',zOut:'Verkleinern',zIn:'Vergrößern',zPct:'Zoom auf 100%',zFirst:'Zur ersten Notiz',zReset:'Ansicht zurücksetzen',ph:'Schreibe etwas...',noname:'Ohne Namen',fb:'Board',photo:'Foto anhängen',exp:'Auf-/zuklappen',del:'Notiz löschen',mmT:'Markierungen: im Modus — setzen, ziehen, verbinden; außerhalb Klick — Farbe',markT:'Im Modus: ziehen — bewegen · Klick — verbinden. Außerhalb: Klick — Farbe · Rechtsklick — löschen',flagT:'Klick — Farbe, Rechtsklick — entfernen',rsT:'Ziehen — Breite & Höhe',bold:'Fett',italic:'Kursiv',under:'Unterstrichen',colorT:'Textfarbe',storageFull:'Speichern fehlgeschlagen — entferne einige Fotos.',importErr:'Datei nicht lesbar — ist das eine FNS-Board?',imported:'Importiertes Board',factT:'💡 Interessanter Fakt',boardN:i=>'Board '+i,notesW:n=>n===1?'Notiz':'Notizen',
+trainAsk:'Tutorial starten?',trainYes:'Ja, los!',trainNo:'Später',trainToggle:'Beim Start nach Tutorial fragen',guideTitle:'❔ Tutorial',
+guide:[{t:'🏠 Startbildschirm',i:['➕ Neues Board — erstellt ein leeres Board.','Klick auf ein Board — öffnen. Klick auf den Namen — umbenennen.','Hintergrund ziehen oder wischen — durch den Raum bewegen.','Board lang drücken + ziehen — verschieben.','🧵 Boards verbinden — zwei Boards nacheinander anklicken: ein Faden. Erneut — entfernen.','✖ am Board — löschen (mit Bestätigung).','📥 Import &  Export — Boards per .fns.json-Datei übertragen.']},
+{t:'🗒️ Board & Ansicht',i:['Doppelklick auf den Hintergrund — neue Notiz.','Hintergrund ziehen — bewegen.','Mausrad oder ➖ / ➕ — Zoom (1%–250%), wie bei einer Karte. „100%" — zurücksetzen.','🎯 — zur ersten Notiz. ⌂ — Ansicht zurücksetzen.','🔍 Suche — hebt Notizen mit dem Text hervor, dunkelt andere ab.','🧵 Verbinden — Modus: zwei Notizen nacheinander anklicken, ein Faden entsteht.','Rechtsklick auf einen Faden — löschen.','🗑 Leeren — leert das Board; zweiter Klick bestätigt.']},
+{t:'📝 Notizen',i:['Notiz ziehen — verschieben. Ecke ◢ unten rechts — Breite & Höhe.','Klick auf den Text — aufklappen & schreiben. ⤢ — zuklappen (~800 Zeichen).','Text markieren, B / I / U — fett / kursiv / unterstrichen.','A — Textfarbe für die Markierung.','📷 — Foto anhängen.','📍 — Markierungsmodus: Klick auf die Notiz setzt einen Punkt; hier lassen sich Punkte ziehen; Rechtsklick — löschen.','📍 im Modus: Klick auf eine Markierung (ohne Bewegung), dann auf eine andere — ein Faden. Außerhalb des Modus: Klick — Farbe.','Ecken-Fähnchen: Klick — Farbe, Rechtsklick — entfernen.','✏️ unten rechts — Erstellungs- & Änderungszeit.','✖ — Notiz löschen.']},
+{t:'⚙️ Einstellungen & Sonstiges',i:['⚙️ — Hintergrund- & Fadenfarben, Sprache (8 Sprachen), Überblendung, Tutorial.','❔ — dieses Tutorial öffnen.','Esc — Fenster schließen oder Auswahl aufheben.','Änderungen werden automatisch auf diesem Gerät gespeichert. Boards lassen sich per .fns.json übertragen.','Beim Betreten eines Boards zeigt die Überblendung zufällige Fakten & Tipps.']}]},
+fr:{hubSub:'Crée des tableaux, collecte des notes, relie-les entre eux',newBoard:'➕ Nouveau tableau',linkBoards:'🧵 Relier les tableaux',importBtn:'📥 Importer',settings:'⚙️ Réglages',hubHint:'Clic — ouvrir · Glisser le fond ou balayer — se déplacer · Appui long — déplacer un tableau',hubHintLink:'Clique deux tableaux à la suite — un fil apparaît. Encore les mêmes deux — retirer.',empty:'Aucun tableau — appuie sur «➕ Nouveau tableau» 👀',open:'Ouvrir →',pickLink:'🧵 choisir à relier',delBoard:'Supprimer le tableau',sure:'Sûr ?',rename:'Cliquer pour renommer',home:'🏠 Tableaux',addNote:'➕ Note',linkModeB:'🧵 Relier',wipe:'🗑 Effacer',wipeArm:'Sûr ? Reclique',share:'📤 Export',searchPh:'🔍 Rechercher...',found:'Trouvé',hint:'Molette — zoom · Glisser le fond — déplacer',hintLink:'Mode lien : saisie désactivée. Clique deux notes à la suite.',setT:'⚙️ Réglages',secColors:'Couleurs du fond et des fils',blob1:'Tache 1',blob2:'Tache 2',blob3:'Tache 3',threadC:'Couleur des fils',resetC:'Réinitialiser',transT:'Fondu en douceur',langL:'Langue',pick:'Choisis une couleur',ok:'OK',cancel:'Annuler',hL:'Teinte',sL:'Sat.',lL:'Lum.',zOut:'Zoom arrière',zIn:'Zoom avant',zPct:'Zoom à 100%',zFirst:'Première note',zReset:'Réinitialiser la vue',ph:'Écris quelque chose...',noname:'Sans nom',fb:'Tableau',photo:'Joindre une photo',exp:'Déplier / replier',del:'Supprimer la note',mmT:'Repères : en mode — poser, glisser, relier; hors mode clic — couleur',markT:'En mode : glisser — déplacer · clic — relier. Hors mode : clic — couleur · clic droit — supprimer',flagT:'Clic — couleur, clic droit — retirer',rsT:'Tirer — largeur & hauteur',bold:'Gras',italic:'Italique',under:'Souligné',colorT:'Couleur du texte',storageFull:'Échec de la sauvegarde — retire quelques photos.',importErr:'Fichier illisible — est-ce un tableau FNS ?',imported:'Tableau importé',factT:'💡 Fait intéressant',boardN:i=>'Tableau '+i,notesW:n=>n===1?'note':'notes',
+trainAsk:'Suivre le tutoriel ?',trainYes:'Oui !',trainNo:'Plus tard',trainToggle:'Proposer le tutoriel au démarrage',guideTitle:'❔ Tutoriel',
+guide:[{t:'🏠 Écran d\'accueil',i:['➕ Nouveau tableau — crée un tableau vide.','Clic sur un tableau — ouvrir. Clic sur le nom — renommer.','Glisser le fond ou balayer — se déplacer dans la pièce.','Appui long sur un tableau + glisser — le déplacer.','🧵 Relier — clique deux tableaux à la suite : un fil. Encore — retirer.','✖ sur un tableau — supprimer (avec confirmation).','📥 Importer & 📤 Exporter — transfert via fichier .fns.json.']},
+{t:'🗒️ Tableau & vue',i:['Double-clic sur le fond — nouvelle note.','Glisser le fond — déplacer.','Molette ou ➖ / ➕ — zoom (1%–250%), comme sur une carte. «100%» — reset.','🎯 — première note. ⌂ — réinitialiser la vue.','🔍 Recherche — surligne les notes contenant le texte.','🧵 Relier — mode lien : clique deux notes, un fil se tend.','Clic droit sur un fil — supprimer.','🗑 Effacer — vide le tableau; 2e clic confirme.']},
+{t:'📝 Notes',i:['Glisser une note — déplacer. Coin ◢ en bas — largeur & hauteur.','Clic sur le texte — déplier et écrire. ⤢ — replier (~800 caractères).','Sélectionne puis B / I / U — gras / italique / souligné.','A — couleur du texte sélectionné.','📷 — joindre une photo.','📍 — mode repères : clic sur la note pose un point; ici on peut glisser les points; clic droit — supprimer.','📍 en mode : clic sur un repère (sans bouger) puis un autre — un fil. Hors mode : clic sur un repère — couleur.','Drapeau en coin : clic — couleur, clic droit — retirer.','✏️ en bas à droite — heures de création/modification.','✖ — supprimer la note.']},
+{t:'⚙️ Réglages & divers',i:['⚙️ — couleurs du fond et des fils, langue (8 langues), fondu, tutoriel.','❔ — ouvrir ce tutoriel.','Esc — fermer ou annuler la sélection.','Les modifications sont enregistrées automatiquement sur cet appareil. Utilisez un fichier .fns.json pour transférer un tableau.','En entrant dans un tableau, le fondu montre des faits & astuces aléatoires.']}]},
+zh:{hubSub:'创建看板、收集笔记、把看板连起来',newBoard:'➕ 新建看板',linkBoards:'🧵 连接看板',importBtn:'📥 导入',settings:'⚙️ 设置',hubHint:'点击 — 打开 · 拖动背景或滑动 — 移动 · 长按 — 拖动看板',hubHintLink:'依次点击两个看板出现连线;再点同样两个移除。',empty:'还没有看板 — 点「➕ 新建看板」👀',open:'打开 →',pickLink:'🧵 选择以连接',delBoard:'删除看板',sure:'确定?',rename:'点击重命名',home:'🏠 看板',addNote:'➕ 笔记',linkModeB:'🧵 连接',wipe:'🗑 清空',wipeArm:'确定?再点一次',share:'📤 导出',searchPh:'🔍 搜索笔记...',found:'找到',hint:'滚轮 — 缩放 · 拖动背景 — 移动',hintLink:'连接模式:不能输入。依次点击两条笔记。',setT:'⚙️ 设置',secColors:'背景与连线颜色',blob1:'色块 1',blob2:'色块 2',blob3:'色块 3',threadC:'连线颜色',resetC:'重置颜色',transT:'平滑暗化过渡',langL:'语言',pick:'选择颜色',ok:'完成',cancel:'取消',hL:'色相',sL:'饱和',lL:'亮度',zOut:'缩小',zIn:'放大',zPct:'缩放到 100%',zFirst:'回到第一条笔记',zReset:'重置视图',ph:'写点什么...',noname:'未命名',fb:'看板',photo:'添加照片',exp:'展开 / 折叠',del:'删除笔记',mmT:'标记:模式中 — 放置、拖动、连线;模式外点击 — 颜色',markT:'模式中:拖动 — 移动 · 点击 — 连线。模式外:点击 — 颜色 · 右键 — 删除',flagT:'点击 — 选色,右键 — 移除',rsT:'拖动 — 调整宽高',bold:'粗体',italic:'斜体',under:'下划线',colorT:'文字颜色',storageFull:'保存失败 — 删几张照片。',importErr:'无法读取文件 — 这真是 FNS 看板吗?',imported:'导入的看板',factT:'💡 有趣的事实',boardN:i=>'看板 '+i,notesW:()=>'条笔记',
+trainAsk:'要开始教程吗?',trainYes:'好!',trainNo:'以后',trainToggle:'启动时询问教程',guideTitle:'❔ 教程',
+guide:[{t:'🏠 主屏幕',i:['➕ 新建看板 — 创建空看板。','点击看板 — 打开;点击名称 — 重命名。','拖动背景或滑动 — 在房间内移动。','长按看板并拖动 — 移动它。','🧵 连接看板 — 依次点击两个看板出现连线;再点同样两个移除。','看板上的 ✖ — 删除(需确认)。','📥 导入 和 📤 导出 — 通过 .fns.json 文件转移看板。']},
+{t:'🗒️ 看板与视图',i:['双击背景 — 新笔记。','拖动背景 — 移动。','滚轮 或 ➖ / ➕ — 缩放(1%–250%),就像地图一样;「100%」— 重置。','🎯 — 回到第一条笔记;⌂ — 重置视图。','🔍 搜索 — 高亮包含文字的笔记,其余变暗。','🧵 连接 — 连接模式:依次点击两条笔记,出现连线。','右键点击连线 — 删除。','🗑 清空 — 清空看板;再次点击确认。']},
+{t:'📝 笔记',i:['拖动笔记 — 移动;右下角 ◢ — 宽度和高度。','点击文字 — 展开输入;⤢ — 折叠(显示约800字符)。','选中文字按 B / I / U — 粗体/斜体/下划线。','A — 选中文本的颜色。','📷 — 添加照片。','📍 — 标记模式:点击笔记放点;在此模式下可拖动点;右键 — 删除。','📍 模式中:点击一个标记(不移动)再点另一个 — 连线。模式外点击标记 — 颜色。','角落小旗:点击 — 选色,右键 — 移除。','✏️ 右下角 — 创建与修改时间。','✖ — 删除笔记。']},
+{t:'⚙️ 设置与其他',i:['⚙️ — 背景与连线颜色、语言(8 种)、过渡暗化、教程。','❔ — 打开本教程。','Esc — 关闭窗口或取消选择。','更改会自动保存在本机。通过 .fns.json 文件可将看板转移到其他设备。','进入看板时,暗化画面会显示随机事实和提示。']}]},
+hi:{hubSub:'बोर्ड बनाओ, नोट्स जमा करो, बोर्डों को जोड़ो',newBoard:'➕ नया बोर्ड',linkBoards:'🧵 बोर्ड जोड़ें',importBtn:'📥 आयात',settings:'⚙️ सेटिंग्स',hubHint:'क्लिक — खोलें · पृष्ठभूमि खींचें/स्वाइप — घूमें · देर दबाएँ — बोर्ड खिसकाएँ',hubHintLink:'दो बोर्ड पर बारी-बारी क्लिक — धागा बनेगा। फिर वही दो — हटेगा।',empty:'अभी कोई बोर्ड नहीं — «➕ नया बोर्ड» दबाएँ 👀',open:'खोलें →',pickLink:'🧵 जोड़ने के लिए चुनें',delBoard:'बोर्ड हटाएँ',sure:'पक्का?',rename:'नाम बदलने के लिए क्लिक करें',home:'🏠 बोर्ड',addNote:'➕ नोट',linkModeB:'🧵 जोड़ें',wipe:'🗑 साफ़ करें',wipeArm:'पक्का? फिर क्लिक करें',share:'📤 निर्यात',searchPh:'🔍 नोट्स खोजें...',found:'मिला',hint:'व्हील — ज़ूम · पृष्ठभूमि खींचें — घूमें',hintLink:'लिंक मोड: लिखना बंद। दो नोट्स पर बारी-बारी क्लिक करें।',setT:'⚙️ सेटिंग्स',secColors:'पृष्ठभूमि व धागे के रंग',blob1:'धब्बा 1',blob2:'धब्बा 2',blob3:'धब्बा 3',threadC:'धागे का रंग',resetC:'रंग रीसेट',transT:'स्मूद ट्रांज़िशन',langL:'भाषा',pick:'रंग चुनें',ok:'ठीक',cancel:'रद्द',hL:'रंग',sL:'संतृप्ति',lL:'चमक',zOut:'ज़ूम आउट',zIn:'ज़ूम इन',zPct:'100% पर रीसेट',zFirst:'पहली नोट पर',zReset:'दृश्य रीसेट',ph:'कुछ लिखें...',noname:'बिना नाम',fb:'बोर्ड',photo:'फोटो जोड़ें',exp:'खोलें / समेटें',del:'नोट हटाएँ',mmT:'निशान: मोड में — रखना, खींचना, जोड़ना; बाहर क्लिक — रंग',markT:'मोड में: खींचें — हटाएँ · क्लिक — जोड़ें। बाहर: क्लिक — रंग · राइट-क्लिक — हटाएँ',flagT:'क्लिक — रंग चुनें, राइट-क्लिक — हटाएँ',rsT:'खींचें — चौड़ाई व ऊँचाई',bold:'बोल्ड',italic:'इटैलिक',under:'अंडरलाइन',colorT:'टेक्स्ट रंग',storageFull:'सहेज नहीं पाए — कुछ फोटो हटाएँ।',importErr:'फ़ाइल नहीं पढ़ी गई — क्या यह FNS बोर्ड है?',imported:'आयातित बोर्ड',factT:'💡 दिलचस्प तथ्य',boardN:i=>'बोर्ड '+i,notesW:n=>n===1?'नोट':'नोट्स',
+trainAsk:'ट्यूटोरियल करें?',trainYes:'हाँ!',trainNo:'बाद में',trainToggle:'शुरुआत में ट्यूटोरियल पूछें',guideTitle:'❔ ट्यूटोरियल',
+guide:[{t:'🏠 मुख्य स्क्रीन',i:['➕ नया बोर्ड — खाली बोर्ड बनाता है।','बोर्ड पर क्लिक — खोलें; नाम पर क्लिक — नाम बदलें।','पृष्ठभूमि खींचें या स्वाइप — कमरे में घूमें।','बोर्ड को देर दबाकर खींचें — उसे हटाएँ।','🧵 बोर्ड जोड़ें — दो बोर्ड पर बारी-बारी क्लिक: धागा दिखेगा। फिर वही दो — हटें।','बोर्ड पर ✖ — हटाएँ (पुष्टि के साथ)।','📥 आयात और 📤 निर्यात — .fns.json फ़ाइल से बोर्ड ले जाएँ।']},
+{t:'🗒️ बोर्ड और दृश्य',i:['पृष्ठभूमि पर डबल क्लिक — नया नोट।','पृष्ठभूमि खींचें — घूमें।','माउस व्हील या ➖ / ➕ — ज़ूम (1%–250%), नक्शे की तरह; "100%" — रीसेट।','🎯 — पहली नोट पर वापस; ⌂ — दृश्य रीसेट।','🔍 खोज — जिस नोट में पाठ है उसे उजागर, बाकी धुंधले।','🧵 जोड़ें — लिंक मोड: दो नोट्स पर बारी-बारी क्लिक, धागा बनेगा।','धागे पर राइट-क्लिक — हटाएँ।','🗑 साफ़ करें — बोर्ड खाली; दूसरा क्लिक पुष्टि।']},
+{t:'📝 नोट्स',i:['नोट खींचें — हटाएँ; नीचे-दाएँ ◢ — चौड़ाई व ऊँचाई।','पाठ पर क्लिक — खोलकर लिखें; ⤢ — समेटें (~800 अक्षर दिखें)।','पाठ चुनकर B / I / U — बोल्ड / इटैलिक / अंडरलाइन।','A — चुने हिस्से का रंग।','📷 — फोटो जोड़ें।','📍 — निशान मोड: नोट पर क्लिक — बिंदु; यहीं बिंदु खींच सकते हैं; राइट-क्लिक — हटाएँ।','📍 मोड में: बिंदु पर क्लिक (बिना हिलाए), फिर दूसरे पर — धागा। मोड के बाहर क्लिक — रंग।','कोने का झंडा: क्लिक — रंग, राइट-क्लिक — हटाएँ।','✏️ नीचे दाएँ — बनाने व बदलने का समय।','✖ — नोट हटाएँ।']},
+{t:'⚙️ सेटिंग्स व अन्य',i:['⚙️ — पृष्ठभूमि व धागे के रंग, भाषा (8 भाषाएँ), स्मूद ट्रांज़िशन, ट्यूटोरियल।','❔ — यह ट्यूटोरियल खोलें।','Esc — विंडो बंद करें या चयन रद्द करें।','बदलाव इस डिवाइस पर अपने आप सहेजे जाते हैं। बोर्ड स्थानांतरित करने के लिए .fns.json फ़ाइल का उपयोग करें।','बोर्ड में प्रवेश करते समय धुंधलाहट में रैंडम तथ्य व सुझाव दिखते हैं।']}]},
+ja:{hubSub:'ボードを作り、メモを集め、ボード同士を繋げよう',newBoard:'➕ 新規ボード',linkBoards:'🧵 ボードを連結',importBtn:'📥 インポート',settings:'⚙️ 設定',hubHint:'クリック — 開く · 背景ドラッグ/スワイプ — 移動 · 長押し — ボードを移動',hubHintLink:'2つのボードを順にクリックで糸。同じ2つをもう一度で解除。',empty:'ボードがありません — 「➕ 新規ボード」を押して 👀',open:'開く →',pickLink:'🧵 連結先に選択',delBoard:'ボードを削除',sure:'本当?',rename:'クリックで名前変更',home:'🏠 ボード',addNote:'➕ メモ',linkModeB:'🧵 連結',wipe:'🗑 クリア',wipeArm:'本当?もう一度クリック',share:'📤 エクスポート',searchPh:'🔍 メモを検索...',found:'検出',hint:'ホイール — ズーム · 背景をドラッグ — 移動',hintLink:'リンクモード:入力不可。メモ2つを順にクリック。',setT:'⚙️ 設定',secColors:'背景と糸の色',blob1:'ブロブ 1',blob2:'ブロブ 2',blob3:'ブロブ 3',threadC:'糸の色',resetC:'色をリセット',transT:'スムーズな切替',langL:'言語',pick:'色を選択',ok:'完了',cancel:'キャンセル',hL:'色相',sL:'彩度',lL:'明度',zOut:'縮小',zIn:'拡大',zPct:'ズーム100%',zFirst:'最初のメモへ',zReset:'表示リセット',ph:'何か書いて...',noname:'無題',fb:'ボード',photo:'写真を添付',exp:'展開 / 畳む',del:'メモを削除',mmT:'マーク:モードON — 配置・ドラッグ・連結;OFFでクリック — 色',markT:'モードON:ドラッグ — 移動 · クリック — 連結。OFF:クリック — 色 · 右クリック — 削除',flagT:'クリック — 色、右クリック — 解除',rsT:'ドラッグ — 幅と高さ',bold:'太字',italic:'斜体',under:'下線',colorT:'文字色',storageFull:'保存に失敗 — 写真を削除して。',importErr:'ファイルを読めません — FNSのボードですか?',imported:'インポートしたボード',factT:'💡 面白い事実',boardN:i=>'ボード '+i,notesW:()=>'件のメモ',
+trainAsk:'チュートリアルを始めますか?',trainYes:'はい!',trainNo:'あとで',trainToggle:'起動時にチュートリアルを確認',guideTitle:'❔ チュートリアル',
+guide:[{t:'🏠 ホーム画面',i:['➕ 新規ボード — 空のボードを作成。','ボードをクリック — 開く;名前をクリック — 名前変更。','背景をドラッグ/スワイプ — 部屋の中を移動。','ボードを長押ししてドラッグ — 移動。','🧵 ボードを連結 — 2つを順にクリック:糸が表示。同じ2つをもう一度 — 解除。','ボードの ✖ — 削除(確認あり)。','📥 インポート / 📤 エクスポート — .fns.json ファイルでボードを移動。']},
+{t:'🗒️ ボードと表示',i:['背景をダブルクリック — 新しいメモ。','背景ドラッグ — 移動。','ホイール または ➖ / ➕ — 地図のようにズーム(1%–250%)。「100%」— リセット。','🎯 — 最初のメモへ;⌂ — 表示リセット。','🔍 検索 — テキストを含むメモを強調、他は暗く。','🧵 連結 — リンクモード:メモ2つを順にクリックで糸。','糸を右クリック — 削除。','🗑 クリア — ボードを消去;2回目のクリックで確認。']},
+{t:'📝 メモ',i:['メモをドラッグ — 移動;右下の ◢ — 幅と高さ。','テキストをクリック — 展開して入力;⤢ — 畳む(約800文字表示)。','選択して B / I / U — 太字/斜体/下線。','A — 選択部分の色。','📷 — 写真を添付。','📍 — マークモード:メモをクリックで点;このモードで点をドラッグ可能;右クリック — 削除。','📍 モードON:マークをクリック(動かさず)、別のマークをクリック — 糸。モードOFFでクリック — 色。','角の旗:クリック — 色、右クリック — 解除。','✏️ 右下 — 作成・更新時刻。','✖ — メモを削除。']},
+{t:'⚙️ 設定その他',i:['⚙️ — 背景と糸の色、言語(8言語)、フェード、チュートリアル。','❔ — このチュートリアルを開く。','Esc — ウィンドウを閉じる/選択解除。','変更はこの端末に自動保存されます。ボードの移行には .fns.json ファイルを使用します。','ボードに入るとき、フェード中にランダムな事実とヒントが表示されます。']}]}
+};
+function lang(){const l=(db&&db.settings)?db.settings.lang:null;return ['en','be','de','fr','zh','hi','ja'].includes(l)?l:'ru';}
+function T(k){const L=STR[lang()]||STR.ru;return (L[k]!=null?L[k]:STR.ru[k]);}
+function fmtTs(ts){if(!ts)return '';const loc={ru:'ru-RU',be:'be-BY',en:'en-US',de:'de-DE',fr:'fr-FR',zh:'zh-CN',hi:'hi-IN',ja:'ja-JP'}[lang()];return new Date(ts).toLocaleString(loc,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function setLang(l){db.settings.lang=l;persistDb();applyLang();}
+/* случайный факт для загрузочного экрана */
+function pickTip(){
+  if(Math.random()<0.25)return 'made by cfufu in 2026 year';
+  const g=T('guide');
+  const sec=g[Math.floor(Math.random()*g.length)];
+  return sec.i[Math.floor(Math.random()*sec.i.length)];
+}
+
+/* ===== база данных ===== */
+<!-- include:storage.js -->
+let state={id:null,name:'',notes:[],links:[]},dirty=false;
+function markDirty(){dirty=true;}
+function save(){if(!state.id)return;const b=db.boards.find(x=>x.id===state.id);if(b){b.name=state.name;b.notes=state.notes;b.links=state.links;if(dirty){b.updated=Date.now();dirty=false;}}persistDb();}
+const get=id=>state.notes.find(n=>n.id===id);
+
+/* ===== элементы ===== */
+const board=document.getElementById('board'),svg=document.getElementById('lines'),wrap=document.getElementById('wrap'),hint=document.getElementById('hint'),linkBtn=document.getElementById('link'),wipeBtn=document.getElementById('wipe'),fileInput=document.getElementById('file'),fade=document.getElementById('fade'),loadtip=document.getElementById('loadtip'),loadTitle=document.getElementById('loadTitle'),loadText=document.getElementById('loadText'),searchInput=document.getElementById('search'),countEl=document.getElementById('count'),logo=document.getElementById('logo'),zoomPct=document.getElementById('zoomPct'),hub=document.getElementById('hub'),hubCards=document.getElementById('hubCards'),hubLines=document.getElementById('hubLines'),hubInner=document.getElementById('hubInner'),hubScroll=document.getElementById('hubScroll'),hubHint=document.getElementById('hubHint'),hubLinkBtn=document.getElementById('linkBoards'),importFile=document.getElementById('importFile'),guide=document.getElementById('guide'),guideBody=document.getElementById('guideBody'),guideTitle=document.getElementById('guideTitle'),langPick=document.getElementById('langPick'),trainAskEl=document.getElementById('trainAsk'),noteFocus=document.getElementById('noteFocus'),nfEditor=document.getElementById('nfEditor'),nfMeta=document.getElementById('nfMeta'),nfTools=document.getElementById('nfTools'),nfStats=document.getElementById('nfStats'),nfPaper=document.getElementById('nfPaper'),nfBack=document.getElementById('nfBack'),nfTitle=document.getElementById('nfTitle'),nfTplGrid=document.getElementById('nfTplGrid'),nfTplCustom=document.getElementById('nfTplCustom'),nfLinesChk=document.getElementById('nfLinesChk'),nfTplLbl=document.getElementById('nfTplLbl'),nfLinesLbl=document.getElementById('nfLinesLbl');
+
+/* ===== стабильные ширины кнопок ===== */
+const LANGS=['ru','be','en','de','fr','zh','hi','ja'];
+const STAB=[['home','home'],['add','addNote'],['link','linkModeB'],['wipe','wipe'],['shareBtn','share'],['themeBtn','settings'],['themeBtnHub','settings'],['newBoard','newBoard'],['linkBoards','linkBoards'],['importBtn','importBtn'],['cpOk','ok'],['cpCancel','cancel'],['trainYes','trainYes'],['trainNo','trainNo'],['themeReset','resetC']];
+function stabilizeButtons(){
+  const c=document.createElement('canvas').getContext('2d');
+  c.font='600 14px Montserrat, system-ui, sans-serif';
+  for(const[id,key]of STAB){
+    const el=document.getElementById(id);if(!el)continue;
+    let max=0;
+    for(const L of LANGS){
+      const t=STR[L][key];
+      if(typeof t==='string')max=Math.max(max,c.measureText(t).width);
+    }
+    el.style.width=Math.ceil(max+46)+'px';
+  }
+}
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(stabilizeButtons);}else{setTimeout(stabilizeButtons,300);}
+
+/* выбор языка */
+langPick.querySelectorAll('#langBtns button').forEach(b=>{b.addEventListener('click',()=>{db.settings.lang=b.dataset.lang;persistDb();langPick.classList.remove('show');applyLang();maybeAskTrain();});});
+document.querySelectorAll('#langSeg .segb').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* обучение */
+function maybeAskTrain(){if(db.settings.askTrain===false)return;trainAskEl.classList.add('show');}
+document.getElementById('trainYes').addEventListener('click',()=>{trainAskEl.classList.remove('show');openGuide();});
+document.getElementById('trainNo').addEventListener('click',()=>{trainAskEl.classList.remove('show');});
+
+/* гайд */
+function renderGuide(){guideTitle.textContent=T('guideTitle');guideBody.innerHTML='';const intro=document.createElement('p');intro.id='guideIntro';intro.textContent=T('guideIntro');guideBody.append(intro);let step=1;for(const sec of T('guide')){const h=document.createElement('h5');h.textContent=sec.t;const ul=document.createElement('ul');ul.className='guide-steps';sec.i.forEach(s=>{const li=document.createElement('li');li.innerHTML='<span class="gnum">'+step+'</span><span>'+s+'</span>';step++;ul.append(li);});guideBody.append(h,ul);}}
+function openGuide(){renderGuide();guide.classList.add('show');}
+function closeGuide(){guide.classList.remove('show');}
+document.getElementById('helpBtn').addEventListener('click',e=>{e.stopPropagation();openGuide();});
+document.getElementById('helpBtnHub').addEventListener('click',e=>{e.stopPropagation();openGuide();});
+document.getElementById('guideClose').addEventListener('click',closeGuide);
+guide.addEventListener('click',e=>{if(e.target===guide)closeGuide();});
+
+/* тема */
+const DEF_THEME={b1:'#7c3aed',b2:'#db2777',b3:'#2563eb'},DEF_THREAD='#c9707f';
+const b1El=document.querySelector('.b1'),b2El=document.querySelector('.b2'),b3El=document.querySelector('.b3'),bgGrad=document.getElementById('bgGrad');
+const sw1=document.getElementById('sw1'),sw2=document.getElementById('sw2'),sw3=document.getElementById('sw3'),swThread=document.getElementById('swThread');
+const themePanel=document.getElementById('themePanel'),transToggle=document.getElementById('transToggle'),trainToggle=document.getElementById('trainToggle');
+const shapesToggle=document.getElementById('shapesToggle'),blobsToggle=document.getElementById('blobsToggle'),bgOp=document.getElementById('bgOp'),appOp=document.getElementById('appOp'),onTopToggle=document.getElementById('onTopToggle'),blurToggle=document.getElementById('blurToggle'),cutsceneToggle=document.getElementById('cutsceneToggle');
+let winFocused=true;
+const NOTE_FLAG_COLORS=['#7c3aed','#ec4899','#f43f5e','#f59e0b','#22c55e','#06b6d4','#3b82f6','#e5dbff'];
+function noteBgCss(hex){if(!hex)return '';const[r,g,b]=hexToRgb(hex);return `linear-gradient(155deg,rgba(${r},${g},${b},.74),rgba(${Math.round(r*.28)},${Math.round(g*.28)},${Math.round(b*.28)},.9))`;}
+function applyNoteBg(el,n){if(n.bg)el.style.background=noteBgCss(n.bg);else el.style.background='';}
+function applyAppearance(){
+  if (!db) return;
+  const s=db.settings||{};
+  bgShapesOn=s.showShapes!==false;
+  document.body.classList.toggle('no-shapes',!bgShapesOn);
+  document.body.classList.toggle('no-blobs',s.showBlobs===false);
+  const op=(s.bgOpacity!=null?s.bgOpacity:100)/100;
+  document.documentElement.style.setProperty('--blob-op',op);
+  b1El.style.opacity=op*.5;b2El.style.opacity=op*.42;b3El.style.opacity=op*.36;
+  bgc.style.opacity=op;
+  const appO=(s.appOpacity!=null?s.appOpacity:100)/100;
+  const blurOn=s.blurOnInactive!==false;
+  const inactiveNow=!winFocused&&blurOn;
+  bgGrad.style.opacity=inactiveNow?Math.min(appO,.16):appO;
+  document.body.classList.toggle('win-inactive',inactiveNow);
+  if(FNS_NATIVE){
+    window.fnsWin.setAlwaysOnTop(!!s.alwaysOnTop);
+    /* Пока активно/в фокусе — окно всегда полностью непрозрачно по своему
+       нативному "весу" (прозрачность только у фонового слоя, см. bgGrad выше).
+       Как только фокус потерян и включён блюр — гасим ВСЁ окно целиком
+       (простой setOpacity, надёжный, в отличие от backgroundMaterial). Раз
+       пользователь сейчас не смотрит и не кликает в это окно — не страшно,
+       что кнопки/текст тоже станут полупрозрачными. */
+    window.fnsWin.setWindowOpacity(inactiveNow?Math.max(.18,appO*.35):1);
+  }
+  shapesToggle.checked=bgShapesOn;
+  blobsToggle.checked=s.showBlobs!==false;
+  bgOp.value=s.bgOpacity!=null?s.bgOpacity:100;
+  appOp.value=s.appOpacity!=null?s.appOpacity:100;
+  onTopToggle.checked=!!s.alwaysOnTop;
+  blurToggle.checked=blurOn;
+  cutsceneToggle.checked=s.cutsceneOn!==false;
+}
+function saveAppSetting(key,val){db.settings=db.settings||{};db.settings[key]=val;persistDb();applyAppearance();}
+shapesToggle.addEventListener('change',()=>saveAppSetting('showShapes',shapesToggle.checked));
+blobsToggle.addEventListener('change',()=>saveAppSetting('showBlobs',blobsToggle.checked));
+bgOp.addEventListener('input',()=>saveAppSetting('bgOpacity',+bgOp.value));
+appOp.addEventListener('input',()=>saveAppSetting('appOpacity',+appOp.value));
+onTopToggle.addEventListener('change',()=>saveAppSetting('alwaysOnTop',onTopToggle.checked));
+blurToggle.addEventListener('change',()=>saveAppSetting('blurOnInactive',blurToggle.checked));
+cutsceneToggle.addEventListener('change',()=>saveAppSetting('cutsceneOn',cutsceneToggle.checked));
+if(FNS_NATIVE){
+  window.fnsWin.onWindowBlur(()=>{winFocused=false;applyAppearance();if(!closing) flushDb().catch(e=>showStorageError(e));});
+  window.fnsWin.onWindowFocus(()=>{winFocused=true;applyAppearance();});
+}
+function applyTheme(){const t=db.theme||{};const c1=t.b1||DEF_THEME.b1,c2=t.b2||DEF_THEME.b2,c3=t.b3||DEF_THEME.b3;b1El.style.background=c1;b2El.style.background=c2;b3El.style.background=c3;const rs=document.documentElement.style;rs.setProperty('--c1',c1);rs.setProperty('--c2',c2);rs.setProperty('--c3',c3);}
+function threadColor(){return (db.theme&&db.theme.thread)||DEF_THREAD;}
+function applyThread(){const c=threadColor();document.documentElement.style.setProperty('--threadGlow',c+'55');if(state.id){drawLinks();board.querySelectorAll('.note').forEach(el=>el.__dml&&el.__dml());}if(hub.style.display!=='none')drawHubLinks();}
+function syncSwatches(){const t=db.theme||{};sw1.style.background=t.b1||DEF_THEME.b1;sw2.style.background=t.b2||DEF_THEME.b2;sw3.style.background=t.b3||DEF_THEME.b3;swThread.style.background=threadColor();}
+
+/* пикер цвета */
+const cpick=document.getElementById('cpick'),cpPanel=document.getElementById('cpPanel'),cpH=document.getElementById('cpH'),cpS=document.getElementById('cpS'),cpL=document.getElementById('cpL'),cpPrev=document.getElementById('cpPrev'),cpPresets=document.getElementById('cpPresets');
+let cpCb=null;
+['#7c3aed','#a855f7','#ec4899','#f43f5e','#fb7185','#f59e0b','#fbbf24','#84cc16','#22c55e','#10b981','#06b6d4','#3b82f6','#6366f1','#e5dbff','#ffffff','#111111'].forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.title=c;b.addEventListener('click',()=>{const[h,s,l]=hexToHsl(c);cpH.value=h;cpS.value=s;cpL.value=l;cpUpdate();});cpPresets.append(b);});
+function cpUpdate(){const h=+cpH.value,s=+cpS.value,l=+cpL.value;const hex=hslToHex(h,s,l);cpPrev.style.background=hex;cpS.style.background=`linear-gradient(90deg,${hslToHex(h,0,l)},${hslToHex(h,100,l)})`;cpL.style.background=`linear-gradient(90deg,#000,${hslToHex(h,s,50)},#fff)`;if(cpCb)cpCb(hex);}
+[cpH,cpS,cpL].forEach(r=>r.addEventListener('input',cpUpdate));
+function openPicker(initial,cb){cpCb=cb;const[h,s,l]=hexToHsl(initial||'#7c3aed');cpH.value=h;cpS.value=s;cpL.value=l;cpick.classList.add('show');cpUpdate();}
+function closePicker(){cpCb=null;cpick.classList.remove('show');}
+document.getElementById('cpOk').addEventListener('click',closePicker);
+document.getElementById('cpCancel').addEventListener('click',closePicker);
+cpick.addEventListener('click',e=>{if(e.target===cpick)closePicker();});
+cpPanel.addEventListener('click',e=>e.stopPropagation());
+function bindSwatch(btn,key){btn.addEventListener('click',e=>{e.stopPropagation();const cur=key==='thread'?threadColor():((db.theme||{})[key]||DEF_THEME[key]);openPicker(cur,hex=>{db.theme=db.theme||{};db.theme[key]=hex;btn.style.background=hex;if(key==='thread')applyThread();else applyTheme();persistDb();});});}
+bindSwatch(sw1,'b1');bindSwatch(sw2,'b2');bindSwatch(sw3,'b3');bindSwatch(swThread,'thread');
+function transEnabled(){return db.settings.transition!==false;}
+transToggle.addEventListener('change',()=>{db.settings.transition=transToggle.checked;persistDb();});
+trainToggle.addEventListener('change',()=>{db.settings.askTrain=trainToggle.checked;persistDb();});
+function toggleTheme(){const open=!themePanel.classList.contains('show');if(open)syncSwatches();themePanel.classList.toggle('show',open);}
+document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagation();toggleTheme();});
+document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme();});
+themePanel.addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',()=>themePanel.classList.remove('show'));
+document.getElementById('themeReset').addEventListener('click',()=>{db.theme={};persistDb();applyTheme();applyThread();syncSwatches();});
+
+let linkMode=false,linkFrom=null,drag=null,topZ=1,savedRange=null,pendingEditor=null,lastTextColor='#f472b6',lastMarkColor='#fbbf24',transitioning=false;
+const MAXPREVIEW=800,tmpDiv=document.createElement('div');
+function htmlToText(h){tmpDiv.innerHTML=h||'';return tmpDiv.textContent||'';}
+function ensureHtml(n){if(n.html==null){const t=n.text||'';n.html=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}}
+function focusEnd(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r);}
+function hexToRgb(hex){hex=(hex||'').replace('#','');if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');const n=parseInt(hex,16)||0;return[(n>>16)&255,(n>>8)&255,n&255];}
+function rgbToHex(r,g,b){return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');}
+function hexToHsl(hex){let[r,g,b]=hexToRgb(hex).map(v=>v/255);const max=Math.max(r,g,b),min=Math.min(r,g,b);let h=0,s=0,l=(max+min)/2;if(max!==min){const d=max-min;s=l>.5?d/(2-max-min):d/(max+min);if(max===r)h=(g-b)/d+(g<b?6:0);else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}return[Math.round(h),Math.round(s*100),Math.round(l*100)];}
+function hslToHex(h,s,l){s/=100;l/=100;const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;let r=0,g=0,b=0;if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}return rgbToHex((r+m)*255,(g+m)*255,(b+m)*255);}
+
+function applyLang(){
+  const l=lang();document.documentElement.lang=l;
+  document.getElementById('hubSub').textContent=T('hubSub');
+  document.getElementById('newBoard').textContent=T('newBoard');
+  hubLinkBtn.textContent=T('linkBoards');
+  document.getElementById('importBtn').textContent=T('importBtn');
+  document.getElementById('themeBtnHub').textContent=T('settings');
+  hubHint.textContent=hubLinkMode?T('hubHintLink'):T('hubHint');
+  document.getElementById('home').textContent=T('home');
+  document.getElementById('add').textContent=T('addNote');
+  linkBtn.textContent=T('linkModeB');
+  wipeBtn.textContent=wipeBtn.dataset.arm?T('wipeArm'):T('wipe');
+  document.getElementById('shareBtn').textContent=T('share');
+  document.getElementById('themeBtn').title=T('settings');
+  logo.title=T('rename');
+  searchInput.placeholder=T('searchPh');
+  hint.textContent=linkMode?T('hintLink'):T('hint');
+  document.getElementById('setT').textContent=T('setT');
+  document.getElementById('secBg').textContent=T('secColors');
+  document.getElementById('lb1').textContent=T('blob1');
+  document.getElementById('lb2').textContent=T('blob2');
+  document.getElementById('lb3').textContent=T('blob3');
+  document.getElementById('lbThread').textContent=T('threadC');
+  document.getElementById('themeReset').textContent=T('resetC');
+  document.getElementById('transTxt').textContent=T('transT');
+  document.getElementById('secApp').textContent=T('secApp');
+  document.getElementById('lbShapes').textContent=T('shapesT');
+  document.getElementById('lbBlobs').textContent=T('blobsT');
+  document.getElementById('lbBgOp').textContent=T('bgOpT');
+  document.getElementById('lbAppOp').textContent=T('appOpT');
+  document.getElementById('lbOnTop').textContent=T('onTopT');
+  document.getElementById('lbBlur').textContent=T('blurT');
+  document.getElementById('lbCutscene').textContent=T('cutsceneT');
+  document.getElementById('trainTxt').textContent=T('trainToggle');
+  document.getElementById('lbLang').textContent=T('langL');
+  document.querySelectorAll('#langSeg .segb').forEach(b=>b.classList.toggle('on',b.dataset.lang===l));
+  document.getElementById('cpTitle').textContent=T('pick');
+  document.getElementById('cpOk').textContent=T('ok');
+  document.getElementById('cpCancel').textContent=T('cancel');
+  document.getElementById('cpLbH').textContent=T('hL');
+  document.getElementById('cpLbS').textContent=T('sL');
+  document.getElementById('cpLbL').textContent=T('lL');
+  document.getElementById('trainTitle').textContent=T('trainAsk');
+  document.getElementById('trainYes').textContent=T('trainYes');
+  document.getElementById('trainNo').textContent=T('trainNo');
+  document.getElementById('zoomOut').title=T('zOut');
+  if(nfBack)nfBack.textContent=T('nfBack');
+  if(nfTitle)nfTitle.textContent=T('nfTitle');
+  if(nfTplLbl)nfTplLbl.textContent=T('nfTpl');
+  if(nfTplCustom)nfTplCustom.textContent=T('nfTplCustom');
+  if(nfLinesLbl)nfLinesLbl.textContent=T('nfLines');
+  if(focusNote){buildNfToolbar();buildTplGrid();}
+  document.getElementById('zoomIn').title=T('zIn');
+  zoomPct.title=T('zPct');
+  document.getElementById('toFirst').title=T('zFirst');
+  document.getElementById('resetV').title=T('zReset');
+  document.documentElement.style.setProperty('--ph',JSON.stringify(T('ph')));
+  document.documentElement.style.setProperty('--noname',JSON.stringify(T('noname')));
+  stabilizeButtons();
+  if(guide.classList.contains('show'))renderGuide();
+  if(hub.style.display!=='none'){renderHub();}
+  else if(state.id){render();}
+  applySearch();
+}
+
+/* ===== переход с "загрузочным" фактом ===== */
+function withFade(action,tip){
+  if(!transEnabled()){action();return;}
+  if(transitioning)return;
+  transitioning=true;
+  if(tip){loadTitle.textContent=T('factT');loadText.textContent=tip;loadtip.classList.add('show');}
+  fade.classList.add('on');
+  setTimeout(()=>{
+    action();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      fade.classList.remove('on');
+      loadtip.classList.remove('show');
+      setTimeout(()=>transitioning=false,420);
+    }));
+  },tip?1900:380);
+}
+
+/* Доска — большое, но конечное поле с "центром" в BOARD_CENTER,BOARD_CENTER.
+   Заметки могут двигаться в любую сторону от центра на много тысяч px —
+   практически неограниченно для обычного использования, без стены сверху/слева. */
+const BOARD_CENTER=8000;
+let zoom=1,panX=60,panY=60,panDrag=null;
+function fitBoard(){if(!state.id)return;let mw=Math.max(BOARD_CENTER*2+4000,wrap.clientWidth/zoom+200),mh=Math.max(BOARD_CENTER*2+4000,wrap.clientHeight/zoom+200);for(const n of state.notes){ensureImgs(n);const nw=n.w||240,nh=n.h||elNoteH(n);mw=Math.max(mw,n.x+nw+280);mh=Math.max(mh,n.y+nh+280);}board.style.width=mw+'px';board.style.height=mh+'px';svg.setAttribute('width',mw);svg.setAttribute('height',mh);}
+function elNoteH(n){if(n.h)return n.h;return 120;}
+function ensureImgs(n){if(n.imgs)return;if(n.img){n.imgs=[{id:'img0',src:n.img,x:8,y:0,w:Math.min(200,n.w||240)-16}];delete n.img;}else n.imgs=[];}
+function applyView(){board.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;zoomPct.textContent=Math.round(zoom*100)+'%';}
+function toBoard(e){const r=wrap.getBoundingClientRect();return[(e.clientX-r.left-panX)/zoom,(e.clientY-r.top-panY)/zoom];}
+function setZoomAt(nz,cx,cy){nz=Math.min(2.5,Math.max(.01,nz));const bx=(cx-panX)/zoom,by=(cy-panY)/zoom;zoom=nz;panX=cx-bx*zoom;panY=cy-by*zoom;applyView();}
+function zoomCenter(f){setZoomAt(zoom*f,wrap.clientWidth/2,wrap.clientHeight/2);}
+function centerOn(x,y,z){zoom=z;panX=wrap.clientWidth/2-x*zoom;panY=wrap.clientHeight/2-y*zoom;applyView();}
+function centerOnBoardCenter(){zoom=1;panX=wrap.clientWidth/2-BOARD_CENTER*zoom;panY=wrap.clientHeight/2-BOARD_CENTER*zoom;applyView();}
+function goFirst(){const n=state.notes[0];if(n)centerOn(n.x+(n.w||240)/2,n.y+70,1);else centerOnBoardCenter();}
+/* Колесо мыши всегда зумит к позиции курсора — как на картах (Google Maps и т.п.).
+   Двигать поле — тяни фон мышью (см. pointerdown ниже). */
+wrap.addEventListener('wheel',e=>{e.preventDefault();const r=wrap.getBoundingClientRect();setZoomAt(zoom*(e.deltaY<0?1.09:1/1.09),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+wrap.addEventListener('pointerdown',e=>{if(e.button===1){e.preventDefault();}else if(e.button!==0||e.target.closest('.note'))return;panDrag={sx:e.clientX,sy:e.clientY,px:panX,py:panY};wrap.style.cursor='grabbing';try{wrap.setPointerCapture(e.pointerId);}catch(_){}});
+window.addEventListener('pointermove',e=>{if(!panDrag)return;panX=panDrag.px+e.clientX-panDrag.sx;panY=panDrag.py+e.clientY-panDrag.sy;applyView();});
+window.addEventListener('pointerup',()=>{panDrag=null;wrap.style.cursor='';});
+window.addEventListener('pointercancel',()=>{panDrag=null;wrap.style.cursor='';});
+document.getElementById('zoomIn').addEventListener('click',()=>zoomCenter(1.25));
+document.getElementById('zoomOut').addEventListener('click',()=>zoomCenter(1/1.25));
+zoomPct.addEventListener('click',()=>setZoomAt(1,wrap.clientWidth/2,wrap.clientHeight/2));
+document.getElementById('toFirst').addEventListener('click',goFirst);
+document.getElementById('resetV').addEventListener('click',centerOnBoardCenter);
+
+let hubLinkMode=false,hubSel=null,hubPan=null;
+hubScroll.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;if(e.target.closest('.bcard'))return;hubPan={sx:e.clientX,sy:e.clientY,sl:hubScroll.scrollLeft,st:hubScroll.scrollTop};hubScroll.classList.add('panning');try{hubScroll.setPointerCapture(e.pointerId);}catch(_){}});
+hubScroll.addEventListener('pointermove',e=>{if(!hubPan)return;hubScroll.scrollLeft=hubPan.sl-(e.clientX-hubPan.sx);hubScroll.scrollTop=hubPan.st-(e.clientY-hubPan.sy);});
+const endHubPan=()=>{hubPan=null;hubScroll.classList.remove('panning');};
+hubScroll.addEventListener('pointerup',endHubPan);
+hubScroll.addEventListener('pointercancel',endHubPan);
+function fitHubInner(){let mw=Math.max(2600,hubScroll.clientWidth+240),mh=Math.max(1800,hubScroll.clientHeight+200);for(const b of db.boards){mw=Math.max(mw,(b.x||0)+520);mh=Math.max(mh,(b.y||0)+420);}hubInner.style.minWidth=mw+'px';hubInner.style.minHeight=mh+'px';}
+function cardClick(b){if(hubLinkMode){if(hubSel===b.id){hubSel=null;renderHub();return;}if(!hubSel){hubSel=b.id;renderHub();}else if(hubSel!==b.id){const a=hubSel;const i=db.boardLinks.findIndex(l=>(l[0]===a&&l[1]===b.id)||(l[0]===b.id&&l[1]===a));if(i>=0)db.boardLinks.splice(i,1);else db.boardLinks.push([a,b.id]);hubSel=null;persistDb();renderHub();}}else openBoard(b.id);}
+function renderHub(){
+ if(!db)return;
+ if(db.boards.some(b=>b.x==null||b.y==null)){
+   const place=hubPlacement(db.boards);
+   for(const b of db.boards)if(b.x==null||b.y==null)Object.assign(b,place());
+ }
+
+ hubCards.innerHTML='';if(db.boards.length===0){const em=document.createElement('div');em.id='empty';em.textContent=T('empty');hubCards.append(em);}
+ for(const b of db.boards){const c=document.createElement('div');c.className='bcard'+(hubSel===b.id?' sel':'');c.dataset.id=b.id;c.style.left=b.x+'px';c.style.top=b.y+'px';
+  const name=document.createElement('h3');name.textContent=b.name.trim()||T('noname');name.contentEditable=hubLinkMode?'false':'true';name.spellcheck=false;name.title=T('rename');
+  name.addEventListener('pointerdown',e=>e.stopPropagation());name.addEventListener('click',e=>e.stopPropagation());name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();name.blur();}});
+  name.addEventListener('input',()=>{b.name=name.textContent.trim()||T('noname');b.updated=Date.now();meta.textContent=`📝 ${b.notes.length} ${T('notesW')(b.notes.length)} · ✏️ ${fmtTs(b.updated)}`;persistDb();});
+  name.addEventListener('blur',()=>{name.textContent=b.name.trim()||T('noname');drawHubLinks();});
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=`📝 ${b.notes.length} ${T('notesW')(b.notes.length)} · ✏️ ${fmtTs(b.updated||b.created)}`;
+  const open=document.createElement('div');open.className='bopen';open.textContent=hubLinkMode?T('pickLink'):T('open');
+  const del=document.createElement('button');del.type='button';del.className='bdel';del.textContent='✖';del.title=T('delBoard');
+  del.addEventListener('pointerdown',e=>e.stopPropagation());
+  del.addEventListener('click',e=>{e.stopPropagation();if(del.dataset.arm){if(hubSel===b.id)hubSel=null;db.boards=db.boards.filter(x=>x.id!==b.id);db.boardLinks=db.boardLinks.filter(l=>l[0]!==b.id&&l[1]!==b.id);persistDb();renderHub();}else{del.dataset.arm='1';del.textContent=T('sure');setTimeout(()=>{del.dataset.arm='';del.textContent='✖';},2500);}});
+  c.addEventListener('pointerdown',e=>{if(e.target.closest('.bdel')||e.target.closest('h3'))return;if(e.pointerType==='mouse'&&e.button!==0)return;const isTouch=e.pointerType!=='mouse';const sx=e.clientX,sy=e.clientY,ox=b.x,oy=b.y;let dragOn=false,moved=false,timer=null,dead=false;
+   const cleanup=()=>{dead=true;if(timer)clearTimeout(timer);c.removeEventListener('pointermove',move);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',cleanup);c.classList.remove('drag');c.style.touchAction='';};
+   const move=ev=>{if(dead)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!dragOn){if(Math.abs(dx)+Math.abs(dy)>8){if(isTouch){cleanup();return;}dragOn=true;c.classList.add('drag');}else return;}moved=true;b.x=Math.max(0,ox+dx);b.y=Math.max(0,oy+dy);c.style.left=b.x+'px';c.style.top=b.y+'px';queueHubLayout();};
+   const up=()=>{const wasDrag=dragOn&&moved;cleanup();if(wasDrag)persistDb();else cardClick(b);};
+   if(isTouch){timer=setTimeout(()=>{if(dead)return;dragOn=true;c.classList.add('drag');c.style.touchAction='none';try{c.setPointerCapture(e.pointerId);}catch(_){}},260);}else{try{c.setPointerCapture(e.pointerId);}catch(_){}}
+   c.addEventListener('pointermove',move);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',cleanup);});
+  c.append(del,name,meta,open);hubCards.append(c);}
+ fitHubInner();drawHubLinks();}
+const threadNamespace='http://www.w3.org/2000/svg';
+function paintThreads(layer, links, points, onRemove){
+  const color=threadColor();
+  const frag=document.createDocumentFragment();
+  for(const [a,b] of links){
+    const from=points.get(String(a)),to=points.get(String(b));
+    if(!from||!to)continue;
+    const ln=document.createElementNS(threadNamespace,'line');
+    ln.setAttribute('x1',from[0]);ln.setAttribute('y1',from[1]);
+    ln.setAttribute('x2',to[0]);ln.setAttribute('y2',to[1]);
+    ln.setAttribute('stroke',color);ln.setAttribute('stroke-width','2.5');ln.setAttribute('stroke-linecap','round');
+    ln.addEventListener('contextmenu',e=>{e.preventDefault();onRemove(a,b);});
+    frag.append(ln);
+    for(const [x,y] of [from,to]){
+      const dot=document.createElementNS(threadNamespace,'circle');
+      dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r',4.5);dot.setAttribute('fill',color);frag.append(dot);
+    }
+  }
+  layer.replaceChildren(frag);
+}
+function drawHubLinks(){
+  const width=hubInner.offsetWidth,height=hubInner.offsetHeight;
+  const points=new Map();
+  if(db.boardLinks.length){
+    const wanted=new Set(db.boardLinks.flat().map(String));
+    for(const el of hubCards.querySelectorAll('.bcard')){
+      if(wanted.has(el.dataset.id))points.set(el.dataset.id,[el.offsetLeft+el.offsetWidth/2,el.offsetTop+el.offsetHeight/2]);
+    }
+  }
+  hubLines.setAttribute('width',width);hubLines.setAttribute('height',height);
+  paintThreads(hubLines,db.boardLinks,points,(a,b)=>{
+    db.boardLinks=db.boardLinks.filter(l=>!(l[0]===a&&l[1]===b));persistDb();drawHubLinks();
+  });
+}
+let hubLayoutPending=false,noLayoutPending=false;
+function queueHubLayout(){
+  if(hubLayoutPending)return;
+  hubLayoutPending=true;
+  requestAnimationFrame(()=>{hubLayoutPending=false;if(hub.style.display!=='none'){fitHubInner();drawHubLinks();}});
+}
+function queueNoteLayout(){
+  if(noLayoutPending)return;
+  noLayoutPending=true;
+  requestAnimationFrame(()=>{noLayoutPending=false;if(hub.style.display==='none'&&state.id){drawLinks();fitBoard();}});
+}
+document.getElementById('newBoard').addEventListener('click',()=>{
+  if(transitioning||!started)return;
+  const b={id:freshId('b'),name:T('boardN')(db.boards.length+1),notes:[],links:[],
+    created:Date.now(),updated:Date.now(),...hubPlacement(db.boards)()};
+  db.boards.push(b);persistDb();openBoard(b.id);
+});
+hubLinkBtn.addEventListener('click',()=>{hubLinkMode=!hubLinkMode;hubSel=null;hubLinkBtn.classList.toggle('active',hubLinkMode);hubCards.classList.toggle('linking',hubLinkMode);hubHint.textContent=hubLinkMode?T('hubHintLink'):T('hubHint');renderHub();});
+addEventListener('resize',()=>{if(!db)return;if(hub.style.display!=='none'){fitHubInner();drawHubLinks();}else if(state.id)fitBoard();});
+
+<!-- include:interchange.js -->
+
+function clearBoardModes(){
+  linkFrom=null;linkMode=false;drag=null;panDrag=null;
+  linkBtn.classList.remove('active');board.classList.remove('linkmode');
+  hint.textContent=T('hint');
+  wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');
+  hubLinkMode=false;hubSel=null;hubLinkBtn.classList.remove('active');hubCards.classList.remove('linking');
+  hubHint.textContent=T('hubHint');
+}
+function enterBoard(b){clearBoardModes();state={id:b.id,name:b.name,notes:b.notes,links:b.links};logo.textContent=state.name||T('fb');searchInput.value='';hub.style.display='none';document.body.classList.remove('inhub');render();applyView();goFirst();}
+function openBoard(id){const b=db.boards.find(x=>x.id===id);if(!b)return;withFade(()=>enterBoard(b),pickTip());}
+function goHome(){save();withFade(()=>{
+  const previous=state.id;
+  clearBoardModes();state={id:null,name:'',notes:[],links:[]};dirty=false;
+  searchInput.value='';board.querySelectorAll('.note').forEach(el=>el.remove());svg.replaceChildren();
+  hub.style.display='flex';document.body.classList.add('inhub');renderHub();
+  const b=db.boards.find(b=>b.id===previous);
+  if(b&&(b.y+176>hubScroll.scrollTop+hubScroll.clientHeight||b.y<hubScroll.scrollTop))hubScroll.scrollTop=Math.max(0,b.y-30);
+});}
+document.getElementById('home').addEventListener('click',goHome);
+
+logo.addEventListener('blur',()=>{logo.textContent=state.name.trim()||T('noname');});
+logo.addEventListener('input',()=>{state.name=logo.textContent.trim()||T('noname');markDirty();save();});
+logo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();logo.blur();}});
+function applySearch(){const q=searchInput.value.toLowerCase().trim();let found=0;for(const n of state.notes){const el=board.querySelector(`.note[data-id="${n.id}"]`);if(!el)continue;if(!q){el.classList.remove('dim','found');continue;}const txt=(n.text!=null?n.text:stripHtmlPreview(n.html));if(txt.toLowerCase().includes(q)){el.classList.add('found');el.classList.remove('dim');found++;}else{el.classList.add('dim');el.classList.remove('found');}}countEl.textContent=q?`${T('found')}: ${found}`:'';}
+searchInput.addEventListener('input',applySearch);
+searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){searchInput.value='';applySearch();searchInput.blur();}});
+wipeBtn.addEventListener('click',()=>{if(wipeBtn.dataset.arm){wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');linkFrom=null;state.notes=[];state.links=[];markDirty();save();render();}else{const armed=freshId('wipe');wipeBtn.dataset.arm=armed;wipeBtn.textContent=T('wipeArm');setTimeout(()=>{if(wipeBtn.dataset.arm===armed){wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');}},3000);}});
+
+function drawLinks(){
+  const points=new Map();
+  if(state.links.length){
+    const wanted=new Set(state.links.flat().map(String)), positions=new Map();
+    for(const note of state.notes){const id=String(note.id);if(wanted.has(id))positions.set(id,note);}
+    for(const el of board.querySelectorAll('.note')){
+      const n=positions.get(el.dataset.id);
+      if(n)points.set(el.dataset.id,[n.x+el.offsetWidth/2,n.y+16]);
+    }
+  }
+  paintThreads(svg,state.links,points,(a,b)=>{
+    state.links=state.links.filter(l=>!(l[0]===a&&l[1]===b));save();drawLinks();
+  });
+}
+
+/* ===== заметки ===== */
+const STICKERS=['✨','🔥','💡','🎯','❤️','⭐','🌙','☀️','🎉','💜','🌸','🍀','🦋','📝','☕'];
+const MOODS=['😊','😌','😢','😤','🤔','😴','🥳','😎','🤩','🫶'];
+let focusNote=null,focusDragImg=null,pendingPhotoTarget=null;
+
+function imgFigHtml(im){if(!window.fnsClean.image(im.src))return '';const id=/^[a-zA-Z0-9_-]{1,128}$/.test(im.id||'')?im.id:freshId('img');const align=['left','center','right'].includes(im.align)?im.align:'left';const w=Math.min(4096,Math.max(1,Number(im.w)||240));return '<figure class="doc-img align-'+align+'" contenteditable="false" data-id="'+id+'" style="width:'+w+'px"><div class="img-drag">Перетащи в нужное место</div><img src="'+im.src+'" alt=""><div class="img-bar"><button type="button" data-act="left" title="Слева">⬅</button><button type="button" data-act="right" title="Справа">➡</button><button type="button" data-act="center" title="По центру">⬛</button><button type="button" data-act="del" title="Удалить">🗑</button></div></figure><p><br></p>';}
+function migrateImgsToHtml(n){ensureImgs(n);if(!n.imgs.length)return;n.html=(n.html||'')+n.imgs.map(imgFigHtml).join('');n.imgs=[];}
+function stripHtmlPreview(h){
+  const t=document.createElement('template');t.innerHTML=h||'';
+  return window.fnsClean.preview(t.content);
+}
+function editorText(){return window.fnsClean.preview(nfEditor);}
+function updateNfStats(text=editorText()){
+  nfStats.textContent=T('nfWords')(text.trim().split(/\s+/).filter(Boolean).length);
+}
+
+const NOTE_TEMPLATES={
+  purple:{name:'Фиолет',preview:'linear-gradient(135deg,#7c3aed,#4c1d95)',bg:'linear-gradient(155deg,rgba(66,38,120,.94),rgba(24,12,50,.98))',color:'#f5efff',border:'rgba(196,144,255,.35)',lines:'rgba(200,160,255,.09)'},
+  paper:{name:'Бумага',preview:'linear-gradient(180deg,#fff9eb,#e8d5b5)',bg:'linear-gradient(180deg,#fff9eb 0%,#f5e6c8 50%,#e8d5b5 100%)',color:'#2d2416',border:'rgba(120,90,50,.28)',lines:'rgba(80,60,30,.11)'},
+  night:{name:'Ночь',preview:'linear-gradient(135deg,#0a0e1a,#1e1b4b)',bg:'linear-gradient(155deg,#0a0e1a,#141428 60%,#1a1a3e)',color:'#e8ecff',border:'rgba(100,120,200,.32)',lines:'rgba(150,170,255,.07)'},
+  sunset:{name:'Закат',preview:'linear-gradient(135deg,#7c2d12,#ea580c)',bg:'linear-gradient(135deg,#4a1942 0%,#9a3412 45%,#c2410c 100%)',color:'#fff5eb',border:'rgba(255,180,120,.38)',lines:'rgba(255,220,180,.11)'},
+  forest:{name:'Лес',preview:'linear-gradient(135deg,#14532d,#166534)',bg:'linear-gradient(135deg,#0f2920,#1a4031 50%,#14532d)',color:'#d4f5e2',border:'rgba(100,200,140,.32)',lines:'rgba(150,255,180,.08)'},
+  ocean:{name:'Океан',preview:'linear-gradient(135deg,#0c4a6e,#0284c7)',bg:'linear-gradient(135deg,#0c1929,#0e3d5c 50%,#0369a1)',color:'#d0f0ff',border:'rgba(100,180,230,.35)',lines:'rgba(150,220,255,.09)'},
+  rose:{name:'Роза',preview:'linear-gradient(135deg,#9d174d,#f472b6)',bg:'linear-gradient(135deg,#4a1030,#831843 50%,#be185d)',color:'#ffe8f0',border:'rgba(255,150,180,.38)',lines:'rgba(255,200,220,.1)'},
+  minimal:{name:'Минимал',preview:'linear-gradient(180deg,#2a2a36,#1e1e28)',bg:'linear-gradient(180deg,#2a2a36,#1e1e28)',color:'#f0f0f5',border:'rgba(255,255,255,.14)',lines:'rgba(255,255,255,.06)'},
+  vintage:{name:'Винтаж',preview:'linear-gradient(180deg,#f4e8d0,#c9a87c)',bg:'linear-gradient(180deg,#f4e8d0,#e8d5b5 55%,#dcc9a3)',color:'#3d2e1f',border:'rgba(100,70,40,.32)',lines:'rgba(100,70,40,.13)'}
+};
+
+function mkGrp(lbl,btns){const g=document.createElement('div');g.className='nf-grp';const l=document.createElement('span');l.className='nf-grp-lbl';l.textContent=lbl;g.append(l,...btns);return g;}
+function mkBtn(txt,title,fn,wide){const b=document.createElement('button');b.type='button';b.className='nfb'+(wide?' wide':'');b.textContent=txt;b.title=title;b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',fn);return b;}
+function nfCmd(fn){nfEditor.focus();fn();saveFocusNote();}
+
+function buildNfToolbar(){
+  nfTools.innerHTML='';
+  const textBtns=[
+    mkBtn('B',T('bold'),()=>nfCmd(()=>document.execCommand('bold'))),
+    mkBtn('I',T('italic'),()=>nfCmd(()=>document.execCommand('italic'))),
+    mkBtn('U',T('under'),()=>nfCmd(()=>document.execCommand('underline'))),
+    mkBtn('S',T('strike'),()=>nfCmd(()=>document.execCommand('strikeThrough'))),
+    mkBtn('H1',T('h1'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'h1')),true),
+    mkBtn('H2',T('h2'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'h2')),true),
+    mkBtn('◀',T('alignL'),()=>nfCmd(()=>document.execCommand('justifyLeft'))),
+    mkBtn('▣',T('alignC'),()=>nfCmd(()=>document.execCommand('justifyCenter'))),
+    mkBtn('▶',T('alignR'),()=>nfCmd(()=>document.execCommand('justifyRight'))),
+    mkBtn('A+',T('fontUp'),()=>nfCmd(()=>document.execCommand('fontSize',false,'5')),true),
+    mkBtn('A−',T('fontDn'),()=>nfCmd(()=>document.execCommand('fontSize',false,'3')),true),
+    mkBtn('A',T('colorT'),()=>{nfEditor.focus();openPicker(lastTextColor,hex=>{lastTextColor=hex;document.execCommand('foreColor',false,hex);saveFocusNote();});})
+  ];
+  const insertBtns=[
+    mkBtn('☑',T('todoT'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<div class="todo-line"><span class="todo-chk" contenteditable="false">☐</span>&nbsp;</div>'))),
+    mkBtn('📅',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><p><br></p>');}),true),
+    mkBtn('📷',T('photo'),()=>{pendingPhotoTarget='focus';fileInput.click();},true),
+    mkBtn('📓',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}),true),
+    mkBtn('—',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
+    mkBtn('❝',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
+  ];
+  const styleBtns=[
+    mkBtn('🖍',T('highlight'),()=>nfCmd(()=>document.execCommand('hiliteColor',false,'#fbbf24'))),
+    mkBtn('•',T('listB'),()=>nfCmd(()=>document.execCommand('insertUnorderedList'))),
+    mkBtn('1.',T('listN'),()=>nfCmd(()=>document.execCommand('insertOrderedList'))),
+    mkBtn('😊',T('mood'),()=>nfCmd(()=>{const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}))
+  ];
+  for(const s of STICKERS)styleBtns.push(mkBtn(s,T('stickers'),()=>nfCmd(()=>document.execCommand('insertText',false,s))));
+  nfTools.append(mkGrp(T('grpText'),textBtns),mkGrp(T('grpInsert'),insertBtns),mkGrp(T('grpStyle'),styleBtns));
+}
+
+function buildTplGrid(){
+  if(!nfTplGrid||!focusNote)return;
+  nfTplGrid.innerHTML='';
+  for(const[id,tpl]of Object.entries(NOTE_TEMPLATES)){
+    const b=document.createElement('button');b.type='button';b.className='nf-tpl'+(focusNote.tpl===id?' on':'');b.style.background=tpl.preview;b.title=tpl.name;
+    const sp=document.createElement('span');sp.textContent=tpl.name;b.append(sp);
+    b.addEventListener('click',()=>{focusNote.tpl=id;focusNote.tplCustom=null;applyFocusPaper(focusNote);save();buildTplGrid();});
+    nfTplGrid.append(b);
+  }
+}
+function applyFocusPaper(n){
+  if(!n)return;
+  const tpl=NOTE_TEMPLATES[n.tpl||'purple']||NOTE_TEMPLATES.purple;
+  const bg=n.tplCustom||tpl.bg;
+  const showLines=n.paperLines!==false;
+  if(nfLinesChk)nfLinesChk.checked=showLines;
+  const LINE_H=39; /* = #nfEditor font-size(26px) * line-height(1.5), so ruling matches text rows */
+  const lineLayer=showLines?'repeating-linear-gradient(to bottom,transparent,transparent '+(LINE_H-1)+'px,'+tpl.lines+' '+(LINE_H-1)+'px,'+tpl.lines+' '+LINE_H+'px)':'';
+  nfPaper.style.background=showLines?lineLayer+','+bg:bg;
+  nfPaper.style.backgroundPosition=showLines?'0 32px, 0 0':'0 0';
+  nfPaper.style.color=tpl.color;
+  nfPaper.style.borderColor=tpl.border;
+  nfEditor.style.color=tpl.color;
+}
+nfTplCustom.addEventListener('click',()=>{if(!focusNote)return;openPicker('#7c3aed',hex=>{focusNote.tplCustom='linear-gradient(155deg,'+hex+'ee,'+hex+'44)';save();applyFocusPaper(focusNote);});});
+nfLinesChk.addEventListener('change',()=>{if(!focusNote)return;focusNote.paperLines=nfLinesChk.checked;save();applyFocusPaper(focusNote);});
+function openNoteFocus(n,skipFade){
+  if(focusNote)return;
+  migrateImgsToHtml(n);
+  const open=()=>{
+    focusNote=n;
+    buildNfToolbar();
+    buildTplGrid();
+    nfBack.textContent=T('nfBack');
+    if(nfTitle)nfTitle.textContent=T('nfTitle');
+    snapshotNeeded=false;
+    nfEditor.innerHTML=window.fnsClean.html(n.html||'');
+    nfMeta.textContent='✏️ '+fmtTs(n.updated||n.created);
+    applyFocusPaper(n);
+    updateNfStats();
+    document.body.classList.add('focus-note');
+    noteFocus.classList.add('show');
+    board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
+    setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
+  };
+  if(skipFade||!transEnabled())open();
+  else withFade(open);
+}
+function closeNoteFocus(skipFade){
+  if(!focusNote)return;
+  const close=()=>{
+    snapshotEditor();
+    focusNote=null;
+    nfEditor.replaceChildren();
+    noteFocus.classList.remove('show');
+    document.body.classList.remove('focus-note');
+    render();
+  };
+  if(skipFade||!transEnabled())close();
+  else withFade(close);
+}
+function saveFocusNote(){
+  if(!focusNote)return;
+  // Avoid copying every inline photo to a big HTML string on every keypress.
+  snapshotNeeded=true;
+  focusNote.text=editorText();
+  focusNote.updated=Date.now();
+  markDirty();save();updateNfStats(focusNote.text);
+  const el=board.querySelector(`.note[data-id="${focusNote.id}"]`);
+  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const t=focusNote.text;ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}const st=el.querySelector('.stamp');if(st)st.textContent='✏️ '+fmtTs(focusNote.updated);}
+}
+
+nfEditor.addEventListener('input',saveFocusNote);
+nfEditor.addEventListener('click',e=>{
+  const chk=e.target.closest('.todo-chk');if(chk){const line=chk.closest('.todo-line');if(line){const done=line.classList.toggle('done');chk.textContent=done?'☑':'☐';saveFocusNote();}return;}
+  const act=e.target.closest('.img-bar button')?.dataset.act;
+  const fig=e.target.closest('.doc-img');
+  if(act&&fig){
+    if(act==='del'){fig.remove();saveFocusNote();}
+    else{fig.classList.remove('align-left','align-right','align-center');fig.classList.add('align-'+act);fig.style.marginLeft='';fig.style.marginRight='';saveFocusNote();}
+  }
+});
+// Never insert clipboard/file HTML, including in the editable board titles.
+document.addEventListener('paste',e=>{
+  if(!e.target.closest?.('#nfEditor,#logo,.bcard h3'))return;
+  e.preventDefault();
+  const data=e.clipboardData||window.clipboardData;
+  if(!data)return;
+  let text=data.getData('text/plain')||data.getData('text');
+  if(!e.target.closest('#nfEditor'))text=text.replace(/[\r\n]+/g,' ');
+  if(text)document.execCommand('insertText',false,text);
+},true);
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>e.preventDefault(),true);
+document.addEventListener('beforeinput',e=>{
+  if(e.inputType==='insertFromDrop'||e.inputType==='insertFromPasteAsQuotation')e.preventDefault();
+},true);
+
+nfEditor.addEventListener('pointerdown',e=>{
+  const fig=e.target.closest('.doc-img');
+  if(!fig||e.target.closest('.img-bar button'))return;
+  e.preventDefault();
+  focusDragImg=fig;
+  fig.classList.add('dragging');
+  const w=fig.offsetWidth;
+  const hide=document.createElement('div');hide.id='nfDragGhost';hide.style.cssText='position:fixed;pointer-events:none;opacity:.55;z-index:9999;width:'+w+'px;left:'+(e.clientX-w/2)+'px;top:'+(e.clientY-40)+'px';hide.innerHTML=fig.querySelector('img')?.outerHTML||'';document.body.append(hide);
+  const move=ev=>{hide.style.left=(ev.clientX-w/2)+'px';hide.style.top=(ev.clientY-40)+'px';};
+  const cleanup=()=>{
+    document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);
+    document.removeEventListener('pointercancel',cleanup);
+    fig.classList.remove('dragging');hide.remove();focusDragImg=null;
+  };
+  const up=ev=>{
+    cleanup();
+    if(!nfEditor.contains(fig))return;
+    let range=null;
+    if(document.caretRangeFromPoint)range=document.caretRangeFromPoint(ev.clientX,ev.clientY);
+    else if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(ev.clientX,ev.clientY);if(p){range=document.createRange();range.setStart(p.offsetNode,p.offset);range.collapse(true);}}
+    let moved=false;
+    if(range&&nfEditor.contains(range.startContainer)&&!fig.contains(range.startContainer)){
+      try{
+        range.insertNode(fig);
+        const p=document.createElement('p');p.innerHTML='<br>';fig.after(p);
+        placeImgAtDropX(fig,ev.clientX);
+        const r2=document.createRange();r2.setStart(p,0);r2.collapse(true);const s2=getSelection();s2.removeAllRanges();s2.addRange(r2);
+        moved=true;
+      }catch(err){/* drop target was invalid — leave the image where it was */}
+    }
+    saveFocusNote();
+    if(!moved)setTimeout(()=>focusEnd(nfEditor),0);
+  };
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cleanup);
+});
+/* Свободное позиционирование картинки по горизонтали при перетаскивании:
+   в зависимости от того, куда именно отпустили — картинка "плывёт" ближе
+   к левому/правому краю или встаёт по центру, а текст сам обтекает её
+   (через float), т.к. полностью свободное позиционирование ломает обтекание
+   в contenteditable. */
+function placeImgAtDropX(fig,clientX){
+  const er=nfEditor.getBoundingClientRect();
+  const w=er.width;
+  const relX=Math.max(0,Math.min(w,clientX-er.left));
+  const imgW=Math.min(fig.offsetWidth||240,w);
+  const mid=w/2;
+  const centerZone=Math.max(40,w*0.14);
+  fig.classList.remove('align-left','align-right','align-center');
+  fig.style.marginLeft='';fig.style.marginRight='';
+  if(Math.abs(relX-mid)<centerZone){
+    fig.classList.add('align-center');
+  }else if(relX<mid){
+    fig.classList.add('align-left');
+    const maxOffset=Math.max(0,w-imgW-24);
+    fig.style.marginLeft=Math.round(Math.max(0,Math.min(maxOffset,relX)))+'px';
+  }else{
+    fig.classList.add('align-right');
+    const maxOffset=Math.max(0,w-imgW-24);
+    fig.style.marginRight=Math.round(Math.max(0,Math.min(maxOffset,w-relX-imgW)))+'px';
+  }
+}
+
+nfBack.addEventListener('click',()=>closeNoteFocus());
+
+function setNoteColor(n,el,hex,fl){n.flag=hex;n.bg=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent='✏️ '+fmtTs(n.updated);}
+function clearNoteColor(n,el,fl){n.flag=null;n.bg=null;markDirty();save();fl.className='flag empty';fl.textContent='+';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
+function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.flag;if(!n.tpl)n.tpl='purple';if(n.paperLines===undefined)n.paperLines=n.paper!==false;const el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.width=(n.w||240)+'px';if(n.h)el.style.minHeight=n.h+'px';el.style.setProperty('--rot',(n.rot||0)+'deg');applyNoteBg(el,n);let mmOn=false;let selMark=null;
+ n.marks=n.marks||[];
+ n.marks.forEach((m,i)=>{if(!m.id)m.id='m'+i+'_'+Math.random().toString(36).slice(2,7);});
+ n.markLinks=(n.markLinks||[]).filter(l=>n.marks.some(m=>m.id===l[0])&&n.marks.some(m=>m.id===l[1]));
+
+ const fl=document.createElement('div');fl.className='flag'+(n.flag?'':' empty');fl.title=T('flagT');if(n.flag){fl.style.background=n.flag;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${n.flag}99`;}else fl.textContent='+';
+ const fp=document.createElement('div');fp.className='flag-palette';
+ NOTE_FLAG_COLORS.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();setNoteColor(n,el,c,fl);fp.classList.remove('show');});fp.append(b);});
+ fl.addEventListener('pointerdown',e=>e.stopPropagation());
+ fl.addEventListener('click',e=>{e.stopPropagation();fp.classList.toggle('show');});
+ fl.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();clearNoteColor(n,el,fl);fp.classList.remove('show');});
+ el.append(fl,fp);
+ const head=document.createElement('div');head.className='head';
+ const mins=document.createElement('div');mins.className='mins';
+ const photoB=document.createElement('button');photoB.type='button';photoB.className='mini';photoB.textContent='📷';photoB.title=T('photo');
+ const mmB=document.createElement('button');mmB.type='button';mmB.className='mini';mmB.textContent='📍';mmB.title=T('mmT');
+ const expB=document.createElement('button');expB.type='button';expB.className='mini';expB.textContent='📖';expB.title=T('nfOpen');
+ const delB=document.createElement('button');delB.type='button';delB.className='mini';delB.textContent='✖';delB.title=T('del');
+ mins.append(photoB,mmB,expB,delB);head.append(mins);
+ const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
+ const t=n.text!=null?n.text:stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
+ el.append(head,ed);
+ const stamp=document.createElement('div');stamp.className='stamp';if(n.updated)stamp.textContent='✏️ '+fmtTs(n.updated);el.append(stamp);
+
+ const msvg=document.createElementNS('http://www.w3.org/2000/svg','svg');msvg.setAttribute('class','mlines');el.append(msvg);
+ const marksWrap=document.createElement('div');marksWrap.className='marks';el.append(marksWrap);
+ function drawMarkLines(){
+   msvg.innerHTML='';
+   const col=threadColor();
+   for(const[a,b]of n.markLinks){
+     const ma=n.marks.find(m=>m.id===a),mb=n.marks.find(m=>m.id===b);
+     if(!ma||!mb)continue;
+     const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+     ln.setAttribute('x1',(ma.fx*100)+'%');ln.setAttribute('y1',(ma.fy*100)+'%');
+     ln.setAttribute('x2',(mb.fx*100)+'%');ln.setAttribute('y2',(mb.fy*100)+'%');
+     ln.setAttribute('stroke',col);ln.setAttribute('stroke-width','2');ln.setAttribute('stroke-linecap','round');
+     ln.style.filter='drop-shadow(0 0 3px '+col+')';
+     msvg.append(ln);
+   }
+ }
+ el.__dml=drawMarkLines;
+ function linkMark(m,mk){
+   if(selMark==null){selMark=m.id;mk.classList.add('sel');return;}
+   if(selMark===m.id){selMark=null;mk.classList.remove('sel');return;}
+   const a=selMark,b=m.id;
+   const i=n.markLinks.findIndex(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a));
+   if(i>=0)n.markLinks.splice(i,1);else n.markLinks.push([a,b]);
+   selMark=null;markDirty();save();drawMarks();
+ }
+ function drawMarks(){
+   marksWrap.innerHTML='';
+   n.marks.forEach((m,i)=>{
+     const mk=document.createElement('div');mk.className='mark'+(selMark===m.id?' sel':'');
+     mk.style.left=(m.fx*100)+'%';mk.style.top=(m.fy*100)+'%';
+     mk.style.background=m.c;
+     mk.style.boxShadow=`0 0 10px ${m.c}aa,0 2px 6px rgba(0,0,0,.5)`;
+     mk.title=T('markT');
+     let movedM=false;
+     mk.addEventListener('pointerdown',e=>{
+       e.stopPropagation();
+       if(!mmOn)return;
+       movedM=false;
+       mk.setPointerCapture(e.pointerId);
+       const mv=ev=>{ev.stopPropagation();const r=el.getBoundingClientRect();movedM=true;m.fx=Math.min(.98,Math.max(.02,(ev.clientX-r.left)/r.width));m.fy=Math.min(.98,Math.max(.02,(ev.clientY-r.top)/r.height));mk.style.left=(m.fx*100)+'%';mk.style.top=(m.fy*100)+'%';drawMarkLines();};
+       const up=()=>{mk.removeEventListener('pointermove',mv);mk.removeEventListener('pointerup',up);
+         if(movedM){markDirty();save();}
+         else{linkMark(m,mk);}
+       };
+       mk.addEventListener('pointermove',mv);mk.addEventListener('pointerup',up);
+     });
+     mk.addEventListener('click',e=>{
+       e.stopPropagation();
+       if(mmOn)return;
+       openPicker(m.c,hex=>{m.c=hex;lastMarkColor=hex;markDirty();save();drawMarks();});
+     });
+     mk.addEventListener('contextmenu',e=>{
+       e.preventDefault();e.stopPropagation();
+       n.marks.splice(i,1);
+       n.markLinks=n.markLinks.filter(l=>l[0]!==m.id&&l[1]!==m.id);
+       if(selMark===m.id)selMark=null;
+       markDirty();save();drawMarks();
+     });
+     marksWrap.append(mk);
+   });
+   drawMarkLines();
+ }
+ drawMarks();
+ mmB.addEventListener('click',e=>{
+   e.stopPropagation();
+   mmOn=!mmOn;
+   if(!mmOn)selMark=null;
+   el.classList.toggle('markmode',mmOn);
+   mmB.classList.toggle('active',mmOn);
+   drawMarks();
+ });
+ el.addEventListener('click',e=>{
+   if(!mmOn||linkMode)return;
+   if(e.target.closest('.mark,button,.head'))return;
+   const r=el.getBoundingClientRect();
+   const fx=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width));
+   const fy=Math.min(.98,Math.max(.02,(e.clientY-r.top)/r.height));
+   n.marks.push({id:'m'+Date.now()+'_'+Math.random().toString(36).slice(2,7),fx,fy,c:lastMarkColor});
+   markDirty();save();drawMarks();
+ });
+ const rs=document.createElement('div');rs.className='rs';rs.title=T('rsT');
+ rs.addEventListener('pointerdown',e=>{e.stopPropagation();const startW=n.w||el.offsetWidth,startH=n.h||el.offsetHeight;const[sx,sy]=toBoard(e);el.style.transition='none';rs.setPointerCapture(e.pointerId);
+  const move=ev=>{const[cx,cy]=toBoard(ev);n.w=Math.min(800,Math.max(160,startW+(cx-sx)));n.h=Math.max(90,startH+(cy-sy));el.style.width=n.w+'px';el.style.minHeight=n.h+'px';queueNoteLayout();};
+  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);el.style.transition='';n.updated=Date.now();stamp.textContent='✏️ '+fmtTs(n.updated);markDirty();save();fitBoard();};
+  rs.addEventListener('pointermove',move);rs.addEventListener('pointerup',up);});
+ el.append(rs);
+ ed.addEventListener('pointerdown',e=>{if(linkMode)return;if(mmOn||e.button!==0){e.stopPropagation();return;}e.stopPropagation();openNoteFocus(n);});
+ expB.addEventListener('click',e=>{e.stopPropagation();openNoteFocus(n);});
+ delB.addEventListener('click',e=>{
+   e.stopPropagation();
+   if(delB.dataset.arm){
+     if(linkFrom===n.id)linkFrom=null;
+     state.notes=state.notes.filter(x=>x.id!==n.id);
+     state.links=state.links.filter(l=>l[0]!==n.id&&l[1]!==n.id);
+     markDirty();save();render();
+   }else{
+     delB.dataset.arm='1';delB.textContent=T('sure');
+     setTimeout(()=>{if(delB.dataset.arm){delB.dataset.arm='';delB.textContent='✖';}},2500);
+   }
+ });
+ photoB.addEventListener('click',e=>{e.stopPropagation();pendingPhotoTarget=n;openNoteFocus(n,true);fileInput.click();});
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('.flag-palette,.flag,.mini'))return;fp.classList.remove('show');if(linkMode){e.preventDefault();if(linkFrom===n.id){linkFrom=null;el.classList.remove('selected');return;}if(!linkFrom){linkFrom=n.id;el.classList.add('selected');}else if(linkFrom!==n.id){const a=linkFrom,b=n.id;const i=state.links.findIndex(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a));if(i>=0)state.links.splice(i,1);else state.links.push([a,b]);linkFrom=null;markDirty();save();render();}return;}
+  if(e.pointerType==='mouse'&&e.button!==0)return;if(mmOn)return;if(e.target.closest('.editor,button'))return;const[bx,by]=toBoard(e);drag={n,ox:bx-n.x,oy:by-n.y};el.style.zIndex=++topZ;el.setPointerCapture(e.pointerId);});
+ el.addEventListener('pointermove',e=>{if(!drag||drag.n!==n)return;const[bx,by]=toBoard(e);n.x=Math.max(0,bx-drag.ox);n.y=Math.max(0,by-drag.oy);el.style.left=n.x+'px';el.style.top=n.y+'px';queueNoteLayout();});
+ const finishDrag=()=>{if(drag&&drag.n===n){drag=null;markDirty();save();fitBoard();}};
+ el.addEventListener('pointerup',finishDrag);el.addEventListener('pointercancel',finishDrag);
+ return el;}
+function render(){board.querySelectorAll('.note').forEach(e=>e.remove());for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();}
+function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
+wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
+// The Add button should never bury the previous note under the new one.
+// Double click deliberately bypasses placement and uses the exact point.
+function nextNoteSlot(cx,cy){
+  const heights=new Map(Array.from(board.querySelectorAll('.note'),el=>[el.dataset.id,el.offsetHeight]));
+  const boxes=state.notes.map(n=>[n.x,n.y,n.x+(n.w||240),n.y+(heights.get(n.id)||n.h||162)]);
+  const free=(x,y)=>x>=0&&y>=0&&!boxes.some(([l,t,r,b])=>x<r+18&&x+258>l&&y<b+18&&y+184>t);
+  if(free(cx,cy))return [cx,cy];
+  for(let ring=1;ring<=8;ring++){
+    for(let i=0;i<ring*2;i++){
+      const offset=i%2?-(i+1)/2:i/2;
+      for(const [dx,dy] of [[ring,offset],[offset,-ring],[-ring,-offset],[-offset,ring]]){
+        const x=cx+272*dx,y=cy+204*dy;
+        if(free(x,y))return [x,y];
+      }
+    }
+  }
+  return [boxes.reduce((x,b)=>Math.max(x,b[2]+26),Math.max(0,cx)),Math.max(0,cy)];
+}
+document.getElementById('add').addEventListener('click',()=>{
+  const bx=(wrap.clientWidth/2-panX)/zoom,by=(wrap.clientHeight/2-panY)/zoom;
+  const [x,y]=nextNoteSlot(bx-120,by-70);
+  if(x*zoom+panX<0||y*zoom+panY<0||(x+240)*zoom+panX>wrap.clientWidth||
+     (y+162)*zoom+panY>wrap.clientHeight)centerOn(x+120,y+70,zoom);
+  addNote(x,y);
+});
+linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){themePanel.classList.remove('show');return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
+fileInput.addEventListener('change',()=>{
+  const file=fileInput.files[0],target=focusNote,insert=pendingPhotoTarget==='focus';
+  fileInput.value='';pendingPhotoTarget=null;
+  if(!file||!target)return;
+  progress(attachPhoto(file,target,insert)).catch(err=>alert(err instanceof RangeError?err.message:T('importErr')));
+});
+async function attachPhoto(file,target,insert){
+  const src=await shrink(file);
+  const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});
+  const parent=db.boards.find(b=>b.notes.includes(target));
+  if(!parent||!figure)return;
+  if(focusNote===target){
+    nfEditor.focus();
+    if(!insert||!document.execCommand('insertHTML',false,figure))nfEditor.insertAdjacentHTML('beforeend',figure);
+    saveFocusNote();
+  }else{
+    target.html=(target.html||'')+figure;target.updated=Date.now();parent.updated=target.updated;persistDb();
+    if(state.id===parent.id)render();
+  }
+}
+function shrink(file,max=700){
+  if(file.size>FNS_MAX_BYTES)throw new RangeError(issueLabel('large'));
+  if(!/^image\/(jpeg|jpg|gif|webp|png|bmp|avif)$/i.test(file.type))throw new Error('Unsupported image');
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      URL.revokeObjectURL(url);
+      try{
+        const k=Math.min(1,max/Math.max(im.width,im.height));
+        const c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        resolve(c.toDataURL('image/jpeg',.8));
+      }catch(err){reject(err);}
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Invalid image'));};im.src=url;
+  });
+}
+
+/* ===== запуск ===== */
+async function boot(){
+  db=await readWorkspace();
+  if(!Array.isArray(db.boardLinks))db.boardLinks=[];
+  if(!db.settings)db.settings={};
+  for(const b of db.boards){if(/^Дело №\d+$/.test(b.name))b.name=b.name.replace('Дело','Доска');if(!b.updated)b.updated=b.created||Date.now();}
+  transToggle.checked=transEnabled();
+  trainToggle.checked=db.settings.askTrain!==false;
+  document.body.classList.add('inhub');
+  hub.style.display='flex';
+  applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
+  stabilizeButtons();
+  if(!db.settings.lang){langPick.classList.add('show');}
+  else{maybeAskTrain();}
+  started=true;
+  if(!closing)document.body.inert=false;
+}
+document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
+  try{
+    const cutsceneOn=(db.settings&&db.settings.cutsceneOn!==false);
+    if(cutsceneOn&&typeof playStarCutscene==='function') playStarCutscene({duration:1700});
+  }catch(e){}
+}).catch(err=>{showStorageError(err,true);}),{once:true});
+</script>
+
+<script>
+/* ===== FLS Star Cutscene — автономная анимация звезды =====
+   Вызов: playStarCutscene()  или  playStarCutscene({ ... })
+   Опции:
+     duration  — общая длительность, мс (по умолчанию 1900)
+     starColor — цвет звезды '#rrggbb' (null = случайный из палитры)
+     stars     — true/false: созвездия на фоне (по умолчанию true)
+     onDone    — функция, вызывается после завершения
+   Клик по экрану — пропустить.
+   Ничего не запускает сама по себе — просто добавляет функцию
+   window.playStarCutscene(...), которую можно вызвать откуда угодно
+   (например по кнопке или событию в приложении).            */
+function playStarCutscene(opts = {}) {
+  const {
+    duration = 1900,
+    starColor = null,
+    stars = true,
+    onDone = null
+  } = opts;
+
+  const COLORS = ['#f2c76e', '#f28ab8', '#8ad8f2', '#b8f28a', '#c78af2', '#f2b88a', '#8af2d8'];
+  const col = (starColor && /^#[0-9a-fA-F]{6}$/.test(starColor)) ? starColor : COLORS[(Math.random() * COLORS.length) | 0];
+
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99999;cursor:pointer;transition:opacity .45s';
+  const c = document.createElement('canvas');
+  c.style.cssText = 'display:block;width:100%;height:100%';
+  el.appendChild(c);
+  document.body.appendChild(el);
+
+  const x = c.getContext('2d');
+  const DPR = window.devicePixelRatio || 1;
+  const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight);
+  c.width = Math.round(W * DPR);
+  c.height = Math.round(H * DPR);
+  x.scale(DPR, DPR);
+
+  function rgba(hex, a) {
+    const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function starPath(ctx, R) { // четырёхконечная звезда
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 === 0 ? R : R * 0.38, a = -Math.PI / 2 + i * Math.PI / 4;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  const bgStars = [], links = [];
+  if (stars) {
+    for (let i = 0; i < 130; i++) bgStars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 + .3, tw: Math.random() * 7 });
+    for (let i = 0; i < bgStars.length; i++)
+      for (let j = i + 1; j < bgStars.length; j++)
+        if (Math.hypot(bgStars[i].x - bgStars[j].x, bgStars[i].y - bgStars[j].y) < 90 && Math.random() < .4) links.push([i, j]);
+  }
+
+  const RISE = duration * 0.66, ZOOM = duration * 0.34;
+  const t0 = performance.now();
+  let done = false, raf = null;
+
+  const cleanupKeys = ev => { if (ev.key === 'Escape') finish(); };
+
+  function finish() {
+    if (done) return;
+    done = true;
+    if (raf) cancelAnimationFrame(raf);
+    el.onclick = null;
+    document.removeEventListener('keydown', cleanupKeys);
+    el.style.opacity = '0';
+    setTimeout(() => { el.remove(); }, 460);
+    if (typeof onDone === 'function') {
+      try { onDone(); } catch (err) { console.error('playStarCutscene onDone error:', err); }
+    }
+  }
+  el.onclick = finish;
+  document.addEventListener('keydown', cleanupKeys);
+
+  function frame(now) {
+    if (done) return;
+    const tt = now - t0;
+
+    x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, W, H);
+
+    let scale = 1;
+    if (tt > RISE) {
+      const p = Math.min(1, (tt - RISE) / ZOOM);
+      scale = 1 + p * p * p * 46;
+    }
+
+    if (stars) {
+      x.save();
+      x.translate(W / 2, H / 2);
+      x.scale(scale, scale);
+      x.translate(-W / 2, -H / 2);
+      x.strokeStyle = 'rgba(190,180,255,.14)';
+      x.lineWidth = 1 / scale;
+      x.beginPath();
+      links.forEach(([i, j]) => { x.moveTo(bgStars[i].x, bgStars[i].y); x.lineTo(bgStars[j].x, bgStars[j].y); });
+      x.stroke();
+      bgStars.forEach(s => {
+        const a = .3 + .4 * Math.abs(Math.sin(tt / 700 + s.tw));
+        x.fillStyle = `rgba(210,200,255,${a})`;
+        x.beginPath();
+        x.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        x.fill();
+      });
+      x.restore();
+    }
+
+    let y;
+    if (tt < RISE) {
+      const p = tt / RISE, e = 1 - Math.pow(1 - p, 3);
+      y = H + 90 - (H * 0.5 + 90) * e;
+    } else {
+      y = H * 0.5;
+    }
+
+    const starR = 46 * scale;
+    x.save();
+    x.translate(W / 2, y);
+    x.rotate(tt / 2400);
+    x.shadowColor = rgba(col, .55);
+    x.shadowBlur = 34 * Math.min(scale, 3);
+    x.fillStyle = col;
+    starPath(x, starR);
+    x.fill();
+    x.shadowBlur = 0;
+    x.fillStyle = 'rgba(255,255,255,.85)';
+    starPath(x, starR * 0.4);
+    x.fill();
+    x.restore();
+
+    if (tt >= duration) { finish(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+}
+window.playStarCutscene = playStarCutscene;
+</script>
+</body>
+</html>

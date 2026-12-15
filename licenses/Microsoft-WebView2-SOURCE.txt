@@ -1,0 +1,11 @@
+Microsoft.Web.WebView2 SDK 1.0.3800.47 — Win64 WebView2 loader.
+Source: https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.3800.47/microsoft.web.webview2.1.0.3800.47.nupkg
+Files:
+  build/native/x64/WebView2Loader.dll -> assets/windows/WebView2Loader.dll
+  LICENSE.txt -> Microsoft-WebView2-LICENSE.txt
+  NOTICE.txt -> Microsoft-WebView2-NOTICE.txt
+The x64 loader DLL is unmodified. SHA-256:
+86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5
+The DLL is identical to the x64 WebView2Loader.dll that webview2-com-sys
+0.39.1 provides. GNU builds embed this helper in the EXE, not the WebView2
+Runtime. MSVC builds use the crate's static WebView2Loader library instead.

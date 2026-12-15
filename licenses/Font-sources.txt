@@ -1,0 +1,17 @@
+Google Fonts, original unmodified WOFF2 web fonts, as embedded in assets/fonts.css
+Family weights: 500–700. See adjacent SIL OFL declarations.
+
+https://fonts.googleapis.com/css2?family=Montserrat:wght@500..700&family=Caveat:wght@500..700&display=swap
+https://github.com/google/fonts/blob/main/ofl/montserrat/OFL.txt
+https://github.com/google/fonts/blob/main/ofl/caveat/OFL.txt
+
+SHA-256 of decoded font files:
+4956ec7b19798cb8418f2e44349e90c0ab7310594350c4b9c2998dc092122d5a  https://fonts.gstatic.com/s/caveat/v23/Wnz6HAc5bAfYB2Q7azYYmg8.woff2
+6276a2f5a5554c16b422f00f114773a8d4013a81df18a338f7c216d80103c9af  https://fonts.gstatic.com/s/caveat/v23/Wnz6HAc5bAfYB2Q7YjYYmg8.woff2
+f626b95c1efa95cf6b7c9b043d3bbe8862b6abbe5f55a082102f33f7de2fd4f9  https://fonts.gstatic.com/s/caveat/v23/Wnz6HAc5bAfYB2Q7aDYYmg8.woff2
+891951df5e8b5b0f0bc760d31375405e795c666b5add70437de12d4a6482b33f  https://fonts.gstatic.com/s/caveat/v23/Wnz6HAc5bAfYB2Q7ZjYY.woff2
+0f7f5f2fbb4eae126790fe6f01659ab3ee0806e8038a941908e893020569f51a  https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459WRhyzbi.woff2
+a187b077090fe8ae3fd2d7496aabbeae604819c718a282e0afc92df72b450766  https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459W1hyzbi.woff2
+26b2403f995ed65fb49037a6498c074d3ec3c36031a69fc368c4c2180e2c01fa  https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459WZhyzbi.woff2
+54d9a78b7ff60b689ad9f3017ffac8547b5d871afec733f6c1c3ae36577ee504  https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459Wdhyzbi.woff2
+06b16db7a969135d48d38c49183be7fb88d4452e2a3011957c7851941f4e4879  https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459Wlhyw.woff2

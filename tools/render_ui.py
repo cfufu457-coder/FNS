@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Regenerate the single offline WebView document; no network or third-party packages."""
+import argparse
+from base64 import b64encode
+import hashlib
+from pathlib import Path
+import re
+import sys
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets"
+OUT = ASSETS / "index.html"
+
+
+def build():
+    template = (ASSETS / "template.html").read_text(encoding="utf-8")
+    for fragment in ("fonts.css", "sanitize.js", "bridge.js", "storage.js", "interchange.js"):
+        needle = "<!-- include:" + fragment + " -->"
+        if template.count(needle) != 1:
+            raise ValueError(f"Expected one placeholder for {fragment}")
+        text = (ASSETS / fragment).read_text(encoding="utf-8")
+        if not text.strip() or re.search(r"</(?:script|style)\b", text, re.I):
+            raise ValueError(f"Invalid fragment: {fragment}")
+        template = template.replace(needle, text)
+    scripts = re.findall(r"<script>(.*?)</script>", template, flags=re.DOTALL)
+    if not scripts or len(scripts) != template.count("<script") or "<!-- include:" in template:
+        raise ValueError("Unexpected script tag or unexpanded include")
+    hashes = ["'sha256-" + b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'" for s in scripts]
+    if template.count("@SCRIPT_HASHES@") != 1:
+        raise ValueError("Expected one script-src slot")
+    document = template.replace("@SCRIPT_HASHES@", " ".join(hashes))
+    # WebView2 NavigateToString caps documents at 2 MiB.
+    if max(len(document.encode("utf-8")), len(document.encode("utf-16le"))) >= 2 * 1024**2:
+        raise ValueError("Document too large for NavigateToString")
+    return document.encode("utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="fail if checked-in index.html is stale")
+    args = parser.parse_args()
+    page = build()
+    if args.check:
+        if not OUT.exists() or OUT.read_bytes() != page:
+            sys.exit("Stale assets/index.html. Run python3 tools/render_ui.py")
+    else:
+        OUT.write_bytes(page)
+    print(f"index.html: {len(page)} bytes; SHA256: {hashlib.sha256(page).hexdigest()}")
+
+
+if __name__ == "__main__":
+    main()

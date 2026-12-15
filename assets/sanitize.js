@@ -1,0 +1,253 @@
+/*
+ * Do not give imported files direct access to the document. Build the small
+ * subset of HTML produced by the editor in an inert template, from scratch.
+ * Rust validates the data model separately; never copy arbitrary JSON keys.
+ */
+(() => {
+  'use strict';
+  const tags = new Set(('b i u s strike del sub sup strong em small mark span div p br hr ' +
+    'ol ul li blockquote h1 h2 h3 h4 h5 h6 pre code font figure figcaption img button').split(' '));
+  const dropTree = new Set(('script style template form input select textarea object embed iframe ' +
+    'meta base link audio video canvas noscript noembed noframes xmp').split(' '));
+  const classes = new Set(('todo-line todo-chk done hl mood date-stamp doc-img align-left ' +
+    'align-center align-right img-bar img-drag').split(' '));
+  const templates = new Set('purple paper night sunset forest ocean rose minimal vintage'.split(' '));
+  const safeId = /^[a-zA-Z0-9_-]{1,128}$/;
+  const hex = /^#[a-f0-9]{6}$/i;
+  const safeColor = /^(?:#[a-f0-9]{3,8}|rgba?\([0-9., %]{3,40}\)|transparent|currentcolor)$/i;
+  const alignment = /^(?:left|right|center|justify|start|end)$/;
+  const fail = () => { throw new Error('Invalid FNS data'); };
+  function object(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) fail();
+    return value;
+  }
+  function array(value, max) {
+    if (!Array.isArray(value) || value.length > max) fail();
+    return value;
+  }
+  function id(value) {
+    if (Number.isSafeInteger(value)) value = String(value);
+    if (typeof value !== 'string' || !safeId.test(value)) fail();
+    return value;
+  }
+  function str(value, fallback = '') {
+    if (value == null) return fallback;
+    if (typeof value !== 'string') fail();
+    return value;
+  }
+  function number(value, fallback, low = -10000000, high = 10000000) {
+    if (value == null) return fallback;
+    if (!Number.isFinite(value)) fail();
+    return Math.max(low, Math.min(high, value));
+  }
+  function timestamp(value) { return number(value, 0, 0, 8640000000000000); }
+  function image(src) {
+    if (typeof src !== 'string' || src.length > 64 * 1024 * 1024) return '';
+    // A data URI must be a raster image, with no external references.
+    const head = /^data:image\/(png|jpe?g|gif|webp);base64,/i.exec(src);
+    if (!head) return '';
+    const data = src.slice(head[0].length);
+    if (data.length < 16 || data.length % 4 || !/^[a-zA-Z0-9+/]+={0,2}$/.test(data)) return '';
+    const prefix = atob(data.slice(0, 16));
+    switch (head[1].toLowerCase()) {
+      case 'jpg':
+      case 'jpeg': return prefix.startsWith('\xff\xd8\xff') ? src : '';
+      case 'png': return prefix.startsWith('\x89PNG\r\n\x1a\n') ? src : '';
+      case 'webp': return prefix.startsWith('RIFF') && prefix.slice(8) === 'WEBP' ? src : '';
+      case 'gif': return /^GIF8[79]a/.test(prefix) ? src : '';
+      default: return '';
+    }
+  }
+
+  function copyFormat(src, dst) {
+    // Use parsed properties only. Never transfer cssText or arbitrary attrs.
+    const style = src.style;
+    if (safeColor.test(style.color)) dst.style.color = style.color;
+    if (safeColor.test(style.backgroundColor)) dst.style.backgroundColor = style.backgroundColor;
+    if (alignment.test(style.textAlign)) dst.style.textAlign = style.textAlign;
+    if (/^(?:normal|bold|[1-9]00)$/.test(style.fontWeight)) dst.style.fontWeight = style.fontWeight;
+    if (/^(?:italic|normal)$/.test(style.fontStyle)) dst.style.fontStyle = style.fontStyle;
+    if (/^(?:[1-9]\d?(?:\.\d{1,4})?(?:px|pt)|small|medium|large|x-large|xx-large)$/.test(style.fontSize)) {
+      dst.style.fontSize = style.fontSize;
+    }
+    if (/^(?:none|underline|line-through)(?: (?:underline|line-through))?$/.test(style.textDecorationLine)) {
+      dst.style.textDecorationLine = style.textDecorationLine;
+    }
+    const align = src.getAttribute('align');
+    if (alignment.test(align)) dst.setAttribute('align', align);
+    if (src.localName === 'font') {
+      const color = src.getAttribute('color'), size = src.getAttribute('size');
+      if (safeColor.test(color)) dst.setAttribute('color', color);
+      if (/^[1-7]$/.test(size)) dst.setAttribute('size', size);
+    }
+    if (src.localName === 'ol' && /^-?\d{1,6}$/.test(src.getAttribute('start'))) {
+      dst.setAttribute('start', src.getAttribute('start'));
+    }
+    if (src.localName === 'figure' || src.localName === 'img') {
+      for (const key of ['width', 'marginLeft', 'marginRight']) {
+        const px = style[key];
+        if (/^\d{1,4}(?:\.\d{1,4})?px$/.test(px)) dst.style[key] = Math.min(parseFloat(px), 4096) + 'px';
+      }
+      if (safeId.test(src.dataset.id || '')) dst.dataset.id = src.dataset.id;
+    }
+  }
+
+  // The same plain-text projection is used for reopened notes and live edits.
+  // Never clone or stringify inline photo data just to build a search preview.
+  function preview(root) {
+    const nodes = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
+        if (node.matches('.doc-img,.img-bar,.img-drag')) return NodeFilter.FILTER_REJECT;
+        return node.matches('br,p,div,h1,h2,li,blockquote') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    const text = [];
+    while (nodes.nextNode()) {
+      const node = nodes.currentNode;
+      if (node.nodeType === 3) text.push(node.data);
+      else if (text.length) text.push('\n');
+    }
+    return text.join('');
+  }
+
+  function cleanContent(input) {
+    const source = str(input);
+    if (!/[<&]/.test(source)) return {html: source, text: source};
+    const parsed = document.createElement('template'), result = document.createElement('template');
+    parsed.innerHTML = source;
+    const doc = result.content.ownerDocument;
+    let budget = 100000;
+    function copy(from, to, depth) {
+      if (depth > 96) fail();
+      for (const child of from.childNodes) {
+        if (--budget < 0) fail();
+        if (child.nodeType === 3) {
+          to.appendChild(doc.createTextNode(child.data));
+          continue;
+        }
+        if (child.nodeType !== 1 || child.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
+        const tag = child.localName;
+        if (dropTree.has(tag)) continue;
+        if (!tags.has(tag)) {
+          // Links and unknown wrappers become their visible text/content.
+          copy(child, to, depth + 1);
+          continue;
+        }
+        const el = doc.createElement(tag);
+        if (tag === 'img') {
+          const src = image(child.getAttribute('src'));
+          if (!src) continue;
+          el.setAttribute('src', src);
+          el.setAttribute('alt', (child.getAttribute('alt') || '').slice(0, 512));
+        }
+        if (tag === 'button') {
+          const act = child.dataset.act;
+          if (!to.classList?.contains('img-bar') || !['left', 'right', 'center', 'del'].includes(act)) continue;
+          el.type = 'button';
+          el.dataset.act = act;
+          if (child.title) el.title = child.title.slice(0, 128);
+        }
+        for (const cls of child.classList) if (classes.has(cls)) el.classList.add(cls);
+        if (el.matches('.todo-chk,.mood,.doc-img')) el.setAttribute('contenteditable', 'false');
+        if (child.hasAttributes()) copyFormat(child, el);
+        to.appendChild(el);
+        copy(child, el, depth + 1);
+      }
+    }
+    copy(parsed.content, result.content, 0);
+    return {html: result.innerHTML, text: preview(result.content)};
+  }
+  function html(input) { return cleanContent(input).html; }
+
+  function uniqueIds(items) {
+    const ids = new Set(items.map(item => item.id));
+    if (ids.size !== items.length) fail();
+    return ids;
+  }
+  function links(input, items) {
+    const ids = uniqueIds(items), seen = new Set();
+    return array(input ?? [], 100000).map(pair => {
+      if (!Array.isArray(pair) || pair.length !== 2) fail();
+      const a = id(pair[0]), b = id(pair[1]);
+      if (a === b || !ids.has(a) || !ids.has(b)) fail();
+      const key = a < b ? a + ':' + b : b + ':' + a;
+      if (seen.has(key)) fail();
+      seen.add(key);
+      return [a, b];
+    });
+  }
+  function note(raw) {
+    const n = object(raw);
+    const marks = array(n.marks ?? [], 2048).map((mark, index) => {
+      const m = object(mark);
+      return {
+        id: id(m.id ?? 'm' + index),
+        fx: number(m.fx, .5, 0, 1), fy: number(m.fy, .5, 0, 1),
+        c: hex.test(str(m.c)) ? m.c : '#fbbf24'
+      };
+    });
+    const pictures = array(n.imgs ?? (n.img ? [{src: n.img}] : []), 2048);
+    const imgs = pictures.map((photo, index) => {
+      const p = object(photo), src = image(p.src);
+      if (!src) fail();
+      return {
+        id: id(p.id ?? 'img' + index), src,
+        align: ['left', 'right', 'center'].includes(p.align) ? p.align : 'left',
+        w: number(p.w, 240, 1, 4096)
+      };
+    });
+    const text = str(n.text);
+    const content = n.html == null || (n.html === '' && text)
+      ? {html: text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br>'), text}
+      : cleanContent(n.html);
+    const safe = {
+      id: id(n.id), x: number(n.x, 8000), y: number(n.y, 8000),
+      w: number(n.w, 240, 1, 4096), rot: number(n.rot, 0, -360, 360),
+      html: content.html, text: content.text, imgs,
+      flag: hex.test(str(n.flag)) ? n.flag : null, bg: hex.test(str(n.bg)) ? n.bg : null,
+      tpl: templates.has(n.tpl) ? n.tpl : 'purple',
+      paperLines: (n.paperLines ?? n.paper) !== false, exp: n.exp === true,
+      created: timestamp(n.created), updated: timestamp(n.updated),
+      marks, markLinks: links(n.markLinks, marks)
+    };
+    if (n.h != null) safe.h = number(n.h, 120, 1, 1000000);
+    if (/^linear-gradient\(155deg,\s*#[0-9a-f]{8},\s*#[0-9a-f]{8}\)$/i.test(str(n.tplCustom))) {
+      safe.tplCustom = n.tplCustom;
+    }
+    return safe;
+  }
+  function board(raw) {
+    const b = object(raw);
+    const notes = array(b.notes, 10000).map(note);
+    const result = {
+      name: str(b.name), notes, links: links(b.links, notes),
+      created: timestamp(b.created), updated: timestamp(b.updated)
+    };
+    if (b.id != null) result.id = id(b.id);
+    for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
+    return result;
+  }
+  function db(raw) {
+    const source = object(raw), settings = {}, theme = {};
+    let count = 0;
+    const boards = array(source.boards, 4096).map(b => {
+      count += array(object(b).notes, 10000).length;
+      if (count > 50000) fail();
+      const item = board(b);
+      if (item.id == null) fail();
+      return item;
+    });
+    const s = object(source.settings ?? {}), t = object(source.theme ?? {});
+    if (['ru', 'be', 'en', 'de', 'fr', 'zh', 'hi', 'ja'].includes(s.lang)) settings.lang = s.lang;
+    for (const key of ['askTrain','transition','showShapes','showBlobs','alwaysOnTop','blurOnInactive','cutsceneOn']) {
+      if (typeof s[key] === 'boolean') settings[key] = s[key];
+    }
+    for (const key of ['bgOpacity', 'appOpacity']) {
+      if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
+    }
+    for (const key of ['b1','b2','b3','thread']) if (hex.test(str(t[key]))) theme[key] = t[key];
+    return {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+  }
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview})});
+})();
