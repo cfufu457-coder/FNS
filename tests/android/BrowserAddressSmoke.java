@@ -19,9 +19,19 @@ public final class BrowserAddressSmoke {
                 BrowserAddress.fromInput("пример.рф/тест"));
         equals("https://example.com/a%2Fb?mode=read#ref",
                 BrowserAddress.fromNavigation("https://example.com/a%2Fb?mode=read#ref"));
+        equals("https://duckduckgo.com/?q=chess", BrowserAddress.fromInput("  chess  "));
+        equals("https://duckduckgo.com/?q=search+terms", BrowserAddress.fromInput("search terms"));
+        equals("https://duckduckgo.com/?q=%D1%88%D0%B0%D1%85%D0%BC%D0%B0%D1%82%D1%8B",
+                BrowserAddress.fromInput("шахматы"));
+        equals("https://duckduckgo.com/?q=C%2B%2B+chess+%26+notes%3F",
+                BrowserAddress.fromInput("C++ chess & notes?"));
         equals(null, BrowserAddress.fromNavigation("example.com"));
+        equals(null, BrowserAddress.fromNavigation("search terms"));
         for (String invalid : new String[] {
-                "", "search terms", "/tmp/file", "//example.com",
+                 "", "/tmp/file", "//example.com", "example.com private words",
+                "localhost private words", "192.168.1.1 wrong", "internal.local wrong",
+                "2130706433", "0x7f000001", "127.0.0.1:abc", "local/path",
+                "https ://example.com", "secret@example.com", "example.com:bad",
                 "http://example.com", "HTTPS:/example.com",
                 "file:///android_asset/index.html", "content://example.org/item",
                 "intent://example.com", "javascript:alert(1)", "data:text/html,test",
@@ -34,6 +44,6 @@ public final class BrowserAddressSmoke {
             equals(null, BrowserAddress.fromInput(invalid));
             equals(null, BrowserAddress.fromNavigation(invalid));
         }
-        System.out.println("BrowserAddress: HTTPS, IPv4/IPv6, IDN, paths, and all blocked routes passed");
+        System.out.println("BrowserAddress: HTTPS, IPv4/IPv6, IDN, UTF-8 search and no disclosure of blocked addresses passed");
     }
 }

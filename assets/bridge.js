@@ -124,6 +124,7 @@
       onWindowBlur: fn => on('blur', fn),
       onWindowFocus: fn => on('focus', fn),
       onSuspend: fn => on('suspend', fn),
+      onBrowserNote: fn => on('browserNote', fn),
       onClose: fn => on('close', fn),
       cancelClose: () => post('cancelClose'),
       close: () => post('close')

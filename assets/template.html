@@ -1402,6 +1402,7 @@ async function boot(){
   if(!closing)document.body.inert=false;
   window.fnsNavigator?.sync();
   window.fnsOnboarding?.ready();
+  window.fnsBrowserNotes?.drain();
 }
 document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
   try{
@@ -1421,6 +1422,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
 <!-- include:browser-launcher.js -->
 <!-- include:photo-transfer.js -->
 <!-- include:shortcuts.js -->
+<!-- include:browser-notes.js -->
 </script>
 
 <script>

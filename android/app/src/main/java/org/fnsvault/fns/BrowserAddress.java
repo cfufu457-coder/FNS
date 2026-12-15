@@ -1,13 +1,14 @@
 package org.fnsvault.fns;
 
+import java.io.UnsupportedEncodingException;
 import java.net.IDN;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Only explicit HTTPS sites can navigate. No search engine, Android intent
- * schemes, file URLs, or embedded credentials. Bare host names use HTTPS. */
+/** HTTPS navigation policy; plain omnibox submissions may start a DuckDuckGo search. */
 final class BrowserAddress {
     private static final Pattern SCHEME = Pattern.compile("^[A-Za-z][A-Za-z0-9+.-]*:.*");
     private static final Pattern BARE_PORT =
@@ -15,17 +16,53 @@ final class BrowserAddress {
 
     private BrowserAddress() {}
 
-    static String fromInput(String input) { return parse(input, true); }
-    static String fromNavigation(String input) { return parse(input, false); }
+    static String fromInput(String input) {
+        String text = clean(input);
+        if (text == null) return null;
+        String address = parse(text, true);
+        if (address != null) return address;
+        // Never send rejected addresses, credentials or file paths to a third party.
+        if (looksLikeAddress(text)) return null;
+        try {
+            return "https://duckduckgo.com/?q=" + URLEncoder.encode(text, "UTF-8");
+        } catch (UnsupportedEncodingException impossible) {
+            return null; // UTF-8 is required by Android and Java.
+        }
+    }
 
-    private static String parse(String input, boolean infer) {
+    static String fromNavigation(String input) {
+        String text = clean(input);
+        return text == null ? null : parse(text, false);
+    }
+
+    private static String clean(String input) {
         if (input == null || input.length() > 4096) return null;
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
             if (c == '\\' || Character.isISOControl(c) || Character.getType(c) == Character.FORMAT) return null;
         }
         String text = input.trim();
-        if (text.isEmpty() || text.startsWith("//")) return null;
+        return text.isEmpty() || text.startsWith("//") ? null : text;
+    }
+
+    private static boolean looksLikeAddress(String text) {
+        if (SCHEME.matcher(text).matches() || text.contains("://") || text.indexOf('@') >= 0) return true;
+        int wordEnd = 0;
+        while (wordEnd < text.length() && !Character.isWhitespace(text.charAt(wordEnd))
+                && !Character.isSpaceChar(text.charAt(wordEnd))) wordEnd++;
+        String first = text.substring(0, wordEnd);
+        String lower = first.toLowerCase(Locale.ROOT);
+        // This is intentionally conservative when a string resembles an
+        // alternative/invalid URL. Ordinary words (including non-ASCII) fall through.
+        return first.indexOf('/') >= 0 || first.indexOf(':') >= 0
+                || first.indexOf('.') >= 0 || first.indexOf('\u3002') >= 0
+                || first.indexOf('\uff0e') >= 0 || first.indexOf('\uff61') >= 0
+                || first.indexOf('[') >= 0 || first.indexOf(']') >= 0 || first.indexOf('%') >= 0
+                || lower.equals("localhost") || (wordEnd == text.length()
+                && first.matches("(?i)[0-9]+|0x[0-9a-f]+"));
+    }
+
+    private static String parse(String text, boolean infer) {
         String lower = text.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("https://")) {
             if (!infer || text.startsWith("/") || (SCHEME.matcher(text).matches() && !BARE_PORT.matcher(text).matches())) {

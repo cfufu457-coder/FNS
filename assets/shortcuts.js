@@ -167,6 +167,9 @@
   function captureTarget(selected){
     if(pending)return boardById(pending.boardId);
     if(selected!==special)return boardById(selected);
+    return quickInbox();
+  }
+  function quickInbox(){
     let b=boardById(db.settings.quickBoardId);
     if(b)return b;
     if(db.boards.length>=4096)throw new RangeError(labels()[21]);
@@ -175,6 +178,23 @@
     db.boards.push(b);
     db.settings.quickBoardId=b.id;
     return b;
+  }
+  /* Trusted browser-queue consumer only. The caller validates ID and text,
+     waits for flushDb() and acknowledges its native queue separately. */
+  function stageBrowserNote(id,text){
+    if(!ready()||window.fnsWin.platform!=='android'||
+      !/^fns-browser-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)||
+      typeof text!=='string'||!text.length||text.length>2000)return null;
+    const count=db.boards.reduce((sum,b)=>sum+b.notes.length,0);
+    const chosen=boardById(db.settings.quickBoardId);
+    if(count>=50000||chosen?.notes.length>=10000)return null;
+    const b=quickInbox(),now=Date.now();
+    const n={id,...notePosition(b),w:240,rot:0,created:now,updated:now,imgs:[],
+      marks:[],markLinks:[],tpl:'purple',paperLines:true,text,
+      html:text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')};
+    b.notes.push(n);
+    b.updated=now;
+    return b.id;
   }
   function toastSaved(b,n){
     completed={boardId:b.id,noteId:n.id};
@@ -312,5 +332,5 @@
     if(!themePanel.classList.contains('show')){awaiting=null;preferenceStatus=null;}
     sync();
   }).observe(themePanel,{attributes:true,attributeFilter:['class']});
-  Object.defineProperty(window,'fnsShortcuts',{value:Object.freeze({sync,openQuickNote:open})});
+  Object.defineProperty(window,'fnsShortcuts',{value:Object.freeze({sync,openQuickNote:open,stageBrowserNote})});
 })();

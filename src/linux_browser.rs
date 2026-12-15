@@ -151,6 +151,18 @@ fn public_v6(ip: Ipv6Addr) -> bool {
         && !(s[0] == 0x2001 && (s[1] < 0x0200 || s[1] == 0x0db8))
 }
 
+fn local_hostname(host: &str) -> bool {
+    let name = host.trim_end_matches('.').to_ascii_lowercase();
+    name == "localhost"
+        || (name.contains('.')
+            && [
+                "localhost", "local", "localdomain", "lan", "internal", "home", "home.arpa",
+                "test", "invalid",
+            ]
+            .iter()
+            .any(|suffix| name == *suffix || name.strip_suffix(*suffix).is_some_and(|p| p.ends_with('.'))))
+}
+
 fn allowed_host(host: &str) -> bool {
     let host = host.strip_suffix('.').unwrap_or(host);
     if let Ok(ip) = host.parse::<IpAddr>() {
@@ -170,27 +182,7 @@ fn allowed_host(host: &str) -> bool {
         .as_bytes()
         .first()
         .is_some_and(u8::is_ascii_alphabetic)
-        && ![
-            "localhost",
-            "local",
-            "localdomain",
-            "lan",
-            "internal",
-            "home",
-            "home.arpa",
-            "test",
-            "invalid",
-        ]
-        .iter()
-        .any(|blocked| {
-            host.eq_ignore_ascii_case(blocked)
-                || host
-                    .get(..host.len().saturating_sub(blocked.len()))
-                    .zip(host.get(host.len().saturating_sub(blocked.len())..))
-                    .is_some_and(|(head, end)| {
-                        head.ends_with('.') && end.eq_ignore_ascii_case(blocked)
-                    })
-        })
+        && !local_hostname(host)
         && host.split('.').all(|label| {
             !label.is_empty()
                 && label.len() <= 63
@@ -249,10 +241,86 @@ fn address(input: &str) -> Option<CString> {
     let uri = if text.contains("://") {
         CString::new(text).ok()?
     } else {
-        // A bare domain opens via HTTPS; don't send terms to a search service.
+        // A bare domain opens via HTTPS, independently of the search option.
         CString::new(format!("https://{text}")).ok()?
     };
     allowed_web_uri(&uri).then_some(uri)
+}
+
+fn safe_search_phrase(text: &str) -> bool {
+    // A refused navigation isn't a search term. In particular, never send a
+    // pasted local path, credential, or internal address to a search service.
+    if text.chars().any(|c| {
+        c.is_control()
+            || matches!(c, '/' | '\\' | '@' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    }) {
+        return false;
+    }
+    let mut words = text.split_whitespace().peekable();
+    let Some(first) = words.next() else { return false };
+    let only_one = words.peek().is_none();
+    std::iter::once(first).chain(words).all(|word| {
+        let w = word.trim_matches(['(', ')', '[', ']', '"', '\'', '«', '»', ',', ';', '!']);
+        let authority = w.split(['?', '#']).next().unwrap_or(w);
+        let host = match authority.split_once(':') {
+            Some((head, rest)) if !rest.contains(':') => head,
+            _ => authority,
+        };
+        if local_hostname(host) || (authority != w && host.contains('.')) {
+            return false;
+        }
+        if let Ok(ip) = host.trim_end_matches('.').parse::<IpAddr>() {
+            return !only_one && authority == w && host == authority && match ip {
+                IpAddr::V4(v) => public_v4(v),
+                IpAddr::V6(v) => public_v6(v),
+            };
+        }
+        if let Some((prefix, rest)) = w.split_once(':') {
+            let scheme = prefix.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+                && prefix.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'+'|b'.'|b'-'));
+            if w.contains("::")
+                || (scheme && (!rest.is_empty() || only_one || prefix.len() == 1
+                    || ["http","https","file","data","javascript","about","blob","content","fns"]
+                        .iter().any(|s| prefix.eq_ignore_ascii_case(s))))
+            {
+                return false;
+            }
+        }
+        // Do not turn malformed stand-alone hostnames or obfuscated numeric
+        // hosts into search terms. Versions in a phrase (FNS 2.3.1) are fine.
+        let bare = w.trim_end_matches('.');
+        !(bare.contains('.') && (only_one || bare.contains('%')
+            || bare.split('.').any(|p| p.starts_with("0x") || p.starts_with("0X"))))
+    })
+}
+
+fn omnibox(input: &str) -> Option<CString> {
+    if let Some(uri) = address(input) {
+        return Some(uri);
+    }
+    let text = input.trim();
+    if text.is_empty() || text.len() > MAX_URL || !safe_search_phrase(text) {
+        return None;
+    }
+    const QUERY: &str = "https://duckduckgo.com/?q=";
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut uri = String::with_capacity((QUERY.len() + text.len() * 3).min(MAX_URL));
+    uri.push_str(QUERY);
+    for &byte in text.as_bytes() {
+        let ordinary = byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~');
+        let encoded_size = if ordinary { 1 } else { 3 };
+        if uri.len() + encoded_size > MAX_URL {
+            return None;
+        }
+        if ordinary {
+            uri.push(char::from(byte));
+        } else {
+            uri.push('%');
+            uri.push(char::from(HEX[usize::from(byte >> 4)]));
+            uri.push(char::from(HEX[usize::from(byte & 15)]));
+        }
+    }
+    CString::new(uri).ok()
 }
 
 struct Browser {
@@ -327,11 +395,11 @@ unsafe extern "C" fn submit(_: Ptr, data: Ptr) {
     if let Some(uri) = (!input.is_null())
         .then(|| unsafe { CStr::from_ptr(input) }.to_str().ok())
         .flatten()
-        .and_then(address)
+        .and_then(omnibox)
     {
         h.navigate(&uri);
     } else {
-        h.failed(c"Укажи обычный адрес HTTP(S). Локальные и нестандартные адреса не открываются.");
+        h.failed(c"Введи адрес HTTP(S) или слова для поиска. Локальные и нестандартные адреса не открываются.");
     }
 }
 unsafe extern "C" fn back(_: Ptr, data: Ptr) {
@@ -570,7 +638,7 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
         let bar = gtk_box_new(0, 6);
         gtk_widget_set_name(bar, c"fns-browser-toolbar".as_ptr());
         let entry = gtk_entry_new();
-        gtk_entry_set_placeholder_text(entry, c"Введи адрес сайта, например example.org".as_ptr());
+        gtk_entry_set_placeholder_text(entry, c"Адрес сайта или поиск DuckDuckGo".as_ptr());
         gtk_entry_set_max_length(entry, MAX_URL as c_int);
         let prev = gtk_button_new_with_label(c"Назад".as_ptr());
         let next = gtk_button_new_with_label(c"Вперёд".as_ptr());
@@ -579,13 +647,13 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
         gtk_widget_set_tooltip_text(prev, c"Назад · Alt+←".as_ptr());
         gtk_widget_set_tooltip_text(next, c"Вперёд · Alt+→".as_ptr());
         gtk_widget_set_tooltip_text(reload, c"Обновить или остановить · Ctrl+R".as_ptr());
-        gtk_widget_set_tooltip_text(entry, c"Адрес сайта · Ctrl+L".as_ptr());
+        gtk_widget_set_tooltip_text(entry, c"Адрес или поиск DuckDuckGo по Enter · Ctrl+L".as_ptr());
         for w in [prev, next, reload] {
             gtk_box_pack_start(bar, w, 0, 0, 0);
         }
         gtk_box_pack_start(bar, entry, 1, 1, 0);
         gtk_box_pack_start(bar, go, 0, 0, 0);
-        let status = gtk_label_new(c"Изолированный сеанс · введи адрес сайта".as_ptr());
+        let status = gtk_label_new(c"Изолированный сеанс · введи адрес или запрос и нажми Enter".as_ptr());
         gtk_widget_set_name(status, c"fns-browser-status".as_ptr());
         gtk_label_set_xalign(status, 0.0);
         gtk_label_set_ellipsize(status, 3);
@@ -722,6 +790,61 @@ mod tests {
             address(" example.org/path ").unwrap().to_str().unwrap(),
             "https://example.org/path"
         );
+    }
+
+    #[test]
+    fn omnibox_encodes_search_terms_without_changing_web_addresses() {
+        for (input, expected) in [
+            ("example.org", "https://example.org"),
+            ("http://example.org:8443/path", "http://example.org:8443/path"),
+            (" rust   linux ", "https://duckduckgo.com/?q=rust%20%20%20linux"),
+            ("FNS 2.3.1", "https://duckduckgo.com/?q=FNS%202.3.1"),
+            ("C++ & Rust?", "https://duckduckgo.com/?q=C%2B%2B%20%26%20Rust%3F"),
+            ("пример текста", "https://duckduckgo.com/?q=%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%20%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%B0"),
+            ("FNS 🦉 #1", "https://duckduckgo.com/?q=FNS%20%F0%9F%A6%89%20%231"),
+        ] {
+            let actual = omnibox(input).unwrap();
+            assert_eq!(actual.to_str().unwrap(), expected);
+            assert!(allowed_web_uri(&actual));
+        }
+        assert!(address("rust linux").is_none());
+    }
+
+    #[test]
+    fn refused_addresses_and_controls_never_become_search_queries() {
+        for input in [
+            "",
+            "  ",
+            "file:///tmp/private",
+            "fns://app/",
+            "javascript:alert(1)",
+            "data:text,private",
+            "view-source:example.org",
+            "C:\\Users\\a\\secret",
+            "vault/secret",
+            "http://example.org:99999",
+            "https :// example.org",
+            "https://user:pass@example.org",
+            "www..example.org",
+            "example.org/search terms",
+            "example.org?token=private text",
+            "rust\nlinux",
+            "rust\u{202e}linux",
+            "localhost",
+            "localhost:4443",
+            "myrouter.local",
+            "router.home.arpa",
+            "localhost?value",
+            "127.0.0.1",
+            "private router 192.168.10.1:8080",
+            "private router [::1]",
+            "http://[fd12::beef]/",
+            "internal 127.0.0.1?token=x",
+            "0x7f.1",
+        ] {
+            assert!(omnibox(input).is_none(), "{input}");
+        }
+        assert!(omnibox(&"я".repeat(1400)).is_none());
     }
 
     #[test]

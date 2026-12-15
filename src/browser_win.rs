@@ -624,7 +624,7 @@ impl Browser {
         let typed = String::from_utf16_lossy(&buffer[..count]);
         let Some(address) = url_policy::address(&typed) else {
             self.status(w!(
-                "Введи адрес сайта, например example.org. Разрешены только HTTP и HTTPS."
+                "Адрес не принят. Введи публичный адрес HTTP/HTTPS или поисковый запрос."
             ));
             return;
         };
@@ -812,7 +812,7 @@ fn create_window() -> WinResult<(HWND, Parts)> {
             parts.address,
             EM_SETCUEBANNER,
             Some(WPARAM(1)),
-            Some(LPARAM(w!("Адрес сайта • HTTP или HTTPS").as_ptr() as isize)),
+            Some(LPARAM(w!("Адрес сайта или запрос • DuckDuckGo").as_ptr() as isize)),
         );
         Ok((hwnd, parts))
     }

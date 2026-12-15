@@ -5,15 +5,15 @@
     <string name="browser_unavailable">The browser needs Android 9+ and an up-to-date Android System WebView. Your workspace is unchanged.</string>
     <string name="browser_older_android">Android 9 or later is required for a separate, built-in browser profile. You can use the system browser instead.</string>
     <string name="browser_open_system">System browser</string>
-    <string name="browser_address">Website address</string>
-    <string name="browser_address_hint">https://example.com</string>
+    <string name="browser_address">DuckDuckGo search or address</string>
+    <string name="browser_address_hint">DuckDuckGo search or address</string>
     <string name="browser_close">Close browser and return to FNS</string>
-    <string name="browser_go">Go to address</string>
+    <string name="browser_go">Search or open address</string>
     <string name="browser_back">Previous page</string>
     <string name="browser_forward">Next page</string>
     <string name="browser_reload">Reload page</string>
-    <string name="browser_bad_address">Enter an HTTPS website address.</string>
-    <string name="browser_empty">Enter an HTTPS website address above.\n\nPages cannot access your FNS notes.</string>
+    <string name="browser_bad_address">Enter a search or a valid HTTPS address.</string>
+    <string name="browser_empty">Type an address or search DuckDuckGo above.\n\nPages cannot access your FNS notes.</string>
     <string name="browser_page_idle">Separate browser session</string>
     <string name="browser_https">HTTPS • %1$s</string>
     <string name="browser_no_downloads">Downloads are not available in the built-in browser.</string>
@@ -52,4 +52,33 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+    <string name="browser_quick_note">+ Note</string>
+    <string name="browser_quick_note_title">New note</string>
+    <string name="browser_quick_note_description">Write a quick note without leaving this page.</string>
+    <string name="browser_quick_note_hint">Note text</string>
+    <string name="browser_quick_note_save">Save to FNS</string>
+    <string name="browser_quick_note_empty">Enter note text.</string>
+    <string name="browser_quick_note_pending">The note is queued. It will appear in FNS when you return.</string>
+    <string name="browser_quick_note_failed">Could not queue the note. Return to FNS to import pending notes, then retry.</string>
+    <item name="browser_quick_note" type="id" />
+    <item name="browser_quick_note_text" type="id" />
+    <string name="browser_vault">Passwords</string>
+    <string name="browser_vault_open_site">Open an HTTPS website first.</string>
+    <string name="browser_vault_screen_lock">Set a screen lock (PIN, pattern or password) to use saved logins.</string>
+    <string name="browser_vault_local">%1$s\nLogins are encrypted and saved on this device only.</string>
+    <string name="browser_vault_save">Save login</string>
+    <string name="browser_vault_fill">Fill login and password</string>
+    <string name="browser_vault_reveal">Show login and password</string>
+    <string name="browser_vault_replace">Replace login</string>
+    <string name="browser_vault_delete">Delete saved login</string>
+    <string name="browser_vault_login">Username or email</string>
+    <string name="browser_vault_password">Password</string>
+    <string name="browser_vault_required">Enter the value in one line.</string>
+    <string name="browser_vault_saved">Login saved on this device.</string>
+    <string name="browser_vault_removed">Saved login removed.</string>
+    <string name="browser_vault_failed">Could not open or update the encrypted vault. Verify the device screen lock and retry.</string>
+    <string name="browser_vault_no_form">No unambiguous same-site login form was found. Nothing was filled.</string>
+    <string name="browser_vault_filled">Login and password filled. Nothing was submitted.</string>
+    <string name="browser_vault_pair">Login: %1$s\n\nPassword: %2$s</string>
+    <item name="browser_passwords" type="id" />
 </resources>

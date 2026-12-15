@@ -228,6 +228,18 @@ public class MainActivity extends Activity {
 
     public final class Endpoint {
         @JavascriptInterface
+        public String readBrowserNotes() {
+            return trusted && foreground && loaded && !destroyed
+                    ? BrowserNotes.read(getApplicationContext()) : null;
+        }
+
+        @JavascriptInterface
+        public boolean ackBrowserNotes(String ids) {
+            return trusted && foreground && loaded && !destroyed
+                    && BrowserNotes.ack(getApplicationContext(), ids);
+        }
+
+        @JavascriptInterface
         public void stopSpeech(long through) {
             if (trusted && !destroyed && speech != null) speech.stopThrough(through);
         }
@@ -525,7 +537,7 @@ public class MainActivity extends Activity {
         foreground = true;
         if (speech != null) speech.foreground(true);
         if (web != null) web.onResume();
-        evaluate("window.__fnsEvent?.('focus');");
+        evaluate("window.__fnsEvent?.('focus');window.__fnsEvent?.('browserNote');");
         submit(() -> ReminderReceiver.restore(getApplicationContext()));
     }
 
