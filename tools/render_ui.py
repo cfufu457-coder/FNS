@@ -11,13 +11,21 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 OUT = ASSETS / "index.html"
 
 
-def build():
+CORE = ("fonts.css", "sanitize.js", "bridge.js", "storage.js", "interchange.js")
+FEATURES = ("mobile.css", "touch.js", "font-picker.js", "planner.css", "planner-core.js", "planner.js", "document-export.js")
+
+
+def build(partial=False):
     template = (ASSETS / "template.html").read_text(encoding="utf-8")
-    for fragment in ("fonts.css", "sanitize.js", "bridge.js", "storage.js", "interchange.js"):
+    for fragment in CORE + FEATURES:
         needle = "<!-- include:" + fragment + " -->"
         if template.count(needle) != 1:
             raise ValueError(f"Expected one placeholder for {fragment}")
-        text = (ASSETS / fragment).read_text(encoding="utf-8")
+        path = ASSETS / fragment
+        if partial and fragment in FEATURES and not path.exists():
+            template = template.replace(needle, "")
+            continue
+        text = path.read_text(encoding="utf-8")
         if not text.strip() or re.search(r"</(?:script|style)\b", text, re.I):
             raise ValueError(f"Invalid fragment: {fragment}")
         template = template.replace(needle, text)
@@ -37,8 +45,11 @@ def build():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if checked-in index.html is stale")
+    parser.add_argument("--partial", action="store_true", help="dev only: omit missing feature fragments")
     args = parser.parse_args()
-    page = build()
+    if args.check and args.partial:
+        parser.error("--check requires all fragments")
+    page = build(args.partial)
     if args.check:
         if not OUT.exists() or OUT.read_bytes() != page:
             sys.exit("Stale assets/index.html. Run python3 tools/render_ui.py")

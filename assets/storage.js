@@ -125,9 +125,13 @@ async function flushDb() {
     }
     const target = revision;
     snapshotEditor();
-    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(() => {
-      persisted = target;
+    const reminders = window.fnsPlanner?.remindersForSave(db);
+    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(async () => {
       document.getElementById('storageIssue')?.remove();
+      // Capture reminders alongside the saved revision. A later uncommitted
+      // edit must never trigger a native notification via this revision's ACK.
+      if (reminders) await window.fnsPlanner.afterSave(reminders).catch(console.warn);
+      persisted = target;
     });
     savePending = flight;
     try {
@@ -170,3 +174,9 @@ if (FNS_NATIVE) {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !closing) flushDb().catch(e => showStorageError(e));
 });
+
+if (window.fnsWin.platform === 'android') {
+  window.fnsWin.onSuspend?.(() => {
+    if (!closing) flushDb().catch(e => showStorageError(e));
+  });
+}

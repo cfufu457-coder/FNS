@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="opening">Открываем FNS…</string>
+    <string name="webview_problem">Не удалось открыть интерфейс. Обнови Android System WebView или Chrome и открой FNS снова.</string>
+    <string name="renderer_problem">Экран FNS перестал отвечать. Открой приложение снова. Последние несохранённые правки могли потеряться.</string>
+    <string name="picker_problem">Не удалось открыть системный выбор файлов.</string>
+    <string name="alarm_settings_problem">Настройки точных будильников недоступны на этом устройстве.</string>
+    <string name="reminder_channel">Будильники и дедлайны</string>
+    <string name="confirm_force_close">FNS ещё не завершила сохранение. Закрыть с риском потери последних изменений?</string>
+    <string name="force_close">Закрыть</string>
+    <plurals name="reminders_due">
+        <item quantity="one">%d напоминание. Подробности в планировщике FNS.</item>
+        <item quantity="few">%d напоминания. Подробности в планировщике FNS.</item>
+        <item quantity="many">%d напоминаний. Подробности в планировщике FNS.</item>
+        <item quantity="other">Есть напоминания: %d. Открой планировщик FNS.</item>
+    </plurals>
+</resources>

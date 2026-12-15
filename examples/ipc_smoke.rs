@@ -3,10 +3,13 @@
 #![allow(dead_code)]
 #[path = "../src/bridge.rs"]
 mod bridge;
+#[path = "../src/exports.rs"]
+mod exports;
 #[path = "../src/storage.rs"]
 mod storage;
 
 use bridge::{Action, App};
+use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -18,48 +21,71 @@ fn main() -> Result<(), String> {
     }
     let mut app = App::new(storage::Storage::open(&dir)?)?;
     let out = io::stdout();
-    let mut output = out.lock();
+    let mut stdout = out.lock();
     for line in io::stdin().lock().lines() {
         let request = line.map_err(|e| e.to_string())?;
-        let mut reply = None;
-        let action = match app.receive(&request) {
-            Action::None => "queued",
-            Action::Eval(js) => {
-                reply = Some(js);
-                "eval"
-            }
-            Action::Top(true) => "pin",
-            Action::Top(false) => "unpin",
-            Action::Opacity(opacity) => {
-                assert!((0.12..=1.0).contains(&opacity));
-                "opacity"
-            }
-            Action::CancelClose => "cancel",
-            Action::Close => {
-                writeln!(output, r#"{{"action":"close"}}"#).map_err(|e| e.to_string())?;
-                output.flush().map_err(|e| e.to_string())?;
-                break;
-            }
-            Action::Export { id, name, bytes } => {
-                assert!(name.ends_with(".fns.json"));
-                // No dialog: never use any page-provided name as a path.
-                app.export_to(id, Some(dir.join("export.fns.json")), bytes);
-                "export"
-            }
-        };
+        let mut action = app.receive(&request);
+        let mut summary = "queued";
+        let mut path = None;
+        let mut alarm_count = None;
         let started = Instant::now();
-        let js = loop {
-            if let Some(result) = reply.take().or_else(|| app.next_reply()) {
-                break result;
+        let reply = loop {
+            match action {
+                Action::None => (),
+                Action::Eval(js) => break Some(js),
+                Action::Top(value) => summary = if value { "pin" } else { "unpin" },
+                Action::Opacity(opacity) => {
+                    assert!((0.12..=1.0).contains(&opacity));
+                    summary = "opacity";
+                }
+                Action::CancelClose => summary = "cancel",
+                Action::Close => {
+                    summary = "close";
+                    break None;
+                }
+                Action::OpenExactAlarmSettings => summary = "exact-alarm-settings",
+                Action::OpenFontCatalog => summary = "catalog", // Test never opens a browser.
+                Action::Reminders { id, alarms } => {
+                    summary = "reminders";
+                    alarm_count = Some(alarms.len());
+                    app.reminders_result(id, Ok(json!({"available":true,"exact":false})));
+                }
+                Action::Export { id, name, bytes } => {
+                    // Simulate file dialog output with only the temporary test directory.
+                    let extension = if name.ends_with(".fns-backup.json") {
+                        "fns-backup.json"
+                    } else if name.ends_with(".fns.json") {
+                        "fns.json"
+                    } else {
+                        name.rsplit_once('.')
+                            .map(|(_, ext)| ext)
+                            .ok_or("Missing extension")?
+                    };
+                    assert!(matches!(
+                        extension,
+                        "fns.json" | "fns-backup.json" | "pdf" | "docx" | "pptx" | "txt" | "md"
+                    ));
+                    let local = format!("export.{extension}");
+                    app.export_to(id, Some(dir.join(&local)), bytes);
+                    path = Some(json!({"actual":local,"suggested":name}));
+                    summary = "export";
+                }
+            };
+            if let Some(result) = app.next_reply() {
+                break Some(result);
             }
             if started.elapsed() > Duration::from_secs(8) {
                 return Err("No FNS reply within eight seconds".into());
             }
+            action = app.next_action().unwrap_or(Action::None);
             std::thread::sleep(Duration::from_millis(1));
         };
-        let line = serde_json::json!({"action":action,"js":js});
-        writeln!(output, "{line}").map_err(|e| e.to_string())?;
-        output.flush().map_err(|e| e.to_string())?;
+        let row: Value = json!({"action":summary,"js":reply,"file":path,"alarm_count":alarm_count});
+        writeln!(stdout, "{row}").map_err(|e| e.to_string())?;
+        stdout.flush().map_err(|e| e.to_string())?;
+        if summary == "close" {
+            break;
+        }
     }
     Ok(())
 }

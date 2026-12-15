@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Build the Android Activity + same Rust core. No Gradle and no signing secrets in source.
+set -euo pipefail
+PROJ="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PROJ"
+: "${ANDROID_HOME:?Set ANDROID_HOME to an Android SDK that includes platform and build-tools 35}"
+: "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to an official Android NDK r28 or newer}"
+BT="$ANDROID_HOME/build-tools/35.0.0"
+SDK="$ANDROID_HOME/platforms/android-35/android.jar"
+NDK="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/${FNS_NDK_HOST:-linux-x86_64}/bin"
+JAVA="${FNS_JAVAC:-javac}"
+OUT="${FNS_ANDROID_OUT:-$PROJ/target/android-apk}"
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PROJ/target}"
+mkdir -p "$OUT" "$CARGO_TARGET_DIR"
+OUT="$(cd "$OUT" && pwd)"
+export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
+for cmd in aapt2 d8 zipalign apksigner; do test -x "$BT/$cmd"; done
+test -f "$SDK"
+test -x "$NDK/aarch64-linux-android24-clang"
+test -x "$NDK/x86_64-linux-android24-clang"
+
+WORK="$(mktemp -d "$OUT/.build.XXXXXXXX")"
+trap 'rm -rf -- "$WORK"' EXIT
+SRC="$PROJ/android/app/src/main"
+mkdir -p "$WORK"/{gen,classes,dex,assetroot,apkroot}
+cp "$PROJ/assets/index.html" "$WORK/assetroot/"
+cp -a "$PROJ/licenses" "$WORK/assetroot/"
+"$BT/aapt2" compile --dir "$SRC/res" -o "$WORK/resources.zip"
+"$BT/aapt2" link -I "$SDK" --manifest "$SRC/AndroidManifest.xml" \
+  -A "$WORK/assetroot" --java "$WORK/gen" \
+  --min-sdk-version 24 --target-sdk-version 35 \
+  -o "$WORK/resources.apk" "$WORK/resources.zip"
+mapfile -d '' -t javafiles < <(find "$SRC/java" "$WORK/gen" -name '*.java' -print0)
+"$JAVA" -encoding UTF-8 -source 8 -target 8 -classpath "$SDK" -d "$WORK/classes" "${javafiles[@]}"
+mapfile -d '' -t classfiles < <(find "$WORK/classes" -name '*.class' -print0)
+"$BT/d8" --release --min-api 24 --lib "$SDK" --output "$WORK/dex" "${classfiles[@]}"
+cp "$WORK/dex/classes.dex" "$WORK/apkroot/"
+if [[ "${FNS_ANDROID_JAVA_ONLY:-}" == 1 ]]; then
+  # JVM/Robolectric tests run the same classes with a host JNI build.
+  mkdir -p "$OUT/java-test"
+  cp -a "$WORK/classes" "$OUT/java-test/"
+  cp "$WORK/resources.apk" "$OUT/java-test/resources.apk"
+  printf '%s\n' "$OUT/java-test"
+  exit 0
+fi
+
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/aarch64-linux-android24-clang"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK/x86_64-linux-android24-clang"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
+export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+export CC_x86_64_linux_android="$CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"
+export AR_aarch64_linux_android="$NDK/llvm-ar"
+export AR_x86_64_linux_android="$NDK/llvm-ar"
+for pair in "aarch64-linux-android:arm64-v8a" "x86_64-linux-android:x86_64"; do
+  target="${pair%%:*}"; abi="${pair#*:}"
+  cargo build --locked --release --lib --features android-jni --target "$target"
+  mkdir -p "$WORK/apkroot/lib/$abi"
+  cp "$CARGO_TARGET_DIR/$target/release/libfns_native.so" "$WORK/apkroot/lib/$abi/"
+done
+cp "$WORK/resources.apk" "$WORK/unaligned.apk"
+(cd "$WORK/apkroot" && zip -q -0 -r "$WORK/unaligned.apk" classes.dex lib)
+"$BT/zipalign" -f -P 16 4 "$WORK/unaligned.apk" "$WORK/aligned.apk"
+if [[ -n "${FNS_SIGNING_KEY:-}" ]]; then
+  : "${FNS_SIGNING_ALIAS:?Provide FNS_SIGNING_ALIAS}"
+  : "${FNS_SIGNING_PASSWORD:?Provide FNS_SIGNING_PASSWORD}"
+  export FNS_SIGNING_PASSWORD
+  "$BT/apksigner" sign --ks "$FNS_SIGNING_KEY" --ks-key-alias "$FNS_SIGNING_ALIAS" \
+    --ks-pass env:FNS_SIGNING_PASSWORD --v1-signing-enabled true --v2-signing-enabled true \
+    --v3-signing-enabled true --v4-signing-enabled false --out "$WORK/signed.apk" "$WORK/aligned.apk"
+  "$BT/apksigner" verify --verbose "$WORK/signed.apk"
+  "$BT/zipalign" -c -P 16 4 "$WORK/signed.apk"
+  mv "$WORK/signed.apk" "$OUT/FNS.apk"
+  printf '%s\n' "$OUT/FNS.apk"
+else
+  "$BT/zipalign" -c -P 16 4 "$WORK/aligned.apk"
+  mv "$WORK/aligned.apk" "$OUT/FNS-unsigned.apk"
+  printf '%s\n' "$OUT/FNS-unsigned.apk"
+fi

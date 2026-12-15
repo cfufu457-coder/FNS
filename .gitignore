@@ -1,3 +1,14 @@
 /target/
 __pycache__/
 *.pyc
+/dist/
+/android/build/
+/android/out/
+/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+.env
+workspace*.json

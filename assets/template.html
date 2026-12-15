@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @SCRIPT_HASHES@; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style><!-- include:fonts.css --></style>
@@ -255,6 +255,10 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 #hubCards.linking .bcard h3{pointer-events:none}
 #nfEditor .todo-line.done{opacity:.55;text-decoration:line-through}
 #nfEditor .todo-chk{cursor:pointer;user-select:none}
+</style>
+<style>
+<!-- include:mobile.css -->
+<!-- include:planner.css -->
 </style>
 </head>
 <body inert>
@@ -613,12 +617,13 @@ function applyAppearance(){
   document.documentElement.style.setProperty('--blob-op',op);
   b1El.style.opacity=op*.5;b2El.style.opacity=op*.42;b3El.style.opacity=op*.36;
   bgc.style.opacity=op;
-  const appO=(s.appOpacity!=null?s.appOpacity:100)/100;
+  const mobileWindow=window.fnsWin.platform==='android';
+  const appO=mobileWindow?1:(s.appOpacity!=null?s.appOpacity:100)/100;
   const blurOn=s.blurOnInactive!==false;
-  const inactiveNow=!winFocused&&blurOn;
+  const inactiveNow=!mobileWindow&&!winFocused&&blurOn;
   bgGrad.style.opacity=inactiveNow?Math.min(appO,.16):appO;
   document.body.classList.toggle('win-inactive',inactiveNow);
-  if(FNS_NATIVE){
+  if(FNS_NATIVE&&!mobileWindow){
     window.fnsWin.setAlwaysOnTop(!!s.alwaysOnTop);
     /* Пока активно/в фокусе — окно всегда полностью непрозрачно по своему
        нативному "весу" (прозрачность только у фонового слоя, см. bgGrad выше).
@@ -745,6 +750,7 @@ function applyLang(){
   document.getElementById('resetV').title=T('zReset');
   document.documentElement.style.setProperty('--ph',JSON.stringify(T('ph')));
   document.documentElement.style.setProperty('--noname',JSON.stringify(T('noname')));
+  window.fnsFont?.sync();
   stabilizeButtons();
   if(guide.classList.contains('show'))renderGuide();
   if(hub.style.display!=='none'){renderHub();}
@@ -1039,7 +1045,8 @@ function openNoteFocus(n,skipFade){
     document.body.classList.add('focus-note');
     noteFocus.classList.add('show');
     board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
-    setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
+    if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)focusEnd(nfEditor);
+    else setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -1096,7 +1103,8 @@ document.addEventListener('beforeinput',e=>{
 
 nfEditor.addEventListener('pointerdown',e=>{
   const fig=e.target.closest('.doc-img');
-  if(!fig||e.target.closest('.img-bar button'))return;
+  if(!fig||e.target.closest('.img-bar button')||
+    (e.pointerType==='touch'&&!e.target.closest('.img-drag')))return;
   e.preventDefault();
   focusDragImg=fig;
   fig.classList.add('dragging');
@@ -1267,10 +1275,10 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  const rs=document.createElement('div');rs.className='rs';rs.title=T('rsT');
  rs.addEventListener('pointerdown',e=>{e.stopPropagation();const startW=n.w||el.offsetWidth,startH=n.h||el.offsetHeight;const[sx,sy]=toBoard(e);el.style.transition='none';rs.setPointerCapture(e.pointerId);
   const move=ev=>{const[cx,cy]=toBoard(ev);n.w=Math.min(800,Math.max(160,startW+(cx-sx)));n.h=Math.max(90,startH+(cy-sy));el.style.width=n.w+'px';el.style.minHeight=n.h+'px';queueNoteLayout();};
-  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);el.style.transition='';n.updated=Date.now();stamp.textContent='✏️ '+fmtTs(n.updated);markDirty();save();fitBoard();};
-  rs.addEventListener('pointermove',move);rs.addEventListener('pointerup',up);});
+  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);rs.removeEventListener('pointercancel',up);rs.removeEventListener('lostpointercapture',up);el.style.transition='';n.updated=Date.now();stamp.textContent='✏️ '+fmtTs(n.updated);markDirty();save();fitBoard();};
+  rs.addEventListener('pointermove',move);rs.addEventListener('pointerup',up);rs.addEventListener('pointercancel',up);rs.addEventListener('lostpointercapture',up);});
  el.append(rs);
- ed.addEventListener('pointerdown',e=>{if(linkMode)return;if(mmOn||e.button!==0){e.stopPropagation();return;}e.stopPropagation();openNoteFocus(n);});
+ ed.addEventListener('pointerdown',e=>{if(linkMode)return;if(mmOn||e.button!==0||e.pointerType==='touch'||e.pointerType==='pen'){e.stopPropagation();return;}e.stopPropagation();openNoteFocus(n);});
  expB.addEventListener('click',e=>{e.stopPropagation();openNoteFocus(n);});
  delB.addEventListener('click',e=>{
    e.stopPropagation();
@@ -1371,10 +1379,12 @@ async function boot(){
   document.body.classList.add('inhub');
   hub.style.display='flex';
   applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
+  window.fnsFont?.refresh();
   stabilizeButtons();
   if(!db.settings.lang){langPick.classList.add('show');}
   else{maybeAskTrain();}
   started=true;
+  window.fnsPlanner?.boot();
   if(!closing)document.body.inert=false;
 }
 document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
@@ -1383,6 +1393,11 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
     if(cutsceneOn&&typeof playStarCutscene==='function') playStarCutscene({duration:1700});
   }catch(e){}
 }).catch(err=>{showStorageError(err,true);}),{once:true});
+<!-- include:touch.js -->
+<!-- include:font-picker.js -->
+<!-- include:planner-core.js -->
+<!-- include:planner.js -->
+<!-- include:document-export.js -->
 </script>
 
 <script>
@@ -1455,6 +1470,7 @@ function playStarCutscene(opts = {}) {
     if (done) return;
     done = true;
     if (raf) cancelAnimationFrame(raf);
+    window.fnsDismissCutscene = null;
     el.onclick = null;
     document.removeEventListener('keydown', cleanupKeys);
     el.style.opacity = '0';
@@ -1463,6 +1479,7 @@ function playStarCutscene(opts = {}) {
       try { onDone(); } catch (err) { console.error('playStarCutscene onDone error:', err); }
     }
   }
+  window.fnsDismissCutscene = finish;
   el.onclick = finish;
   document.addEventListener('keydown', cleanupKeys);
 

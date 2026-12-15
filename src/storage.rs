@@ -94,6 +94,10 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+pub fn validate_export_workspace(value: &Value) -> Result<(), String> {
+    migration::validate_workspace_file(value)
+}
+
 pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let name = path
         .file_name()
@@ -102,13 +106,31 @@ pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if [DATA, PREVIOUS, LOCK]
         .iter()
         .any(|reserved| name.eq_ignore_ascii_case(reserved))
-        || !name.to_ascii_lowercase().ends_with(".json")
         || name.contains(':')
     {
-        return Err("Выбери другое имя файла с расширением .json".into());
+        return Err("Выбери другое имя файла".into());
     }
     if bytes.is_empty() || bytes.len() > MAX_BYTES {
         return Err("Недопустимый размер файла для экспорта".into());
+    }
+    let ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let office = |entry: &[u8]| {
+        bytes.starts_with(b"PK\x03\x04") && bytes.windows(entry.len()).any(|w| w == entry)
+    };
+    let valid = match ext.as_str() {
+        "json" => serde_json::from_slice::<Value>(bytes).is_ok_and(|v| v.is_object()),
+        "pdf" => bytes.starts_with(b"%PDF-"),
+        "docx" => office(b"word/document.xml"),
+        "pptx" => office(b"ppt/presentation.xml"),
+        "txt" | "md" => std::str::from_utf8(bytes).is_ok(),
+        _ => false,
+    };
+    if !valid {
+        return Err("Расширение файла должно соответствовать выбранному формату".into());
     }
     write_atomic(path, bytes)
 }

@@ -330,3 +330,173 @@ fn import_refuses_invalid_position_title_or_unreasonably_large_default() {
             .is_err()
     );
 }
+
+const NEXT_DUE: u64 = 1_798_714_800_000;
+
+fn portable() -> Value {
+    json!({
+        "app":"FNS","format":"fns-workspace","version":1,
+        "boards":[
+            {"id":"home","name":"Работа 📌","x":90,"y":50,
+             "notes":[{"id":"a","text":"Текст"},{"id":"b","text":"日本語"}],"links":[["a","b"]]},
+            {"id":"away","name":"Второе дело","x":980,"y":70,
+             "notes":[{"id":"a","text":"Свой ID"}],"links":[]}
+        ],
+        "boardLinks":[["home","away"]],
+        "settings":{"lang":"fr","fontChoice":"custom",
+          "customFont":{"family":"Mon exemple","encoding":"woff2","data":"d09GMgAAABAAAAAA"}},
+        "theme":{"thread":"#00aa88"},
+        "planner":{"items":[
+            {"id":"p1","kind":"deadline","label":"Сдать работу","dueAt":NEXT_DUE,
+             "date":"2026-12-31","time":null,"enabled":true,"done":false,"boardId":"home","noteId":"a"},
+            {"id":"p2","kind":"alarm","label":"Relire l'affaire","dueAt":NEXT_DUE,
+             "date":"2026-12-31","time":"17:30","enabled":true,"done":false,"boardId":"away","noteId":"a"},
+            {"id":"p3","kind":"timer","label":"Выполнено","dueAt":NEXT_DUE,
+             "date":"2026-12-31","time":"17:30","enabled":false,"done":true,"boardId":null,"noteId":null}
+        ]}
+    })
+}
+
+#[test]
+fn full_backup_moves_graph_layout_settings_font_and_disabled_reminders() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let original = portable();
+    assert!(validate_export_workspace(&original).is_ok());
+    let saved = dir.0.join("FNS-2026-12-15.fns-backup.json");
+    export(&saved, &serde_json::to_vec(&original).unwrap()).unwrap();
+    let decoded = serde_json::from_slice::<Value>(&fs::read(saved).unwrap()).unwrap();
+    assert_eq!(decoded, original);
+    let restored = store
+        .import(
+            json!({"boards":[],"boardLinks":[],"settings":{"lang":"ru"}}),
+            decoded,
+            "Импорт".into(),
+            240.0,
+            100.0,
+        )
+        .unwrap();
+    assert_eq!(restored["settings"], original["settings"]);
+    assert_eq!(restored["theme"], original["theme"]);
+    assert_eq!(restored["boards"][0]["x"], 90);
+    assert_eq!(restored["boards"][1]["x"], 980);
+    for i in [0, 1] {
+        assert_eq!(restored["planner"]["items"][i]["enabled"], false);
+        assert_eq!(
+            restored["planner"]["items"][i]["boardId"],
+            restored["boards"][i]["id"]
+        );
+        assert_eq!(
+            restored["planner"]["items"][i]["noteId"],
+            restored["boards"][i]["notes"][0]["id"]
+        );
+        assert_eq!(restored["planner"]["items"][i]["dueAt"], NEXT_DUE);
+    }
+    assert_eq!(restored["planner"]["items"][2]["done"], true);
+    assert_eq!(
+        restored["boardLinks"][0],
+        json!([restored["boards"][0]["id"], restored["boards"][1]["id"]])
+    );
+    assert_eq!(store.load().unwrap(), None);
+    store.save(restored.clone()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(restored));
+}
+
+#[test]
+fn full_backup_merges_without_overwriting_local_preferences_or_live_alarm() {
+    let dir = Temp::new();
+    let store = Storage::open(&dir.0).unwrap();
+    let mut base = db();
+    let backup = portable();
+    base["planner"] = json!({"items":[backup["planner"]["items"][0].clone()]});
+    let merged = store
+        .import(base.clone(), backup.clone(), "Copy".into(), 400.0, 430.0)
+        .unwrap();
+    assert_eq!(merged["settings"], base["settings"]);
+    assert_eq!(merged["theme"], base["theme"]);
+    assert_eq!(merged["boards"][0], base["boards"][0]);
+    assert_eq!(merged["planner"]["items"][0], base["planner"]["items"][0]);
+    assert_eq!(merged["planner"]["items"][1]["enabled"], false);
+    assert_eq!(
+        merged["planner"]["items"][1]["boardId"],
+        merged["boards"][1]["id"]
+    );
+    assert_ne!(
+        merged["planner"]["items"][1]["id"],
+        base["planner"]["items"][0]["id"]
+    );
+    let reimport = store
+        .import(merged, backup, "Copy 2".into(), 100.0, 0.0)
+        .unwrap();
+    let items = reimport["planner"]["items"].as_array().unwrap();
+    assert!(items[0]["enabled"].as_bool().unwrap());
+    assert!(items[1..].iter().all(|i| i["enabled"] == false));
+    assert_ne!(items[1]["id"], items[4]["id"]);
+}
+
+#[test]
+fn full_backup_can_copy_standalone_reminders_and_settings_without_boards() {
+    let dir = Temp::new();
+    let store = Storage::open(&dir.0).unwrap();
+    let mut backup = portable();
+    backup["boards"] = json!([]);
+    backup["boardLinks"] = json!([]);
+    let restored = store
+        .import(json!({"boards":[]}), backup, "Импорт".into(), 0.0, 0.0)
+        .unwrap();
+    assert_eq!(restored["boards"], json!([]));
+    let items = restored["planner"]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    assert!(
+        items
+            .iter()
+            .all(|i| i["boardId"].is_null() && i["noteId"].is_null() && i["enabled"] == false)
+    );
+}
+
+#[test]
+fn rejects_future_backup_format_and_bad_font_or_reminder_without_new_data() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    assert_eq!(store.load().unwrap(), None);
+    for (field, invalid) in [
+        ("/app", json!("another")),
+        ("/version", json!(2)),
+        ("/format", json!("before")),
+        ("/planner/items/0/date", json!("2100-02-29")),
+        ("/planner/items/1/time", Value::Null),
+        ("/planner/items/0/time", json!("18:77")),
+        ("/planner/items/2/dueAt", json!(3)),
+        ("/planner/items/0/label", json!("  ")),
+        ("/planner/items/0/enabled", json!("true")),
+        ("/settings/fontChoice", json!("future-option")),
+        ("/settings/customFont/data", json!("Invalid\r\n Base64!?")),
+    ] {
+        let mut bad = portable();
+        *bad.pointer_mut(field).unwrap() = invalid;
+        assert!(validate_export_workspace(&bad).is_err(), "{field}");
+        assert!(
+            store.import(db(), bad, "Copy".into(), 0.0, 0.0).is_err(),
+            "{field}"
+        );
+        assert!(!dir.0.join(DATA).exists());
+    }
+}
+
+#[test]
+fn export_refuses_format_suffix_mismatch_and_keeps_existing_content() {
+    let dir = Temp::new();
+    let target = dir.0.join("First.pdf");
+    export(&target, b"%PDF-1.4").unwrap();
+    assert!(export(&target, b"{}").is_err());
+    assert_eq!(fs::read(&target).unwrap(), b"%PDF-1.4");
+    let docx = b"PK\x03\x04word/document.xml";
+    let pptx = b"PK\x03\x04ppt/presentation.xml";
+    assert!(export(&dir.0.join("First.docx"), docx).is_ok());
+    assert!(export(&dir.0.join("First.pptx"), pptx).is_ok());
+    assert!(export(&dir.0.join("Bad.docx"), pptx).is_err());
+    assert!(export(&dir.0.join("Bad.pptx"), docx).is_err());
+    assert!(export(&dir.0.join("First.txt"), "Импорт".as_bytes()).is_ok());
+    assert!(export(&dir.0.join("First.md"), "Импорт".as_bytes()).is_ok());
+    assert!(export(&dir.0.join("Bad.md"), &[0xff]).is_err());
+}

@@ -246,8 +246,32 @@
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
+    if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
+    const font = s.customFont;
+    if (font && typeof font === 'object' && typeof font.family === 'string' &&
+        ['woff2','woff','truetype','opentype'].includes(font.encoding) &&
+        typeof font.data === 'string' && font.data.length >= 16 &&
+        font.data.length <= Math.ceil(4*1024*1024/3)*4 && font.data.length % 4 === 0) {
+      const pad = font.data.endsWith('==') ? 2 : font.data.endsWith('=') ? 1 : 0;
+      const body = font.data.slice(0, font.data.length-pad);
+      if (font.data.length*3/4-pad <= 4*1024*1024 && !/[^0-9a-zA-Z+/]/.test(body)) {
+        const tag = atob(body.slice(0,8)).slice(0,4);
+        const magic = {woff2:['wOF2'], woff:['wOFF'], truetype:['\x00\x01\x00\x00','true'], opentype:['OTTO']};
+        if (magic[font.encoding].includes(tag)) {
+          const family = Array.from(font.family.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,80).join('') || 'Custom';
+          settings.customFont = {family, encoding:font.encoding, data:font.data};
+        }
+      }
+    }
+    if (!settings.customFont && settings.fontChoice === 'custom') settings.fontChoice = 'classic';
     for (const key of ['b1','b2','b3','thread']) if (hex.test(str(t[key]))) theme[key] = t[key];
-    return {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+    const workspace = {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+    if (source.planner != null) {
+      if (!window.fnsPlannerCore) fail();
+      workspace.planner = window.fnsPlannerCore.clean(source.planner, boards);
+    }
+    return workspace;
   }
   Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview})});
 })();

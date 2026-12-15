@@ -1,0 +1,101 @@
+/* Same FNS palette and surfaces; narrower/touch-friendly layout. */
+#mobileActions{display:contents}
+#fontPrefs{min-width:0}
+#fontPrefs select{max-width:100%;min-width:0;padding:7px;border-radius:10px;border:1px solid rgba(196,144,255,.35);background:#27164a;color:#fff;font:inherit}
+#fontPrefs .btn{font-size:12px;padding:8px 12px;white-space:normal}
+#fontPrefs .font-actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+#fontInfo{font-size:11px;line-height:1.45;color:#cbb8f0;margin-top:8px;overflow-wrap:anywhere}
+body[data-fns-platform=android] .desktop-window-setting{display:none}
+body[data-note-font]:not([data-note-font=classic]) #nfEditor,
+body[data-note-font]:not([data-note-font=classic]) .note .editor,
+body[data-note-font]:not([data-note-font=classic]) .bcard h3{font-family:var(--fns-note-font),system-ui,sans-serif}
+body[data-note-font=modern]{--fns-note-font:Montserrat}
+body[data-note-font=note-serif]{--fns-note-font:serif}
+body[data-note-font=note-sans]{--fns-note-font:system-ui}
+body[data-note-font=note-mono]{--fns-note-font:monospace}
+body[data-note-font=custom]{--fns-note-font:'FNS Custom'}
+body[data-note-font]:not([data-note-font=classic]) #nfEditor{font-size:22px;line-height:39px}
+body[data-note-font]:not([data-note-font=classic]) .bcard h3{font-size:21px}
+
+@media (pointer:coarse){
+  .bcard .bopen,.doc-img .img-drag{touch-action:none}
+  .bcard .bopen{min-height:32px;display:flex;align-items:center}
+  .note .mini{width:36px;height:36px}
+  .note .rs{width:30px;height:30px}
+  .note .flag{width:32px;height:32px}
+  #board .mark{width:22px;height:22px}
+  .doc-img .img-bar button{min-width:37px;min-height:34px}
+  .nf-tpl{min-height:36px}
+  .segb{min-height:36px}
+  #langBtns button{min-height:44px}
+  #themePanel input[type=range]{min-height:28px}
+}
+@media (max-width:750px), (max-width:960px) and (pointer:coarse){
+  html{overscroll-behavior:none}
+  body{height:100dvh}
+  #hub,#noteFocus{height:100dvh;max-height:var(--fns-view-height,100dvh)}
+  #hubTop{padding:calc(10px + env(safe-area-inset-top,0px)) 10px 6px}
+  #hubTitle{font-size:36px}
+  #hubSub{margin-top:3px;font-size:12px}
+  #hubBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:540px;margin:9px auto 0}
+  #hubBtns>.btn{width:auto!important;min-height:43px;white-space:normal;overflow-wrap:anywhere;font-size:12px;padding:7px 8px}
+  #helpBtnHub{grid-column:span 2;justify-self:center;min-width:54px}
+  #hubHint{margin:6px 0 0;font-size:11px;line-height:1.35}
+  #empty{text-align:left;max-width:min(100vw,520px);padding:36px 22px}
+  #toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 7px;padding:calc(5px + env(safe-area-inset-top,0px)) 8px 5px}
+  body.inhub #toolbar{display:none}
+  #toolbar .btn{width:auto!important;min-height:41px;padding:6px 11px;font-size:12px}
+  #logo{max-width:none;min-width:0;max-height:2.55em;line-height:1.25;font-size:15px;margin-right:0}
+  #mobileActions{display:flex;align-items:center;gap:7px;grid-column:1/-1;min-width:0;overflow:auto;scrollbar-width:thin;padding:4px 0;overscroll-behavior-x:contain}
+  #mobileActions>*{flex:none}
+  #search{grid-column:1/3;min-width:0;width:100%;font-size:16px;padding:6px 10px;min-height:36px}
+  #hint{display:none}
+  #count{min-width:0;font-size:11px}
+  #themePanel{top:calc(4px + env(safe-area-inset-top,0px));right:8px;width:min(360px,calc(100vw - 16px));max-height:calc(var(--fns-view-height,100dvh) - 8px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:14px;gap:8px;z-index:57}
+  #themePanel .tp-row{gap:9px;min-height:30px;font-size:12px}
+  #themePanel .btn{font-size:12px}
+  #langSeg{flex-basis:68%}
+  #langPanel{max-height:calc(var(--fns-view-height,100dvh) - 20px);overflow:auto;padding:17px 14px}
+  #langBtns{gap:6px}
+  #langBtns button{font-size:13px;padding:6px}
+  #guidePanel,#cpPanel,#trainPanel{max-height:calc(var(--fns-view-height,100dvh) - 20px);overflow:auto}
+  #zoomer{right:7px;bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:5px}
+  #zoomer .row{gap:5px}
+  .zbtn{width:42px;height:42px}
+  .zbtn.pct{min-width:53px;padding:0 6px}
+  #nfTop{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(5px + env(safe-area-inset-top,0px)) 7px 4px;max-height:118px;overflow:auto;flex-shrink:0}
+  #nfBack{padding:6px 9px;min-height:41px;font-size:12px}
+  #nfTitle{font-size:13px;min-width:0}
+  #nfStats{font-size:10px}
+  #nfTop .btn{min-height:35px;font-size:11px;padding:5px 8px}
+  #nfTools{gap:3px;padding:4px 7px;flex-shrink:0}
+  .nf-grp{overflow:auto;flex-wrap:nowrap;scrollbar-width:none;gap:4px}
+  .nf-grp-lbl{min-width:48px;letter-spacing:.25px;font-size:8.5px}
+  .nfb{flex:none;width:36px;height:34px}
+  .nfb.wide{padding:0 8px}
+  #nfBody{flex-direction:column;min-height:0}
+  #nfTplPanel{width:100%;display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 7px;overflow:auto;scrollbar-width:none;min-height:46px;border-right:none;border-bottom:1px solid rgba(255,255,255,.08)}
+  #nfTplPanel>*{flex:none}
+  #nfTplGrid{display:flex;gap:4px}
+  .nf-tpl{aspect-ratio:1;width:36px}
+  .nf-tpl span{font-size:6.5px}
+  #nfTplCustom{width:auto;padding:6px;font-size:10px}
+  .nf-lines-lbl{white-space:nowrap;min-height:34px}
+  .nf-lines-lbl input{width:20px;height:20px}
+  #nfScroll{overflow:auto;padding:8px 8px 16px;min-height:0}
+  #nfPaper{padding:32px 13px 20px;min-height:100%}
+  #nfEditor{min-height:160px;font-size:23px;line-height:39px}
+  #nfMeta{top:10px;right:13px}
+}
+@media (max-width:750px) and (max-height:500px), (max-width:960px) and (max-height:500px) and (pointer:coarse){
+  #hubTitle{font-size:28px}
+  #hubHint{display:none}
+  #hubBtns{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #helpBtnHub{grid-column:auto}
+  #nfTop,.nf-grp{scrollbar-width:thin}
+  #nfTop{max-height:72px}
+  #nfTools{max-height:76px;overflow-y:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .blob,#bgGrad,#hubTitle{animation:none}
+}

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Verify Android manifest, embedded interface, native ELF and ZIP alignment.
+
+Usage: python3 tools/verify_android.py target/android-apk/FNS.apk
+Set ANDROID_HOME to the SDK; pass --unsigned only for development builds.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import zipfile
+
+
+def run(cmd):
+    return subprocess.check_output([os.fspath(x) for x in cmd], text=True)
+
+
+def check_elf(data, expected_machine):
+    assert data[:7] == b"\x7fELF\x02\x01\x01", "64-bit little-endian ELF required"
+    _, machine, _, _, phoff, *_ = struct.unpack_from("<HHIQQQ", data, 16)
+    phentsize, phnum = struct.unpack_from("<HH", data, 54)
+    assert machine == expected_machine and phentsize == 56 and 0 < phnum <= 128
+    parsed = [struct.unpack_from("<IIQQQQQQ", data, phoff + i * phentsize) for i in range(phnum)]
+    loads = [h for h in parsed if h[0] == 1]
+    assert loads and all(h[7] >= 16 * 1024 and (h[3] - h[2]) % (16 * 1024) == 0 for h in loads)
+    assert b"Java_org_fnsvault_fns_JniSession_nativeOpen" in data
+    assert b"Java_org_fnsvault_fns_JniSession_nativeReceive" in data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("--unsigned", action="store_true")
+    args = parser.parse_args()
+    sdk = Path(os.environ["ANDROID_HOME"]).resolve()
+    tools = sdk / "build-tools/35.0.0"
+    ui = Path(__file__).resolve().parents[1] / "assets/index.html"
+
+    badging = run([tools / "aapt2", "dump", "badging", args.apk])
+    assert re.search(r"name='org\.fnsvault\.fns'.*versionCode='21000'.*versionName='2\.1\.0'", badging)
+    assert re.search(r"(?m)^(?:minSdkVersion|sdkVersion):'24'$", badging) and "targetSdkVersion:'35'" in badging
+    assert "launchable-activity: name='org.fnsvault.fns.MainActivity'" in badging
+    assert "android.permission.INTERNET" not in badging
+    assert "android.permission.MANAGE_EXTERNAL_STORAGE" not in badging
+    assert "android.permission.POST_NOTIFICATIONS" in badging
+    assert "android.permission.SCHEDULE_EXACT_ALARM" in badging
+    with zipfile.ZipFile(args.apk) as z:
+        assert z.testzip() is None
+        assert z.read("assets/index.html") == ui.read_bytes()
+        assert z.read("classes.dex").startswith(b"dex\n")
+        for abi, machine in [("arm64-v8a", 183), ("x86_64", 62)]:
+            p = f"lib/{abi}/libfns_native.so"
+            assert z.getinfo(p).compress_type == zipfile.ZIP_STORED
+            check_elf(z.read(p), machine)
+        assert any(p.startswith("assets/licenses/") for p in z.namelist())
+    print(run([tools / "zipalign", "-c", "-P", "16", "4", args.apk]), end="")
+    if not args.unsigned:
+        sig = run([tools / "apksigner", "verify", "--verbose", "--print-certs", args.apk])
+        assert re.search(r"Verified using v2 scheme .*: true", sig)
+        assert re.search(r"Verified using v3 scheme .*: true", sig)
+        print(sig, end="")
+    print("UI SHA-256:", hashlib.sha256(ui.read_bytes()).hexdigest())
+    print(args.apk.name, args.apk.stat().st_size, hashlib.sha256(args.apk.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    main()

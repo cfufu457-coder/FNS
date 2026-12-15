@@ -5,6 +5,7 @@
 use std::{env, path::PathBuf, process::ExitCode};
 
 mod bridge;
+mod exports;
 mod storage;
 use bridge::{Action, App, event};
 

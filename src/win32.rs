@@ -26,7 +26,7 @@ use windows::{
             Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
             LibraryLoader::GetModuleHandleW,
         },
-        UI::{Controls::Dialogs::*, HiDpi::*, WindowsAndMessaging::*},
+        UI::{Controls::Dialogs::*, HiDpi::*, Shell::ShellExecuteW, WindowsAndMessaging::*},
     },
     core::{Error, HSTRING, Interface, PCWSTR, PWSTR, Result as WinResult, w},
 };
@@ -288,6 +288,25 @@ impl Host {
                 },
                 Some(Action::Opacity(value)) => window_opacity(self.hwnd, value),
                 Some(Action::CancelClose) => self.closing.set(None),
+                Some(Action::OpenFontCatalog) => unsafe {
+                    let _ = ShellExecuteW(
+                        Some(self.hwnd),
+                        w!("open"),
+                        w!("https://fonts.google.com/"),
+                        PCWSTR::null(),
+                        PCWSTR::null(),
+                        SW_SHOWNORMAL,
+                    );
+                },
+                Some(Action::OpenExactAlarmSettings) => {}
+                Some(Action::Reminders { id, alarms }) => {
+                    drop(alarms); // Desktop reminders are delivered by the open window.
+                    self.app.borrow_mut().reminders_result(
+                        id,
+                        Ok(serde_json::json!({"available": false, "exact": false})),
+                    );
+                }
+
                 Some(Action::Close) => {
                     self.close();
                     return;
@@ -309,9 +328,23 @@ impl Host {
                 return;
             }
             let Some(js) = self.app.borrow_mut().next_reply() else {
-                return;
+                break;
             };
             let _ = script(&self.view, &js);
+        }
+        let mut queued = false;
+        for _ in 0..32 {
+            let action = self.app.borrow_mut().next_action();
+            let Some(action) = action else {
+                break;
+            };
+            self.actions.borrow_mut().push_back(action);
+            queued = true;
+        }
+        if queued && self.alive.get() {
+            unsafe {
+                let _ = PostMessageW(Some(self.hwnd), ACTIONS, WPARAM(0), LPARAM(0));
+            }
         }
     }
 
@@ -360,6 +393,14 @@ impl Host {
 }
 
 fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
+    let (filter, suffix) = match name.rsplit_once('.').map(|(_, ext)| ext) {
+        Some("pdf") => (w!("PDF (*.pdf)\0*.pdf\0"), w!("pdf")),
+        Some("docx") => (w!("Word (*.docx)\0*.docx\0"), w!("docx")),
+        Some("pptx") => (w!("PowerPoint (*.pptx)\0*.pptx\0"), w!("pptx")),
+        Some("md") => (w!("Markdown (*.md)\0*.md\0"), w!("md")),
+        Some("txt") => (w!("Text (*.txt)\0*.txt\0"), w!("txt")),
+        _ => (w!("FNS / JSON (*.json)\0*.json\0"), w!("json")),
+    };
     let mut buffer = vec![0u16; 32_768];
     for (out, ch) in buffer.iter_mut().zip(name.encode_utf16()) {
         *out = ch;
@@ -367,11 +408,11 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
     let mut dialog = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: hwnd,
-        lpstrFilter: w!("FNS (*.fns.json)\0*.fns.json\0JSON (*.json)\0*.json\0"),
+        lpstrFilter: filter,
         nFilterIndex: 1,
         lpstrFile: PWSTR(buffer.as_mut_ptr()),
         nMaxFile: buffer.len() as u32,
-        lpstrDefExt: w!("json"),
+        lpstrDefExt: suffix,
         Flags: OFN_EXPLORER
             | OFN_NOCHANGEDIR
             | OFN_PATHMUSTEXIST

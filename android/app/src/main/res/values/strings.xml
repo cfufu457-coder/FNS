@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FNS</string>
+    <string name="opening">Opening FNS…</string>
+    <string name="webview_problem">Could not launch FNS. Update Android System WebView or Chrome and try again.</string>
+    <string name="renderer_problem">FNS stopped responding. Open it again. Your latest unsaved changes may have been lost.</string>
+    <string name="picker_problem">Could not open the system file picker.</string>
+    <string name="alarm_settings_problem">Exact alarm settings unavailable on this device.</string>
+    <string name="reminder_channel">Alarms and deadlines</string>
+    <string name="confirm_force_close">FNS has not finished saving. Close anyway and risk losing the latest edits?</string>
+    <string name="force_close">Close</string>
+    <plurals name="reminders_due">
+        <item quantity="one">%d reminder is due. Open the FNS planner.</item>
+        <item quantity="other">%d reminders are due. Open the FNS planner.</item>
+    </plurals>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#140a28</item>
+        <item name="android:colorAccent">#a56ffc</item>
+        <item name="android:statusBarColor">#140a28</item>
+        <item name="android:navigationBarColor">#140a28</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

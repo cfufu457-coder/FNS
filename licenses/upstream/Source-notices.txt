@@ -1,0 +1,13 @@
+Unmodified Cargo components are identified by exact version in Cargo.lock.
+Source code is available from the published crates, including:
+
+selectors 0.31.0 (MPL-2.0): https://static.crates.io/crates/selectors/selectors-0.31.0.crate
+servo_arc 0.4.3 (MPL-2.0): https://crates.io/crates/servo_arc
+fxhash 0.2.1 (Apache-2.0/MIT): https://static.crates.io/crates/fxhash/fxhash-0.2.1.crate
+mac 0.1.1 (MIT/Apache-2.0): https://static.crates.io/crates/mac/mac-0.1.1.crate
+zune-core 0.4.12: https://static.crates.io/crates/zune-core/zune-core-0.4.12.crate
+zune-jpeg 0.4.21: https://static.crates.io/crates/zune-jpeg/zune-jpeg-0.4.21.crate
+
+MPL-covered source is provided under the MPL at the links above; no
+FNS modifications are applied to those crate sources. See package metadata
+and Cargo.lock for other unmodified third-party dependencies.

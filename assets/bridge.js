@@ -4,8 +4,11 @@
   'use strict';
   const webview = window.chrome?.webview;
   const webkit = window.webkit?.messageHandlers?.fns;
-  const transport = typeof webview?.postMessage === 'function' ? webview :
-                    typeof webkit?.postMessage === 'function' ? webkit : null;
+  const android = window.__fnsAndroid;
+  const platform = typeof android?.postMessage === 'function' ? 'android' :
+                   typeof webview?.postMessage === 'function' ? 'windows' :
+                   typeof webkit?.postMessage === 'function' ? 'linux' : 'web';
+  const transport = {android, windows:webview, linux:webkit}[platform] || null;
   const calls = new Map(), events = new Map(), previous = new Map();
   let next = 0;
   function post(cmd, data) {
@@ -53,19 +56,29 @@
       if (ok === true) call.resolve(payload);
       else call.reject(new Error(typeof payload === 'string' ? payload : 'FNS request failed'));
     }},
+    __fnsBackNative: { value() {
+      const handlers = Array.from(events.get('back') || []).reverse();
+      return handlers.some(handler => handler() === true);
+    }},
     __fnsEvent: { value(event) {
       for (const handler of events.get(event) || []) handler();
     }},
     fnsWin: { value: Object.freeze({
       native: !!transport,
+      platform,
+      openFontCatalog: () => post('fontCatalog'),
+      onBack: fn => on('back', fn),
       load: () => post('load'),
       save: data => post('save', data),
+      syncReminders: items => post('syncReminders', items),
+      openExactAlarmSettings: () => post('openExactAlarmSettings'),
       import: data => post('import', data),
-      export: (name, content) => post('export', {name, content}),
+      export: (name, content, format) => post('export', {name, content, format}),
       setAlwaysOnTop: v => setWindow('top', !!v),
       setWindowOpacity: v => setWindow('opacity', Math.max(.12, Math.min(1, v))),
       onWindowBlur: fn => on('blur', fn),
       onWindowFocus: fn => on('focus', fn),
+      onSuspend: fn => on('suspend', fn),
       onClose: fn => on('close', fn),
       cancelClose: () => post('cancelClose'),
       close: () => post('close')

@@ -1,8 +1,11 @@
 //! Small, closed message protocol. The view cannot specify a filesystem path,
 //! run a command or ask the host to fetch a URL. Native file dialogs supply
 //! export paths. A single worker owns Storage, serializing reads and writes.
-use crate::storage::{self, Storage};
-use serde::Deserialize;
+use crate::{
+    exports,
+    storage::{self, Storage},
+};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, value::RawValue};
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -20,6 +23,12 @@ pub(crate) enum Action {
     Opacity(f64),
     Close,
     CancelClose,
+    OpenFontCatalog,
+    OpenExactAlarmSettings,
+    Reminders {
+        id: u64,
+        alarms: Vec<Alarm>,
+    },
     Export {
         id: u64,
         name: String,
@@ -51,6 +60,15 @@ struct Import {
 struct Export {
     name: String,
     content: Value,
+    #[serde(default)]
+    format: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct Alarm {
+    id: String,
+    due_at: u64,
 }
 
 enum Job {
@@ -58,6 +76,7 @@ enum Job {
     Save(String),
     Import(String),
     Export(PathBuf, Vec<u8>),
+    PrepareExport(String),
 }
 
 fn perform(store: &mut Storage, job: Job) -> Result<Value, String> {
@@ -83,6 +102,7 @@ fn perform(store: &mut Storage, job: Job) -> Result<Value, String> {
             storage::export(&path, &bytes)?;
             Ok(Value::Bool(true))
         }
+        Job::PrepareExport(_) => unreachable!("prepared by the job loop"),
     }
 }
 
@@ -104,7 +124,7 @@ pub(crate) fn event(kind: &str) -> String {
     format!("window.__fnsEvent?.({});", Value::String(kind.to_owned()))
 }
 
-fn suggested_filename(name: &str) -> String {
+fn suggested_filename_with_suffix(name: &str, suffix: &str) -> String {
     let mut clean = String::new();
     for c in name.chars() {
         if c.is_control()
@@ -131,36 +151,61 @@ fn suggested_filename(name: &str) -> String {
     ) || (first.len() == 4
         && (first.starts_with("COM") || first.starts_with("LPT"))
         && first.as_bytes()[3].is_ascii_digit());
-    format!("{}.fns.json", if reserved { "board" } else { base })
+    format!("{}{suffix}", if reserved { "board" } else { base })
+}
+
+#[cfg(test)]
+fn suggested_filename(name: &str) -> String {
+    suggested_filename_with_suffix(name, ".fns.json")
 }
 
 fn export_action(id: u64, raw: &str) -> Result<Action, String> {
-    if raw.len() > storage::MAX_BYTES + 1024 {
+    if raw.len() > storage::MAX_BYTES + 1048576 {
         return Err("Доска слишком большая для экспорта.".to_owned());
     }
-    let Export { name, content } =
-        serde_json::from_str(raw).map_err(|_| "Неверные данные экспорта.")?;
-    if content.get("app").and_then(Value::as_str) != Some("FNS")
-        || !content["board"]["notes"].is_array()
-        || !content["board"]["links"].is_array()
-    {
-        return Err("Не удалось подготовить доску.".to_owned());
-    }
-    let bytes = serde_json::to_vec(&content).map_err(|e| e.to_string())?;
+    let Export {
+        name,
+        content,
+        format,
+    } = serde_json::from_str(raw).map_err(|_| "Неверные данные экспорта.")?;
+    let (suffix, bytes) = if let Some(fmt) = format.as_deref().filter(|s| *s != "json") {
+        let info = exports::format_info(fmt).ok_or("Неизвестный формат экспорта.")?;
+        (
+            format!(".{}", info.extension.trim_start_matches('.')),
+            exports::render(fmt, &content)?,
+        )
+    } else {
+        let suffix = if content.get("format").and_then(Value::as_str) == Some("fns-workspace") {
+            storage::validate_export_workspace(&content)?;
+            ".fns-backup.json"
+        } else if content.get("app").and_then(Value::as_str) == Some("FNS")
+            && content["board"]["notes"].is_array()
+            && content["board"]["links"].is_array()
+        {
+            ".fns.json"
+        } else {
+            return Err("Не удалось подготовить доску.".to_owned());
+        };
+        (
+            suffix.to_owned(),
+            serde_json::to_vec(&content).map_err(|e| e.to_string())?,
+        )
+    };
     if bytes.len() > storage::MAX_BYTES {
         return Err("Доска слишком большая для экспорта.".to_owned());
     }
     Ok(Action::Export {
         id,
-        name: suggested_filename(&name),
+        name: suggested_filename_with_suffix(&name, &suffix),
         bytes,
     })
 }
 
 pub(crate) struct App {
     jobs: Option<SyncSender<(u64, Job)>>,
-    results: Receiver<String>,
+    results: Receiver<Action>,
     pending: VecDeque<String>,
+    actions: VecDeque<Action>,
     worker: Option<JoinHandle<()>>,
     ready: bool,
 }
@@ -174,7 +219,11 @@ impl App {
             .name("fns-storage".into())
             .spawn(move || {
                 for (id, job) in input {
-                    let response = reply(id, perform(&mut store, job));
+                    let response = match job {
+                        Job::PrepareExport(text) => export_action(id, &text)
+                            .unwrap_or_else(|error| Action::Eval(reply(id, Err(error)))),
+                        _ => Action::Eval(reply(id, perform(&mut store, job))),
+                    };
                     if output.send(response).is_err() {
                         break;
                     }
@@ -185,6 +234,7 @@ impl App {
             jobs: Some(jobs),
             results,
             pending: VecDeque::new(),
+            actions: VecDeque::new(),
             worker: Some(worker),
             ready: false,
         })
@@ -195,9 +245,29 @@ impl App {
     }
 
     pub(crate) fn next_reply(&mut self) -> Option<String> {
-        self.pending
-            .pop_front()
-            .or_else(|| self.results.try_recv().ok())
+        if let Some(reply) = self.pending.pop_front() {
+            return Some(reply);
+        }
+        while let Ok(action) = self.results.try_recv() {
+            if let Action::Eval(reply) = action {
+                return Some(reply);
+            }
+            self.actions.push_back(action);
+        }
+        None
+    }
+
+    pub(crate) fn next_action(&mut self) -> Option<Action> {
+        self.actions.pop_front()
+    }
+
+    pub(crate) fn reminders_result(&mut self, id: u64, result: Result<Value, String>) {
+        self.pending.push_back(reply(id, result));
+    }
+
+    #[cfg(feature = "android-jni")]
+    pub(crate) fn external_export_result(&mut self, id: u64, result: Result<bool, String>) {
+        self.pending.push_back(reply(id, result.map(Value::Bool)));
     }
 
     fn enqueue(&self, id: u64, job: Job) -> Result<Action, String> {
@@ -253,7 +323,38 @@ impl App {
                 return self.enqueue(id, Job::Save(data.to_owned()));
             }
             "import" if self.ready => return self.enqueue(id, Job::Import(data.to_owned())),
-            "export" if self.ready => return export_action(id, data),
+            "export" if self.ready => {
+                if data.len() > storage::MAX_BYTES + 1048576 {
+                    return Err("Доска слишком большая для экспорта.".into());
+                }
+                return self.enqueue(id, Job::PrepareExport(data.to_owned()));
+            }
+            "syncReminders" if self.ready => {
+                if data.len() > 384 * 1024 {
+                    return Err("Слишком много напоминаний.".into());
+                }
+                let alarms: Vec<Alarm> =
+                    serde_json::from_str(data).map_err(|_| "Некорректный список напоминаний.")?;
+                let mut unique = std::collections::HashSet::new();
+                if alarms.len() > 2048
+                    || alarms.iter().any(|a| {
+                        a.due_at > 253402300799999
+                            || a.due_at == 0
+                            || a.id.is_empty()
+                            || a.id.len() > 128
+                            || !a
+                                .id
+                                .bytes()
+                                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+                            || !unique.insert(a.id.as_str())
+                    })
+                {
+                    return Err("Некорректный список напоминаний.".into());
+                }
+                return Ok(Action::Reminders { id, alarms });
+            }
+            "fontCatalog" if data == "null" => Action::OpenFontCatalog,
+            "openExactAlarmSettings" if data == "null" => Action::OpenExactAlarmSettings,
             "top" => {
                 Action::Top(serde_json::from_str::<bool>(data).map_err(|_| "Неверный режим окна.")?)
             }
@@ -343,7 +444,12 @@ mod tests {
             app.receive(&call(5, "load", Value::Null)),
             Action::None
         ));
-        let receive = |a: &mut App| a.results.recv_timeout(Duration::from_secs(8)).unwrap();
+        let receive = |a: &mut App| {
+            let Action::Eval(js) = a.results.recv_timeout(Duration::from_secs(8)).unwrap() else {
+                panic!("expected eval reply");
+            };
+            js
+        };
         assert_eq!(receive(&mut app), reply(5, Ok(Value::Null)));
         let db = json!({"boards":[],"boardLinks":[],"settings":{"lang":"ru"}});
         assert!(matches!(
@@ -357,7 +463,13 @@ mod tests {
         assert_eq!(receive(&mut app), reply(6, Ok(Value::Null)));
         assert_eq!(receive(&mut app), reply(7, Ok(db)));
         let data = json!({"name":"Дело","content":{"app":"FNS","board":{"name":"Дело","notes":[],"links":[]}}});
-        let Action::Export { id, name, bytes } = app.receive(&call(8, "export", data)) else {
+        assert!(matches!(
+            app.receive(&call(8, "export", data)),
+            Action::None
+        ));
+        let Action::Export { id, name, bytes } =
+            app.results.recv_timeout(Duration::from_secs(8)).unwrap()
+        else {
             panic!("expected native export");
         };
         assert_eq!(name, "Дело.fns.json");

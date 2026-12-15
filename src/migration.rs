@@ -12,6 +12,13 @@ const MAX_TOTAL: usize = 50_000;
 const MAX_MARKS: usize = 2048;
 const MAX_LINKS: usize = 100_000;
 const LIMIT: f64 = 10_000_000.0;
+const MAX_PLANNER: usize = 2048;
+const MAX_FONT_BYTES: usize = 4 * 1024 * 1024;
+// Give dates at the edge of supported civil years room for every time zone.
+const MIN_DATE_MS: i64 = 946_598_400_000;
+const MAX_DATE_MS: i64 = 7_258_204_800_000;
+pub(super) const WORKSPACE_FORMAT: &str = "fns-workspace";
+pub(super) const WORKSPACE_VERSION: u64 = 1;
 
 type Checked<T> = Result<T, String>;
 
@@ -89,11 +96,155 @@ fn validate_graph<'a>(parent: &'a Value, records: &'a [Value], link_key: &str) -
     Ok(())
 }
 
+fn ascii_number(value: &[u8]) -> Option<u16> {
+    if !value.iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    value.iter().try_fold(0_u16, |n, &c| {
+        n.checked_mul(10)?.checked_add(u16::from(c - b'0'))
+    })
+}
+
+fn valid_date(value: &Value) -> bool {
+    let Some(s) = value.as_str().map(str::as_bytes) else {
+        return false;
+    };
+    if s.len() != 10 || s[4] != b'-' || s[7] != b'-' {
+        return false;
+    }
+    match (
+        ascii_number(&s[..4]),
+        ascii_number(&s[5..7]),
+        ascii_number(&s[8..]),
+    ) {
+        (Some(y @ 2000..=2199), Some(m @ 1..=12), Some(d)) => {
+            let days = match m {
+                4 | 6 | 9 | 11 => 30,
+                2 if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) => 29,
+                2 => 28,
+                _ => 31,
+            };
+            (1..=days).contains(&d)
+        }
+        _ => false,
+    }
+}
+
+fn valid_time(value: &Value) -> bool {
+    if value.is_null() {
+        return true;
+    }
+    let Some(s) = value.as_str().map(str::as_bytes) else {
+        return false;
+    };
+    s.len() == 5
+        && s[2] == b':'
+        && matches!(ascii_number(&s[..2]), Some(0..=23))
+        && matches!(ascii_number(&s[3..]), Some(0..=59))
+}
+
+fn planner_items(value: &Value) -> Checked<&[Value]> {
+    if value.is_null() {
+        return Ok(&[]);
+    }
+    object(value)?;
+    rows(value, "items", true, MAX_PLANNER)
+}
+
+fn validate_planner(value: &Value) -> Checked<()> {
+    let mut ids = HashSet::new();
+    for item in planner_items(value)? {
+        object(item)?;
+        let id = item["id"]
+            .as_str()
+            .ok_or("Нет идентификатора напоминания")?;
+        if !valid_id(id)
+            || !ids.insert(id)
+            || !matches!(item["kind"].as_str(), Some("deadline" | "alarm" | "timer"))
+            || !valid_date(&item["date"])
+            || !valid_time(&item["time"])
+            || (item["kind"].as_str() != Some("deadline") && item["time"].is_null())
+            || !item["dueAt"]
+                .as_i64()
+                .is_some_and(|ms| (MIN_DATE_MS..MAX_DATE_MS).contains(&ms))
+            || !item["label"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty() && s.chars().take(121).count() <= 120)
+            || !item["enabled"].is_boolean()
+            || !item["done"].is_boolean()
+        {
+            return Err("Повреждённое напоминание в рабочем пространстве".into());
+        }
+        for key in ["boardId", "noteId"] {
+            typed(item, &[key], |v| v.as_str().is_some_and(valid_id))?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_font(settings: &Value) -> Checked<()> {
+    if !settings["fontChoice"].is_null()
+        && !matches!(
+            settings["fontChoice"].as_str(),
+            Some("classic" | "modern" | "note-serif" | "note-sans" | "note-mono" | "custom")
+        )
+    {
+        return Err("Неизвестный вариант шрифта".into());
+    }
+    let font = &settings["customFont"];
+    if font.is_null() {
+        return Ok(());
+    }
+    object(font)?;
+    let family = font["family"]
+        .as_str()
+        .ok_or("Отсутствует название шрифта")?;
+    let data = font["data"].as_str().ok_or("Отсутствуют данные шрифта")?;
+    if family.is_empty()
+        || family.chars().take(129).count() > 128
+        || family.chars().any(char::is_control)
+        || !matches!(
+            font["encoding"].as_str(),
+            Some("woff2" | "woff" | "truetype" | "opentype")
+        )
+        || data.len() < 16
+        || data.len() % 4 != 0
+        || data.len() > MAX_FONT_BYTES.div_ceil(3) * 4
+    {
+        return Err("Некорректный пользовательский шрифт".into());
+    }
+    let core = data.trim_end_matches('=');
+    let padding = data.len() - core.len();
+    let decoded = data.len() / 4 * 3 - padding;
+    if padding > 2
+        || decoded > MAX_FONT_BYTES
+        || !core
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/'))
+    {
+        return Err("Повреждённые или слишком большие данные шрифта".into());
+    }
+    Ok(())
+}
+
+pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
+    if value["app"].as_str() != Some("FNS")
+        || value["format"].as_str() != Some(WORKSPACE_FORMAT)
+        || value["version"].as_u64() != Some(WORKSPACE_VERSION)
+        || value.get("board").is_some()
+        || value.get("notes").is_some()
+    {
+        return Err("Неизвестная версия рабочего пространства FNS".into());
+    }
+    validate(value)
+}
+
 pub(super) fn validate(data: &Value) -> Checked<()> {
     object(data)?;
     typed(data, &["settings", "theme"], Value::is_object)?;
     if let Some(settings) = data.get("settings").filter(|s| !s.is_null()) {
         object(settings)?;
+        validate_font(settings)?;
         typed(settings, &["lang"], Value::is_string)?;
         typed(settings, &["appOpacity", "bgOpacity"], geometry)?;
         typed(
@@ -114,6 +265,7 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
         object(theme)?;
         typed(theme, &["b1", "b2", "b3", "thread"], Value::is_string)?;
     }
+    validate_planner(&data["planner"])?;
     let boards = rows(data, "boards", true, MAX_BOARDS)?;
     validate_graph(data, boards, "boardLinks")?;
     let mut total = 0;
@@ -164,7 +316,9 @@ fn source_id(v: &Value) -> Checked<String> {
     }
 }
 
-fn remap(parent: &mut Value, group: &str, edges: &str, prefix: &str, max: usize) -> Checked<()> {
+type Ids = HashMap<String, String>;
+
+fn remap(parent: &mut Value, group: &str, edges: &str, prefix: &str, max: usize) -> Checked<Ids> {
     let mut ids = HashMap::new();
     rows(parent, group, true, max)?;
     let records = parent[group]
@@ -193,7 +347,7 @@ fn remap(parent: &mut Value, group: &str, edges: &str, prefix: &str, max: usize)
         links.push(json!([lookup(&pair[0])?, lookup(&pair[1])?]));
     }
     parent[edges] = Value::Array(links);
-    Ok(())
+    Ok(ids)
 }
 
 fn legacy_alias(v: &mut Value, old: &str, new: &str) -> Checked<()> {
@@ -226,6 +380,55 @@ fn size_ok(v: &Value) -> Checked<()> {
     serde_json::to_writer(Budget(MAX_BYTES), v).map_err(|e| e.to_string())
 }
 
+fn merge_planner(
+    current: &mut Value,
+    incoming: Value,
+    boards: &Ids,
+    notes: &HashMap<String, Ids>,
+    prefix: &str,
+) -> Checked<()> {
+    let mut imported = incoming;
+    let count = planner_items(&imported)?.len();
+    if count == 0 {
+        return Ok(());
+    }
+    let existing = planner_items(&current["planner"])?;
+    if existing.len() + count > MAX_PLANNER {
+        return Err("Слишком много напоминаний после импорта".into());
+    }
+    let used: HashSet<_> = existing
+        .iter()
+        .filter_map(|item| item["id"].as_str())
+        .collect();
+    let items = imported["items"]
+        .as_array_mut()
+        .ok_or("Нет напоминаний для импорта")?;
+    for (i, item) in items.iter_mut().enumerate() {
+        let new_id = (0..=used.len())
+            .map(|n| format!("p{prefix}_{i}_{n}"))
+            .find(|id| !used.contains(id.as_str()))
+            .ok_or("Не удалось создать ID напоминания")?;
+        let board = item["boardId"].as_str().and_then(|id| boards.get(id));
+        let note = board
+            .and_then(|id| notes.get(id))
+            .and_then(|scoped| item["noteId"].as_str().and_then(|id| scoped.get(id)));
+        item["noteId"] = json!(note);
+        item["boardId"] = json!(board);
+        item["id"] = Value::String(new_id);
+        // Current-device alarms are left alone. A copied alarm or timer is a
+        // reminder record, never an instruction to schedule an OS notification.
+        item["enabled"] = Value::Bool(false);
+    }
+    if current["planner"].is_null() {
+        current["planner"] = json!({"items":[]});
+    }
+    current["planner"]["items"]
+        .as_array_mut()
+        .ok_or("Повреждён список напоминаний")?
+        .append(items);
+    Ok(())
+}
+
 pub(super) fn merge(
     mut current: Value,
     mut incoming: Value,
@@ -246,6 +449,10 @@ pub(super) fn merge(
         && app.as_str() != Some("FNS")
     {
         return Err("Ожидался файл FNS".into());
+    }
+    let versioned = incoming.get("format").is_some() || incoming.get("version").is_some();
+    if versioned {
+        validate_workspace_file(&incoming)?;
     }
     let has_group = incoming.get("boards").is_some();
     let has_single = incoming.get("board").is_some();
@@ -270,7 +477,8 @@ pub(super) fn merge(
     legacy_alias(&mut incoming, "board_links", "boardLinks")?;
     let boards = rows(&incoming, "boards", true, MAX_BOARDS)?;
     let existing = rows(&current, "boards", true, MAX_BOARDS)?;
-    if boards.is_empty() || existing.len() + boards.len() > MAX_BOARDS {
+    let fresh = existing.is_empty() && planner_items(&current["planner"])?.is_empty();
+    if (!versioned && boards.is_empty()) || existing.len() + boards.len() > MAX_BOARDS {
         return Err("Неверное количество досок".into());
     }
     let now = SystemTime::now()
@@ -290,10 +498,11 @@ pub(super) fn merge(
             .unwrap_or(0.0)
     };
     let (left, top) = (origin("x"), origin("y"));
-    remap(&mut incoming, "boards", "boardLinks", &prefix, MAX_BOARDS)?;
+    let board_ids = remap(&mut incoming, "boards", "boardLinks", &prefix, MAX_BOARDS)?;
     let mut imported = incoming["boards"].take();
     let additions = imported.as_array_mut().ok_or("Нет досок")?;
     let mut total = 0;
+    let mut note_ids = HashMap::new();
     for (i, board) in additions.iter_mut().enumerate() {
         typed(board, &["name"], Value::is_string)?;
         typed(board, &["x", "y"], geometry)?;
@@ -309,8 +518,10 @@ pub(super) fn merge(
             .as_f64()
             .map(|n| n - top)
             .unwrap_or((i / 4) as f64 * 210.0);
-        board["x"] = json!(x + dx);
-        board["y"] = json!(y + dy);
+        if !(versioned && fresh && board["x"].is_number() && board["y"].is_number()) {
+            board["x"] = json!(x + dx);
+            board["y"] = json!(y + dy);
+        }
         for key in ["created", "updated"] {
             if board[key].is_null() {
                 board[key] = json!(stamp);
@@ -321,7 +532,13 @@ pub(super) fn merge(
             return Err("Слишком много заметок".into());
         }
         let note_prefix = format!("n{stamp}_{i}");
-        remap(board, "notes", "links", &note_prefix, MAX_NOTES)?;
+        let scoped = remap(board, "notes", "links", &note_prefix, MAX_NOTES)?;
+        if versioned {
+            note_ids.insert(
+                board["id"].as_str().ok_or("Нет ID доски")?.to_owned(),
+                scoped,
+            );
+        }
         for (j, note) in board["notes"]
             .as_array_mut()
             .ok_or("Некорректные заметки")?
@@ -355,6 +572,22 @@ pub(super) fn merge(
         .as_array_mut()
         .ok_or("Некорректные связи досок")?
         .append(incoming["boardLinks"].as_array_mut().ok_or("Нет связей")?);
+    if versioned {
+        merge_planner(
+            &mut current,
+            incoming["planner"].take(),
+            &board_ids,
+            &note_ids,
+            &prefix,
+        )?;
+        if fresh {
+            for field in ["settings", "theme"] {
+                if incoming[field].is_object() {
+                    current[field] = incoming[field].take();
+                }
+            }
+        }
+    }
     validate(&current)?;
     size_ok(&current)?;
     Ok(current)

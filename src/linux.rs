@@ -83,6 +83,11 @@ unsafe extern "C" {
         destroy: Option<Callback>,
     ) -> Ptr;
     fn g_io_error_quark() -> c_uint;
+    fn g_app_info_launch_default_for_uri(
+        uri: *const c_char,
+        context: Ptr,
+        error: *mut Ptr,
+    ) -> c_int;
 }
 #[link(name = "libgobject-2.0.so.0", kind = "dylib", modifiers = "+verbatim")]
 unsafe extern "C" {
@@ -285,6 +290,22 @@ unsafe fn handle(h: &Host, act: Action) {
         }
         Action::Close => unsafe { gtk_widget_destroy(h.window) },
         Action::CancelClose => h.closing.set(false),
+        Action::OpenFontCatalog => unsafe {
+            let _ = g_app_info_launch_default_for_uri(
+                c"https://fonts.google.com/".as_ptr(),
+                null_mut(),
+                null_mut(),
+            );
+        },
+        Action::OpenExactAlarmSettings => {}
+        Action::Reminders { id, alarms } => {
+            drop(alarms); // Desktop reminders are delivered by the open window.
+            h.app.borrow_mut().reminders_result(
+                id,
+                Ok(serde_json::json!({"available": false, "exact": false})),
+            );
+        }
+
         Action::Export { id, name, bytes } => unsafe { new_save_dialog(h, id, name, bytes) },
     }
 }
@@ -435,6 +456,16 @@ unsafe extern "C" fn replies(data: Ptr) -> c_int {
                 Some(js) => unsafe { evaluate(h, &js) },
                 None => break,
             }
+        }
+        for _ in 0..32 {
+            if !h.alive.get() {
+                break;
+            }
+            let action = h.app.borrow_mut().next_action();
+            let Some(action) = action else {
+                break;
+            };
+            unsafe { handle(h, action) };
         }
     }
     1

@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YNcQKU0K+kODxBnR12mtoerlLhL17/fOz44BF5PwmMQ=' 'sha256-BkeKMv2jcXbx5j2gqjiJYsCHQUs/BY6tdotxAjCNv6w=' 'sha256-fMx2oVWRcinGOkhO9dd7uB8Ad7Zahg4AhTaNMv69fU0=' 'sha256-+RNQr8PVWwnrI3TIMnUKO7fkleSYooI/Qu0SxIdbe0s='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cRBGyzBDi/kBjy/I3mdIsKrG8t/yyEfv9AIedHWfJRk=' 'sha256-VvXsNkEET/80QMfJHDinTIfkpSsRRQIZ508m5iAL+70=' 'sha256-F1n7GojNWhlsoBues+uE1zTX+y3TvJwlicYt6R5NJJU=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -524,6 +524,238 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 #nfEditor .todo-line.done{opacity:.55;text-decoration:line-through}
 #nfEditor .todo-chk{cursor:pointer;user-select:none}
 </style>
+<style>
+/* Same FNS palette and surfaces; narrower/touch-friendly layout. */
+#mobileActions{display:contents}
+#fontPrefs{min-width:0}
+#fontPrefs select{max-width:100%;min-width:0;padding:7px;border-radius:10px;border:1px solid rgba(196,144,255,.35);background:#27164a;color:#fff;font:inherit}
+#fontPrefs .btn{font-size:12px;padding:8px 12px;white-space:normal}
+#fontPrefs .font-actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+#fontInfo{font-size:11px;line-height:1.45;color:#cbb8f0;margin-top:8px;overflow-wrap:anywhere}
+body[data-fns-platform=android] .desktop-window-setting{display:none}
+body[data-note-font]:not([data-note-font=classic]) #nfEditor,
+body[data-note-font]:not([data-note-font=classic]) .note .editor,
+body[data-note-font]:not([data-note-font=classic]) .bcard h3{font-family:var(--fns-note-font),system-ui,sans-serif}
+body[data-note-font=modern]{--fns-note-font:Montserrat}
+body[data-note-font=note-serif]{--fns-note-font:serif}
+body[data-note-font=note-sans]{--fns-note-font:system-ui}
+body[data-note-font=note-mono]{--fns-note-font:monospace}
+body[data-note-font=custom]{--fns-note-font:'FNS Custom'}
+body[data-note-font]:not([data-note-font=classic]) #nfEditor{font-size:22px;line-height:39px}
+body[data-note-font]:not([data-note-font=classic]) .bcard h3{font-size:21px}
+
+@media (pointer:coarse){
+  .bcard .bopen,.doc-img .img-drag{touch-action:none}
+  .bcard .bopen{min-height:32px;display:flex;align-items:center}
+  .note .mini{width:36px;height:36px}
+  .note .rs{width:30px;height:30px}
+  .note .flag{width:32px;height:32px}
+  #board .mark{width:22px;height:22px}
+  .doc-img .img-bar button{min-width:37px;min-height:34px}
+  .nf-tpl{min-height:36px}
+  .segb{min-height:36px}
+  #langBtns button{min-height:44px}
+  #themePanel input[type=range]{min-height:28px}
+}
+@media (max-width:750px), (max-width:960px) and (pointer:coarse){
+  html{overscroll-behavior:none}
+  body{height:100dvh}
+  #hub,#noteFocus{height:100dvh;max-height:var(--fns-view-height,100dvh)}
+  #hubTop{padding:calc(10px + env(safe-area-inset-top,0px)) 10px 6px}
+  #hubTitle{font-size:36px}
+  #hubSub{margin-top:3px;font-size:12px}
+  #hubBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:540px;margin:9px auto 0}
+  #hubBtns>.btn{width:auto!important;min-height:43px;white-space:normal;overflow-wrap:anywhere;font-size:12px;padding:7px 8px}
+  #helpBtnHub{grid-column:span 2;justify-self:center;min-width:54px}
+  #hubHint{margin:6px 0 0;font-size:11px;line-height:1.35}
+  #empty{text-align:left;max-width:min(100vw,520px);padding:36px 22px}
+  #toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 7px;padding:calc(5px + env(safe-area-inset-top,0px)) 8px 5px}
+  body.inhub #toolbar{display:none}
+  #toolbar .btn{width:auto!important;min-height:41px;padding:6px 11px;font-size:12px}
+  #logo{max-width:none;min-width:0;max-height:2.55em;line-height:1.25;font-size:15px;margin-right:0}
+  #mobileActions{display:flex;align-items:center;gap:7px;grid-column:1/-1;min-width:0;overflow:auto;scrollbar-width:thin;padding:4px 0;overscroll-behavior-x:contain}
+  #mobileActions>*{flex:none}
+  #search{grid-column:1/3;min-width:0;width:100%;font-size:16px;padding:6px 10px;min-height:36px}
+  #hint{display:none}
+  #count{min-width:0;font-size:11px}
+  #themePanel{top:calc(4px + env(safe-area-inset-top,0px));right:8px;width:min(360px,calc(100vw - 16px));max-height:calc(var(--fns-view-height,100dvh) - 8px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:14px;gap:8px;z-index:57}
+  #themePanel .tp-row{gap:9px;min-height:30px;font-size:12px}
+  #themePanel .btn{font-size:12px}
+  #langSeg{flex-basis:68%}
+  #langPanel{max-height:calc(var(--fns-view-height,100dvh) - 20px);overflow:auto;padding:17px 14px}
+  #langBtns{gap:6px}
+  #langBtns button{font-size:13px;padding:6px}
+  #guidePanel,#cpPanel,#trainPanel{max-height:calc(var(--fns-view-height,100dvh) - 20px);overflow:auto}
+  #zoomer{right:7px;bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:5px}
+  #zoomer .row{gap:5px}
+  .zbtn{width:42px;height:42px}
+  .zbtn.pct{min-width:53px;padding:0 6px}
+  #nfTop{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(5px + env(safe-area-inset-top,0px)) 7px 4px;max-height:118px;overflow:auto;flex-shrink:0}
+  #nfBack{padding:6px 9px;min-height:41px;font-size:12px}
+  #nfTitle{font-size:13px;min-width:0}
+  #nfStats{font-size:10px}
+  #nfTop .btn{min-height:35px;font-size:11px;padding:5px 8px}
+  #nfTools{gap:3px;padding:4px 7px;flex-shrink:0}
+  .nf-grp{overflow:auto;flex-wrap:nowrap;scrollbar-width:none;gap:4px}
+  .nf-grp-lbl{min-width:48px;letter-spacing:.25px;font-size:8.5px}
+  .nfb{flex:none;width:36px;height:34px}
+  .nfb.wide{padding:0 8px}
+  #nfBody{flex-direction:column;min-height:0}
+  #nfTplPanel{width:100%;display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 7px;overflow:auto;scrollbar-width:none;min-height:46px;border-right:none;border-bottom:1px solid rgba(255,255,255,.08)}
+  #nfTplPanel>*{flex:none}
+  #nfTplGrid{display:flex;gap:4px}
+  .nf-tpl{aspect-ratio:1;width:36px}
+  .nf-tpl span{font-size:6.5px}
+  #nfTplCustom{width:auto;padding:6px;font-size:10px}
+  .nf-lines-lbl{white-space:nowrap;min-height:34px}
+  .nf-lines-lbl input{width:20px;height:20px}
+  #nfScroll{overflow:auto;padding:8px 8px 16px;min-height:0}
+  #nfPaper{padding:32px 13px 20px;min-height:100%}
+  #nfEditor{min-height:160px;font-size:23px;line-height:39px}
+  #nfMeta{top:10px;right:13px}
+}
+@media (max-width:750px) and (max-height:500px), (max-width:960px) and (max-height:500px) and (pointer:coarse){
+  #hubTitle{font-size:28px}
+  #hubHint{display:none}
+  #hubBtns{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #helpBtnHub{grid-column:auto}
+  #nfTop,.nf-grp{scrollbar-width:thin}
+  #nfTop{max-height:72px}
+  #nfTools{max-height:76px;overflow-y:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .blob,#bgGrad,#hubTitle{animation:none}
+}
+
+/* FNS planner layers on top of the existing purple board, never over a note. */
+.planner-launch{flex:none}
+.planner-note-launch,.planner-icon,.planner-button,.planner-day {
+  color:#f8f2ff; font:600 13px Montserrat,system-ui,sans-serif; cursor:pointer;
+  background:#31204e; border:1px solid #5d4288; border-radius:11px;
+}
+.planner-note-launch {padding:8px 11px; flex:none; white-space:nowrap; min-height:36px}
+.planner-note-launch.has-dates {background:#543277; border-color:#c49af9}
+.planner-modal {
+  box-sizing:border-box; width:min(940px,calc(100vw - 32px)); max-width:100%;
+  max-height:calc(100vh - 56px); max-height:calc(100dvh - 56px);
+  color:#f7efff; background:#1b112d; border:1px solid #6c5099; border-radius:22px;
+  padding:0; margin:auto; z-index:100020; overflow:auto;
+  box-shadow:0 24px 96px #000b,0 0 0 1px #ad7aff19 inset;
+  font:500 14px/1.5 Montserrat,system-ui,sans-serif;
+  color-scheme:dark;
+}
+.planner-modal[open] {display:flex;flex-direction:column}
+.planner-modal::backdrop {background:#0b0615bc; backdrop-filter:blur(4px)}
+.planner-fallback::after {content:"";position:fixed;inset:0;background:#0b0615d9;z-index:100019}
+.planner-fallback .planner-modal {position:fixed;inset:16px}
+.planner-top {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+  padding:20px 22px 15px; border-bottom:1px solid #5d4288;
+  background:linear-gradient(135deg,#352052,#241535 70%);
+}
+.planner-heading-wrap {min-width:0}
+.planner-top h2 {margin:2px 0 0; font-size:clamp(20px,4vw,27px); line-height:1.24; overflow-wrap:anywhere}
+.planner-kicker {font-size:10px;font-weight:700;color:#e5c4ff;text-transform:uppercase;letter-spacing:.14em}
+.planner-content {padding:16px 22px 12px; min-width:0}
+.planner-content h3 {margin:.2em 0 .6em;font-size:16px}
+.planner-tabs,.planner-actions {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.planner-tabs {margin-bottom:16px}
+.planner-icon,.planner-button {border-radius:11px; min-height:38px; padding:7px 11px; line-height:1.25}
+.planner-button {text-align:center; overflow-wrap:anywhere}
+.planner-icon {width:40px;padding:0;flex:none;display:inline-grid;place-items:center;font-size:22px;font-family:system-ui}
+.planner-icon:disabled,.planner-button:disabled {opacity:.55;cursor:default}
+.planner-modal button:focus-visible,.planner-modal input:focus-visible,.planner-note-launch:focus-visible {
+  outline:2px solid #f4cbff; outline-offset:2px;
+}
+.planner-button.primary,.planner-button[aria-current="page"] {background:#6940a0;border-color:#b083eb;color:white}
+.planner-button.subtle {background:#2c1e41;border-color:#634a7c}
+.planner-button.danger {background:#40203e;border-color:#855273;color:#ffd2eb}
+@media(hover:hover) {
+  .planner-button:hover:not(:disabled),.planner-icon:hover:not(:disabled),.planner-day:hover:not(:disabled),
+  .planner-note-launch:hover:not(:disabled) {border-color:#e4baff;background:#553877}
+}
+.planner-columns {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px}
+.planner-month {min-width:0;align-self:start;padding:12px;border:1px solid #5b4082;border-radius:16px;background:#211533}
+.planner-month-controls {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.planner-month-controls .planner-month-name {text-align:center;margin:0;color:#f6e8ff;font-size:15px;text-transform:capitalize}
+.planner-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.planner-weekday {color:#c6addf; font-size:11px; font-weight:700; text-align:center; padding:5px 0}
+.planner-day {
+  min-height:42px;width:100%;padding:5px 1px 10px;overflow:hidden;position:relative;
+  color:#f2e7fb;border-color:transparent;background:#35234e;font-variant-numeric:tabular-nums;
+}
+.planner-day.planner-other-month {color:#c6b0da;background:#291c3d}
+.planner-day[aria-current="date"] {border-color:#cb93fa}
+.planner-day[aria-pressed="true"] {border-color:#e2c2ff;background:#7347a9;color:#fff}
+.planner-day:disabled {opacity:.32;cursor:default}
+.planner-dots {position:absolute;display:flex;justify-content:center;bottom:5px;left:1px;right:1px;gap:3px}
+.planner-dots i {height:4px;width:4px;border-radius:50%;background:#cbb6e9}
+.planner-dots [data-kind="deadline"] {background:#efacff}
+.planner-dots [data-kind="alarm"] {background:#ffd798}
+.planner-dots [data-kind="timer"] {background:#a8e3ff}
+.planner-agenda {min-width:0}
+.planner-day-name {overflow-wrap:anywhere}
+.planner-primary-actions {margin-bottom:10px}
+.planner-list {list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.planner-item {
+  display:grid;gap:5px;min-width:0;padding:10px 12px;background:#291c3e;border:1px solid #594174;border-radius:13px;
+}
+.planner-item-top {display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px;align-items:center}
+.planner-item-name {min-width:0;overflow-wrap:anywhere}
+.planner-item.is-done .planner-item-name {text-decoration:line-through;color:#c6b1db}
+.planner-kind,.planner-tag {border-radius:999px;border:1px solid #755695;padding:2px 7px;font-size:11px;color:#e7d4ff}
+.planner-kind[data-kind="alarm"] {color:#ffdcac;border-color:#9c735c}
+.planner-kind[data-kind="timer"] {color:#b5edff;border-color:#567b95}
+.planner-item .planner-button {padding:4px 8px;min-height:33px;font-size:12px}
+.planner-meta {display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12px;color:#e0c8f4}
+.planner-countdown {font-variant-numeric:tabular-nums; min-width:4em; text-align:center}
+.planner-muted,.planner-example {margin:8px 0 10px; color:#d5c0e8; font-size:12px; overflow-wrap:anywhere}
+.planner-example {border-inline-start:2px solid #9566c0;padding-inline-start:10px;color:#ead6fa}
+.planner-footer {padding:4px 22px 13px;border-top:1px solid #49335f}
+.planner-announcement {font-size:12px;color:#f2d5ff}
+.planner-form {max-width:560px;display:grid;gap:11px}
+.planner-field {display:grid;gap:5px;min-width:0;font:600 13px/1.4 Montserrat,system-ui,sans-serif}
+.planner-field-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.planner-input {
+  box-sizing:border-box; min-width:0; max-width:100%; width:100%; min-height:42px;
+  color:#fff; background:#2d1f42; border:1px solid #8665a8; border-radius:10px; padding:8px 10px;
+  font:500 16px/1.3 Montserrat,system-ui,sans-serif;
+}
+.planner-input::placeholder {color:#cab5e0}
+.planner-check {display:flex; gap:8px; align-items:center;min-height:38px;cursor:pointer}
+.planner-check input {height:18px;width:18px;accent-color:#ba90ec}
+.planner-toasts {
+  position:fixed;z-index:100025;bottom:max(14px,env(safe-area-inset-bottom));right:14px;
+  width:min(370px,calc(100vw - 28px));display:grid;gap:8px;pointer-events:none;
+}
+.planner-toast {
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:auto;
+  background:#271139;border:1px solid #c285f8;border-radius:13px;
+  color:#fff;padding:10px 12px;box-shadow:0 10px 32px #0008;overflow-wrap:anywhere;
+}
+.planner-toast strong {display:block}
+@media(max-width:680px) {
+  .planner-modal {width:calc(100vw - 20px);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);border-radius:17px}
+  .planner-columns {grid-template-columns:minmax(0,1fr);gap:15px}
+  .planner-top {padding:15px 13px 10px}
+  .planner-content {padding:12px}
+  .planner-footer {padding:3px 12px 10px}
+  .planner-month {padding:8px}
+  .planner-day {border-radius:8px;min-height:41px}
+  .planner-button {min-height:42px}
+  .planner-item .planner-button {min-height:40px}
+  .planner-note-launch {font-size:11px;padding:7px 8px;min-height:39px}
+}
+@media(max-width:400px) {
+  .planner-note-launch {font-size:10px;padding-inline:5px}
+  .planner-month-controls .planner-month-name,.planner-day {font-size:13px}
+  .planner-tabs .planner-button {font-size:11px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .planner-modal *,.planner-toasts * {scroll-behavior:auto !important;transition:none !important}
+}
+
+</style>
 </head>
 <body inert>
 <div id="bgGrad"></div>
@@ -718,8 +950,11 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
   'use strict';
   const webview = window.chrome?.webview;
   const webkit = window.webkit?.messageHandlers?.fns;
-  const transport = typeof webview?.postMessage === 'function' ? webview :
-                    typeof webkit?.postMessage === 'function' ? webkit : null;
+  const android = window.__fnsAndroid;
+  const platform = typeof android?.postMessage === 'function' ? 'android' :
+                   typeof webview?.postMessage === 'function' ? 'windows' :
+                   typeof webkit?.postMessage === 'function' ? 'linux' : 'web';
+  const transport = {android, windows:webview, linux:webkit}[platform] || null;
   const calls = new Map(), events = new Map(), previous = new Map();
   let next = 0;
   function post(cmd, data) {
@@ -767,19 +1002,29 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
       if (ok === true) call.resolve(payload);
       else call.reject(new Error(typeof payload === 'string' ? payload : 'FNS request failed'));
     }},
+    __fnsBackNative: { value() {
+      const handlers = Array.from(events.get('back') || []).reverse();
+      return handlers.some(handler => handler() === true);
+    }},
     __fnsEvent: { value(event) {
       for (const handler of events.get(event) || []) handler();
     }},
     fnsWin: { value: Object.freeze({
       native: !!transport,
+      platform,
+      openFontCatalog: () => post('fontCatalog'),
+      onBack: fn => on('back', fn),
       load: () => post('load'),
       save: data => post('save', data),
+      syncReminders: items => post('syncReminders', items),
+      openExactAlarmSettings: () => post('openExactAlarmSettings'),
       import: data => post('import', data),
-      export: (name, content) => post('export', {name, content}),
+      export: (name, content, format) => post('export', {name, content, format}),
       setAlwaysOnTop: v => setWindow('top', !!v),
       setWindowOpacity: v => setWindow('opacity', Math.max(.12, Math.min(1, v))),
       onWindowBlur: fn => on('blur', fn),
       onWindowFocus: fn => on('focus', fn),
+      onSuspend: fn => on('suspend', fn),
       onClose: fn => on('close', fn),
       cancelClose: () => post('cancelClose'),
       close: () => post('close')
@@ -1037,8 +1282,32 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
+    if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
+    const font = s.customFont;
+    if (font && typeof font === 'object' && typeof font.family === 'string' &&
+        ['woff2','woff','truetype','opentype'].includes(font.encoding) &&
+        typeof font.data === 'string' && font.data.length >= 16 &&
+        font.data.length <= Math.ceil(4*1024*1024/3)*4 && font.data.length % 4 === 0) {
+      const pad = font.data.endsWith('==') ? 2 : font.data.endsWith('=') ? 1 : 0;
+      const body = font.data.slice(0, font.data.length-pad);
+      if (font.data.length*3/4-pad <= 4*1024*1024 && !/[^0-9a-zA-Z+/]/.test(body)) {
+        const tag = atob(body.slice(0,8)).slice(0,4);
+        const magic = {woff2:['wOF2'], woff:['wOFF'], truetype:['\x00\x01\x00\x00','true'], opentype:['OTTO']};
+        if (magic[font.encoding].includes(tag)) {
+          const family = Array.from(font.family.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,80).join('') || 'Custom';
+          settings.customFont = {family, encoding:font.encoding, data:font.data};
+        }
+      }
+    }
+    if (!settings.customFont && settings.fontChoice === 'custom') settings.fontChoice = 'classic';
     for (const key of ['b1','b2','b3','thread']) if (hex.test(str(t[key]))) theme[key] = t[key];
-    return {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+    const workspace = {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+    if (source.planner != null) {
+      if (!window.fnsPlannerCore) fail();
+      workspace.planner = window.fnsPlannerCore.clean(source.planner, boards);
+    }
+    return workspace;
   }
   Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview})});
 })();
@@ -1270,9 +1539,13 @@ async function flushDb() {
     }
     const target = revision;
     snapshotEditor();
-    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(() => {
-      persisted = target;
+    const reminders = window.fnsPlanner?.remindersForSave(db);
+    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(async () => {
       document.getElementById('storageIssue')?.remove();
+      // Capture reminders alongside the saved revision. A later uncommitted
+      // edit must never trigger a native notification via this revision's ACK.
+      if (reminders) await window.fnsPlanner.afterSave(reminders).catch(console.warn);
+      persisted = target;
     });
     savePending = flight;
     try {
@@ -1315,6 +1588,12 @@ if (FNS_NATIVE) {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !closing) flushDb().catch(e => showStorageError(e));
 });
+
+if (window.fnsWin.platform === 'android') {
+  window.fnsWin.onSuspend?.(() => {
+    if (!closing) flushDb().catch(e => showStorageError(e));
+  });
+}
 
 let state={id:null,name:'',notes:[],links:[]},dirty=false;
 function markDirty(){dirty=true;}
@@ -1380,12 +1659,13 @@ function applyAppearance(){
   document.documentElement.style.setProperty('--blob-op',op);
   b1El.style.opacity=op*.5;b2El.style.opacity=op*.42;b3El.style.opacity=op*.36;
   bgc.style.opacity=op;
-  const appO=(s.appOpacity!=null?s.appOpacity:100)/100;
+  const mobileWindow=window.fnsWin.platform==='android';
+  const appO=mobileWindow?1:(s.appOpacity!=null?s.appOpacity:100)/100;
   const blurOn=s.blurOnInactive!==false;
-  const inactiveNow=!winFocused&&blurOn;
+  const inactiveNow=!mobileWindow&&!winFocused&&blurOn;
   bgGrad.style.opacity=inactiveNow?Math.min(appO,.16):appO;
   document.body.classList.toggle('win-inactive',inactiveNow);
-  if(FNS_NATIVE){
+  if(FNS_NATIVE&&!mobileWindow){
     window.fnsWin.setAlwaysOnTop(!!s.alwaysOnTop);
     /* Пока активно/в фокусе — окно всегда полностью непрозрачно по своему
        нативному "весу" (прозрачность только у фонового слоя, см. bgGrad выше).
@@ -1512,6 +1792,7 @@ function applyLang(){
   document.getElementById('resetV').title=T('zReset');
   document.documentElement.style.setProperty('--ph',JSON.stringify(T('ph')));
   document.documentElement.style.setProperty('--noname',JSON.stringify(T('noname')));
+  window.fnsFont?.sync();
   stabilizeButtons();
   if(guide.classList.contains('show'))renderGuide();
   if(hub.style.display!=='none'){renderHub();}
@@ -1687,7 +1968,24 @@ function hubPlacement(boards) {
   };
 }
 
-function browserBoards(raw) {
+const WORKSPACE_FORMAT = 'fns-workspace';
+const WORKSPACE_VERSION = 1;
+
+function transferVersion(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid board');
+  if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) return false;
+  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT || value.version !== WORKSPACE_VERSION
+      || !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes')) {
+    throw new Error(transferLabel('version'));
+  }
+  return true;
+}
+
+function workspaceHasData(value) {
+  return !!(value.boards.length || value.planner?.items?.length);
+}
+
+function browserBoards(raw, full) {
   // This fallback is for a browser preview of the source. It never writes
   // desktop files or broadens the native IPC boundary.
   if (!raw || typeof raw !== 'object') throw new Error('Invalid board');
@@ -1700,6 +1998,10 @@ function browserBoards(raw) {
       b.id = id;
     }
     source.boardLinks = source.boardLinks.map(([a, b]) => [idMap.get(a), idMap.get(b)]);
+    source.planner = {items: full ? (source.planner?.items ?? []).map(item => {
+      const boardId = idMap.get(item.boardId) ?? null;
+      return {...item, id: freshId('p'), boardId, noteId: boardId ? item.noteId : null, enabled: false};
+    }) : []};
     return source;
   }
   return {boards: [{...window.fnsClean.board(raw.board ?? raw), id: freshId('b')}], boardLinks: []};
@@ -1732,22 +2034,31 @@ function retainLayout(existing, added) {
 async function importBoards(file) {
   if (file.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
   const incoming = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+  const full = transferVersion(incoming);
+  const initiallyEmpty = !workspaceHasData(db);
   let incomingDb;
   if (FNS_NATIVE) {
     const currentCount = db.boards.length, linkCount = db.boardLinks.length;
+    const plannerCount = db.planner?.items?.length ?? 0;
     const result = await window.fnsWin.import({
       current: db, incoming, name: T('imported'), ...hubPlacement(db.boards)()
     });
     incomingDb = window.fnsClean.db({
-      boards: result.boards.slice(currentCount), boardLinks: result.boardLinks.slice(linkCount)
+      boards: result.boards.slice(currentCount),
+      boardLinks: result.boardLinks.slice(linkCount),
+      planner: {items: (result.planner?.items ?? []).slice(plannerCount)},
+      settings: full && initiallyEmpty ? result.settings : {},
+      theme: full && initiallyEmpty ? result.theme : {}
     });
   } else {
-    incomingDb = browserBoards(incoming);
+    incomingDb = browserBoards(incoming, full);
   }
-  if (!incomingDb.boards.length) throw new Error('Empty import');
+  if (!full && !incomingDb.boards.length) throw new Error('Empty import');
+  const restore = full && initiallyEmpty && !workspaceHasData(db);
   const used = new Set(db.boards.map(b => b.id)), place = hubPlacement(db.boards);
   if (db.boards.length + incomingDb.boards.length > 4096) throw new Error('Board limit');
-  const preserve = retainLayout(db.boards, incomingDb.boards);
+  const preserve = restore ? incomingDb.boards.every(b => Number.isFinite(b.x) && Number.isFinite(b.y))
+    : retainLayout(db.boards, incomingDb.boards);
   for (const b of incomingDb.boards) {
     if (used.has(b.id)) throw new Error('Conflicting board ID');
     used.add(b.id);
@@ -1756,17 +2067,49 @@ async function importBoards(file) {
     b.updated ||= b.created;
     if (!preserve) Object.assign(b, place());
   }
+  const retainedItems = db.planner?.items ?? [];
+  const reminderIds = new Set(retainedItems.map(r => r.id));
+  const addedItems = (incomingDb.planner?.items ?? []).map(item => {
+    if (reminderIds.has(item.id)) throw new Error('Conflicting reminder ID');
+    reminderIds.add(item.id);
+    return {...item, enabled:false};
+  });
   const combined = {...db, boards: db.boards.concat(incomingDb.boards),
-    boardLinks: db.boardLinks.concat(incomingDb.boardLinks)};
-  if (combined.boards.reduce((sum,b)=>sum+b.notes.length,0)>50000 || combined.boardLinks.length>100000)
-    throw new Error('Workspace limit');
+    boardLinks: db.boardLinks.concat(incomingDb.boardLinks),
+    planner: {items: retainedItems.concat(addedItems)}};
+  if (restore) {
+    combined.settings = incomingDb.settings;
+    combined.theme = incomingDb.theme;
+  }
+  if (combined.boards.reduce((sum,b)=>sum+b.notes.length,0)>50000 || combined.boardLinks.length>100000
+      || combined.planner.items.length > 2048) throw new Error('Workspace limit');
   if (new Blob([JSON.stringify(combined)]).size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
-  db.boards = combined.boards;
-  db.boardLinks = combined.boardLinks;
+
+  // Apply on the live object, not the pre-await result. Board/editor references
+  // are still valid, and contemporaneous edits/deletions cannot be undone.
+  Object.assign(db, combined);
+  if (restore) {
+    transToggle.checked = transEnabled();
+    trainToggle.checked = db.settings.askTrain !== false;
+    applyTheme(); syncSwatches(); applyThread(); applyAppearance(); applyLang();
+    if (db.settings.lang) langPick.classList.remove('show');
+    window.fnsFont?.refresh();
+  }
   persistDb();
-  renderHub();
   const first = incomingDb.boards[0];
-  if (first.y + 176 > hubScroll.scrollTop + hubScroll.clientHeight) hubScroll.scrollTop = first.y - 30;
+  if (first && hub.style.display !== 'none') {
+    renderHub();
+    if (first.y + 176 > hubScroll.scrollTop + hubScroll.clientHeight) hubScroll.scrollTop = Math.max(0, first.y - 30);
+    if (first.x + 270 > hubScroll.scrollLeft + hubScroll.clientWidth) hubScroll.scrollLeft = Math.max(0, first.x - 24);
+  }
+  window.fnsPlanner?.refresh();
+  try {
+    await flushDb();
+    transferStatus(transferLabel(full ? 'workspaceDone' : 'boardDone'));
+  } catch (e) {
+    showStorageError(e);
+    transferStatus(issueLabel('write'));
+  }
 }
 
 async function exportBoard() {
@@ -1783,18 +2126,123 @@ async function exportBoard() {
   setTimeout(() => URL.revokeObjectURL(el.href), 3000);
 }
 
+function makeWorkspace() {
+  snapshotEditor();
+  save();
+  return {app:'FNS', format:WORKSPACE_FORMAT, version:WORKSPACE_VERSION,
+    boards: db.boards, boardLinks: db.boardLinks, settings: db.settings ?? {},
+    theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
+}
+
+async function exportWorkspace() {
+  const content = makeWorkspace();
+  // UTF-8 bytes, not JS characters. The same cap is enforced by every host.
+  const blob = new Blob([JSON.stringify(content)], {type:'application/json'});
+  if (blob.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth()+1, now.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+  const name = 'FNS-' + day;
+  if (FNS_NATIVE) return window.fnsWin.export(name, content);
+  const url = URL.createObjectURL(blob), el = document.createElement('a');
+  el.href = url;
+  el.download = name + '.fns-backup.json';
+  el.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+const TRANSFER_COPY = {
+  title: ['Перенос данных','Перанос даных','Transfer data','Daten übertragen','Transférer les données','转移数据','डेटा स्थानांतरण','データ移行'],
+  save: ['Сохранить всё в файл','Захаваць усё ў файл','Export full backup','Vollständige Sicherung','Exporter la sauvegarde complète','导出完整备份','पूरा बैकअप निर्यात करें','完全バックアップを保存'],
+  load: ['Импорт из файла','Імпарт з файла','Import from file','Aus Datei importieren','Importer un fichier','从文件导入','फ़ाइल से आयात','ファイルを読み込む'],
+  advice: ['Импорт добавляет копии, не заменяя доски. Напоминания нужно включить отдельно.',
+    'Імпарт дадае копіі. Напаміны трэба ўключыць асобна.',
+    'Import adds copies. Turn on imported reminders separately.',
+    'Der Import fügt Kopien hinzu. Importierte Erinnerungen separat einschalten.',
+    'L’import ajoute des copies. Les rappels importés restent désactivés.',
+    '导入会添加副本。导入的提醒默认关闭。',
+    'आयात प्रतियाँ जोड़ता है। आयातित अनुस्मारक अलग से चालू करें।',
+    'コピーとして追加します。読み込んだ通知は個別に有効化してください。'],
+  version: ['Эта версия файла FNS не поддерживается.','Гэта версія файла FNS не падтрымліваецца.',
+    'This FNS backup version is not supported.','Diese FNS-Sicherungsversion wird nicht unterstützt.',
+    'Cette version de sauvegarde FNS n’est pas prise en charge.','不支持此 FNS 备份版本。',
+    'इस FNS बैकअप संस्करण का समर्थन नहीं है।','この FNS バックアップ形式は未対応です。'],
+  workspaceDone: ['Копия добавлена. Напоминания из файла выключены.','Копія дададзеная. Напаміны выключаныя.',
+    'Workspace imported. Copied reminders are off.','Arbeitsbereich importiert. Kopierte Erinnerungen sind aus.',
+    'Espace importé. Les rappels importés sont désactivés.','已导入工作区。导入的提醒已关闭。',
+    'कार्यक्षेत्र आयात हुआ। कॉपी किए गए अनुस्मारक बंद हैं।','作業領域を読み込みました。通知は無効です。'],
+  boardDone: ['Доска добавлена.','Дошка дададзеная.','Board imported.','Board importiert.','Tableau importé.','看板已导入。',
+    'बोर्ड आयात हुआ।','ボードを読み込みました。'],
+  saved: ['Копия сохранена.','Копія захаваная.','Backup saved.','Sicherung gespeichert.','Sauvegarde enregistrée.','备份已保存。',
+    'बैकअप सहेजा गया।','バックアップを保存しました。']
+};
+function transferLabel(key) { return TRANSFER_COPY[key][LANGS.indexOf(lang())] ?? TRANSFER_COPY[key][2]; }
+
+function transferStatus(text) {
+  const status = document.getElementById('workspaceTransferStatus');
+  if (status) { status.textContent = text; status.hidden = !text; }
+}
+
+let importingTransfer = false;
+function openTransferFile() {
+  if (!importingTransfer) importFile.click();
+}
+
+function mountTransferControls() {
+  const fragment = document.createDocumentFragment(), sep = document.createElement('div'),
+    title = document.createElement('div'), exportBtn = document.createElement('button'),
+    importBtn = document.createElement('button'), help = document.createElement('small'),
+    status = document.createElement('small');
+  sep.className = 'tp-sep';
+  title.className = 'tp-sec';
+  exportBtn.className = importBtn.className = 'btn blue';
+  exportBtn.type = importBtn.type = 'button';
+  exportBtn.id = 'workspaceExport';
+  importBtn.id = 'workspaceImport';
+  status.id = 'workspaceTransferStatus';
+  status.setAttribute('role','status');
+  status.hidden = true;
+  function localize() {
+    title.textContent = transferLabel('title');
+    exportBtn.textContent = transferLabel('save');
+    importBtn.textContent = transferLabel('load');
+    help.textContent = transferLabel('advice');
+  }
+  localize();
+  new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  exportBtn.addEventListener('click', () => {
+    if (!started || !db) return;
+    exportBtn.disabled = true;
+    transferStatus('');
+    progress(exportWorkspace()).then(result => {
+      if (result === true) transferStatus(transferLabel('saved'));
+    }).catch(err => {
+      const msg = err instanceof RangeError ? err.message : issueLabel('exporting') + ' ' + err.message;
+      transferStatus(msg);
+    }).finally(() => { exportBtn.disabled = false; });
+  });
+  importBtn.addEventListener('click', openTransferFile);
+  fragment.append(sep,title,exportBtn,importBtn,help,status);
+  themePanel.append(fragment);
+}
+mountTransferControls();
+
 document.getElementById('shareBtn').addEventListener('click', e => {
   const btn = e.currentTarget;
   btn.disabled = true;
   progress(exportBoard()).catch(err => alert(issueLabel('exporting') + '\n' + err.message))
     .finally(() => { btn.disabled = false; });
 });
-document.getElementById('importBtn').addEventListener('click', () => importFile.click());
+document.getElementById('importBtn').addEventListener('click', openTransferFile);
 importFile.addEventListener('change', () => {
   const file = importFile.files[0];
   importFile.value = '';
-  if (!file) return;
-  progress(importBoards(file)).catch(err => alert(err instanceof RangeError ? err.message : T('importErr')));
+  if (!file || importingTransfer || !started || !db) return;
+  importingTransfer = true;
+  transferStatus('');
+  progress(importBoards(file)).catch(err => {
+    const detail = typeof err?.message === 'string' ? err.message.slice(0,220) : '';
+    alert(err instanceof RangeError ? detail : T('importErr') + (detail ? '\n' + detail : ''));
+  }).finally(() => { importingTransfer = false; });
 });
 
 
@@ -1950,7 +2398,8 @@ function openNoteFocus(n,skipFade){
     document.body.classList.add('focus-note');
     noteFocus.classList.add('show');
     board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
-    setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
+    if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)focusEnd(nfEditor);
+    else setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -2007,7 +2456,8 @@ document.addEventListener('beforeinput',e=>{
 
 nfEditor.addEventListener('pointerdown',e=>{
   const fig=e.target.closest('.doc-img');
-  if(!fig||e.target.closest('.img-bar button'))return;
+  if(!fig||e.target.closest('.img-bar button')||
+    (e.pointerType==='touch'&&!e.target.closest('.img-drag')))return;
   e.preventDefault();
   focusDragImg=fig;
   fig.classList.add('dragging');
@@ -2178,10 +2628,10 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  const rs=document.createElement('div');rs.className='rs';rs.title=T('rsT');
  rs.addEventListener('pointerdown',e=>{e.stopPropagation();const startW=n.w||el.offsetWidth,startH=n.h||el.offsetHeight;const[sx,sy]=toBoard(e);el.style.transition='none';rs.setPointerCapture(e.pointerId);
   const move=ev=>{const[cx,cy]=toBoard(ev);n.w=Math.min(800,Math.max(160,startW+(cx-sx)));n.h=Math.max(90,startH+(cy-sy));el.style.width=n.w+'px';el.style.minHeight=n.h+'px';queueNoteLayout();};
-  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);el.style.transition='';n.updated=Date.now();stamp.textContent='✏️ '+fmtTs(n.updated);markDirty();save();fitBoard();};
-  rs.addEventListener('pointermove',move);rs.addEventListener('pointerup',up);});
+  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);rs.removeEventListener('pointercancel',up);rs.removeEventListener('lostpointercapture',up);el.style.transition='';n.updated=Date.now();stamp.textContent='✏️ '+fmtTs(n.updated);markDirty();save();fitBoard();};
+  rs.addEventListener('pointermove',move);rs.addEventListener('pointerup',up);rs.addEventListener('pointercancel',up);rs.addEventListener('lostpointercapture',up);});
  el.append(rs);
- ed.addEventListener('pointerdown',e=>{if(linkMode)return;if(mmOn||e.button!==0){e.stopPropagation();return;}e.stopPropagation();openNoteFocus(n);});
+ ed.addEventListener('pointerdown',e=>{if(linkMode)return;if(mmOn||e.button!==0||e.pointerType==='touch'||e.pointerType==='pen'){e.stopPropagation();return;}e.stopPropagation();openNoteFocus(n);});
  expB.addEventListener('click',e=>{e.stopPropagation();openNoteFocus(n);});
  delB.addEventListener('click',e=>{
    e.stopPropagation();
@@ -2282,10 +2732,12 @@ async function boot(){
   document.body.classList.add('inhub');
   hub.style.display='flex';
   applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
+  window.fnsFont?.refresh();
   stabilizeButtons();
   if(!db.settings.lang){langPick.classList.add('show');}
   else{maybeAskTrain();}
   started=true;
+  window.fnsPlanner?.boot();
   if(!closing)document.body.inert=false;
 }
 document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
@@ -2294,6 +2746,1295 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
     if(cutsceneOn&&typeof playStarCutscene==='function') playStarCutscene({duration:1700});
   }catch(e){}
 }).catch(err=>{showStorageError(err,true);}),{once:true});
+/* Mobile interaction only. Mouse, wheel, toolbar structure, and the original
+   drawing code still work as before on a desktop. No remote resource loads. */
+(() => {
+  const platform=window.fnsWin.platform;
+  document.body.dataset.fnsPlatform=platform;
+  window.fnsWin.onBack(()=>{
+    if(closing)return true;
+    const exportDialog=document.getElementById('fnsDocExport');
+    if(exportDialog?.open){exportDialog.close();return true;}
+    if(window.fnsDismissCutscene){window.fnsDismissCutscene();return true;}
+    if(cpick.classList.contains('show')){closePicker();return true;}
+    if(guide.classList.contains('show')){closeGuide();return true;}
+    if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return true;}
+    if(themePanel.classList.contains('show')){themePanel.classList.remove('show');return true;}
+    if(!started||langPick.classList.contains('show'))return false;
+    if(transitioning)return true;
+    if(focusNote){closeNoteFocus(true);return true;}
+    if(linkMode){linkBtn.click();return true;}
+    if(hubLinkMode){hubLinkBtn.click();return true;}
+    if(state.id){goHome();return true;}
+    return false;
+  });
+  for(const id of ['onTopToggle','blurToggle','appOp']){
+    document.getElementById(id)?.closest('.tp-row')?.classList.add('desktop-window-setting');
+  }
+
+  const actions=document.createElement('div');
+  actions.id='mobileActions';
+  actions.setAttribute('role','group');
+  const toolbar=document.getElementById('toolbar');
+  toolbar.insertBefore(actions,document.getElementById('link'));
+  for(const id of ['link','wipe','shareBtn','themeBtn','helpBtn'])actions.append(document.getElementById(id));
+
+  if(window.visualViewport){
+    const viewport=window.visualViewport;
+    const update=()=>document.documentElement.style.setProperty('--fns-view-height',Math.floor(viewport.height)+'px');
+    viewport.addEventListener('resize',update);
+    update();
+  }
+
+  const points=new Map();
+  let pinch=null, multi=false, tap=null, dragged=false, lastPinchEnd=-Infinity;
+  function geometry(){
+    const [a,b]=points.values(),rect=wrap.getBoundingClientRect();
+    return {x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top,dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  }
+  function stop(e){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
+  const position=e=>({x:e.clientX,y:e.clientY});
+  const isTouch=e=>e.pointerType==='touch'||e.pointerType==='pen';
+
+  wrap.addEventListener('pointerdown',e=>{
+    if(!isTouch(e))return;
+    points.set(e.pointerId,position(e));
+    if(points.size===1&&!multi){
+      const editor=e.target.closest('.note .editor');
+      tap=editor&&!linkMode&&!editor.closest('.markmode')?{id:e.pointerId,x:e.clientX,y:e.clientY,editor}:null;
+      dragged=false;
+      return;
+    }
+    tap=null;
+    multi=true;
+    if(drag){markDirty();save();}
+    drag=null;panDrag=null;
+    const {x,y,dist}=geometry();
+    pinch={dist,zoom,x:(x-panX)/zoom,y:(y-panY)/zoom};
+    for(const id of points.keys())try{wrap.setPointerCapture(id);}catch(_){}
+    stop(e);
+  },{capture:true,passive:false});
+
+  window.addEventListener('pointermove',e=>{
+    if(!points.has(e.pointerId))return;
+    points.set(e.pointerId,position(e));
+    if(tap&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>9){tap=null;dragged=true;}
+    if(!multi)return;
+    if(pinch&&points.size>=2){
+      const {x,y,dist}=geometry();
+      zoom=Math.min(2.5,Math.max(.01,pinch.zoom*dist/pinch.dist));
+      panX=x-pinch.x*zoom;panY=y-pinch.y*zoom;
+      applyView();
+    }
+    stop(e);
+  },{capture:true,passive:false});
+
+  function release(e){
+    if(!points.delete(e.pointerId))return;
+    if(multi){
+      pinch=null;
+      if(!points.size){multi=false;lastPinchEnd=performance.now();wrap.style.cursor='';fitBoard();}
+      stop(e);
+      return;
+    }
+    const selected=tap;
+    tap=null;
+    if(e.type==='pointerup'&&selected&&!dragged&&!focusNote&&
+      Math.hypot(selected.x-e.clientX,selected.y-e.clientY)<=9){
+      const note=get(selected.editor.closest('.note')?.dataset.id);
+      if(note)openNoteFocus(note,true);
+    }
+  }
+  window.addEventListener('pointerup',release,{capture:true,passive:false});
+  window.addEventListener('pointercancel',release,{capture:true,passive:false});
+  wrap.addEventListener('dblclick',e=>{
+    if(performance.now()-lastPinchEnd<350)stop(e);
+  },{capture:true,passive:false});
+
+  let heldPin=null;
+  wrap.addEventListener('pointerdown',e=>{
+    if(!isTouch(e)||heldPin||multi||linkMode)return;
+    const mark=e.target.closest('.mark');
+    if(!mark||mark.closest('.markmode'))return;
+    const {pointerId:id,clientX:x,clientY:y}=e;
+    heldPin={id,x,y,timer:setTimeout(()=>{
+      if(mark.isConnected)mark.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+      heldPin=null;
+    },600)};
+  },true);
+  function releasePin(e){
+    if(heldPin?.id===e.pointerId){clearTimeout(heldPin.timer);heldPin=null;}
+  }
+  window.addEventListener('pointerup',releasePin,true);
+  window.addEventListener('pointercancel',releasePin,true);
+  window.addEventListener('pointermove',e=>{
+    if(heldPin?.id===e.pointerId&&Math.hypot(e.clientX-heldPin.x,e.clientY-heldPin.y)>8)releasePin(e);
+  },true);
+})();
+
+/* Note and board-title typography. The interface itself keeps the original
+   Montserrat controls. A custom typeface is imported from a file, validated
+   by the current WebView, and stored with the workspace as data, not CSS. */
+(() => {
+  const maxBytes=4*1024*1024;
+  const choices=['classic','modern','note-serif','note-sans','note-mono'];
+  const labels={
+    ru:['Шрифт заметок','Рукописный (Caveat)','Геометрический (Montserrat)','С засечками','Без засечек','Моноширинный','Импорт шрифта','Скачать шрифты','Удалить импортированный','Выбери файл .ttf, .otf, .woff или .woff2 до 4 МиБ.','Скачай шрифт в браузере. Если он в ZIP, распакуй и импортируй файл шрифта.','Этот файл не удалось загрузить. Текущий шрифт не изменён.'],
+    be:['Шрыфт нататак','Рукапісны (Caveat)','Геаметрычны (Montserrat)','З засечкамі','Без засечак','Монашырынны','Імпарт шрыфту','Спампаваць шрыфты','Выдаліць імпартаваны','Абяры файл .ttf, .otf, .woff ці .woff2 да 4 МіБ.','Спампуй шрыфт у браўзеры, распакуй ZIP і імпартуй файл шрыфту.','Файл не загружаны. Шрыфт не зменены.'],
+    en:['Note font','Handwritten (Caveat)','Geometric (Montserrat)','Serif','Sans-serif','Monospace','Import font','Download fonts','Remove imported font','Choose a .ttf, .otf, .woff, or .woff2 file up to 4 MiB.','Download a font in your browser. Unzip it if needed, then import the font file.','This file could not be loaded. The current font was kept.'],
+    de:['Notizschrift','Handschrift (Caveat)','Geometrisch (Montserrat)','Serifenschrift','Serifenlos','Festbreite','Schrift importieren','Schriften herunterladen','Importierte entfernen','Datei .ttf, .otf, .woff oder .woff2 bis 4 MiB auswählen.','Schrift im Browser herunterladen, bei Bedarf entpacken und anschließend importieren.','Die Datei konnte nicht geladen werden. Die Schrift bleibt unverändert.'],
+    fr:['Police des notes','Manuscrite (Caveat)','Géométrique (Montserrat)','Avec empattements','Sans empattements','Largeur fixe','Importer une police','Télécharger des polices','Supprimer la police importée','Choisir un fichier .ttf, .otf, .woff ou .woff2 de 4 Mio maximum.','Téléchargez une police dans le navigateur, décompressez-la si nécessaire et importez-la.','Fichier illisible. La police actuelle a été conservée.'],
+    zh:['便签字体','手写体（Caveat）','几何体（Montserrat）','衬线','无衬线','等宽','导入字体','下载字体','移除已导入字体','选择不超过 4 MiB 的 .ttf、.otf、.woff 或 .woff2 文件。','用浏览器下载字体，必要时解压，然后导入字体文件。','无法加载此文件。当前字体未更改。'],
+    hi:['नोट का फ़ॉन्ट','हस्तलिखित (Caveat)','ज्यामितीय (Montserrat)','सेरिफ़','सैंस-सेरिफ़','समान चौड़ाई','फ़ॉन्ट आयात करें','फ़ॉन्ट डाउनलोड करें','आयातित फ़ॉन्ट हटाएँ','4 MiB तक की .ttf, .otf, .woff या .woff2 फ़ाइल चुनें।','ब्राउज़र में फ़ॉन्ट डाउनलोड करें, ज़रूरत हो तो ZIP खोलें और फ़ॉन्ट फ़ाइल आयात करें।','फ़ाइल लोड नहीं हुई। वर्तमान फ़ॉन्ट नहीं बदला।'],
+    ja:['メモのフォント','手書き（Caveat）','幾何学（Montserrat）','セリフ','サンセリフ','等幅','フォントを読み込む','フォントをダウンロード','読み込んだフォントを削除','4 MiB 以下の .ttf、.otf、.woff または .woff2 を選択してください。','ブラウザでフォントをダウンロードし、必要なら解凍してから読み込みます。','読み込めませんでした。現在のフォントは変更されていません。']
+  };
+  const small=()=>labels[lang()]||labels.en;
+  const section=document.createElement('section'), heading=document.createElement('div');
+  const line=document.createElement('div'), label=document.createElement('label');
+  const chooser=document.createElement('select'), group=document.createElement('div');
+  const upload=document.createElement('button'), catalog=document.createElement('button');
+  const remove=document.createElement('button'), info=document.createElement('div');
+  const file=document.createElement('input');
+  section.id='fontPrefs';
+  heading.className='tp-sec';heading.textContent='Aa';
+  line.className='tp-row';line.style.marginTop='8px';
+  label.htmlFor='fontChoice';
+  chooser.id='fontChoice';chooser.setAttribute('aria-describedby','fontInfo');
+  group.className='font-actions';
+  file.type='file';file.id='fontImport';file.hidden=true;
+  file.accept='.woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf,application/octet-stream';
+  upload.id='fontLocal';catalog.id='fontCatalog';remove.id='fontRemove';
+  for(const btn of [upload,catalog,remove]){btn.type='button';btn.className='btn dim2';}
+  info.id='fontInfo';info.setAttribute('role','status');
+  line.append(label,chooser);group.append(upload,catalog,remove);
+  section.append(heading,line,group,info,file);
+  themePanel.append(section);
+
+  let face=null, loadedData=null, task=0;
+  let mode='default';
+  function cleanFamily(name){
+    return Array.from(String(name).replace(/\.(woff2?|ttf|otf)$/i,'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim())
+      .slice(0,80).join('')||'Custom';
+  }
+  function encoding(bytes){
+    const tag=String.fromCharCode(...bytes.slice(0,4));
+    if(tag==='wOF2')return 'woff2';
+    if(tag==='wOFF')return 'woff';
+    if(tag==='OTTO')return 'opentype';
+    if(tag==='\0\x01\0\0'||tag==='true')return 'truetype';
+    throw new Error('Unsupported font');
+  }
+  function fromBase64(encoded){
+    const raw=atob(encoded), bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    return bytes;
+  }
+  function toBase64(bytes){
+    let binary='';
+    for(let offset=0;offset<bytes.length;offset+=8192){
+      binary+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
+    }
+    return btoa(binary);
+  }
+  function font(bytes){return new FontFace('FNS Custom',bytes).load();}
+  function adopt(fontFace,data){
+    if(face)document.fonts.delete(face);
+    face=fontFace;loadedData=data;
+    document.fonts.add(face);
+  }
+  function noteStyle(v){document.body.dataset.noteFont=v;}
+  function sync(){
+    if(!db)return;
+    const L=small(),current=db.settings.fontChoice||'classic', custom=db.settings.customFont;
+    label.textContent=L[0];upload.textContent=L[6];catalog.textContent=L[7];remove.textContent=L[8];
+    const available=choices.map((key,i)=>new Option(L[i+1],key));
+    if(custom)available.push(new Option(custom.family,'custom'));
+    chooser.replaceChildren(...available);chooser.value=custom||current!=='custom'?current:'classic';
+    remove.hidden=!custom;
+    info.textContent=mode==='invalid'?L[11]:mode==='catalog'?L[10]:L[9];
+  }
+
+  async function refresh(){
+    if(!db)return;
+    const seq=++task;
+    sync();
+    const settings=db.settings, selected=settings.fontChoice||'classic';
+    if(selected!=='custom'||!settings.customFont){
+      noteStyle(choices.includes(selected)?selected:'classic');
+      return;
+    }
+    const {encoding:tag,data}=settings.customFont;
+    if(face&&loadedData===data){noteStyle('custom');return;}
+    noteStyle('classic');
+    try{
+      const bytes=fromBase64(data);
+      if(bytes.length>maxBytes||bytes.length<12||encoding(bytes)!==tag)throw new Error('Invalid font');
+      const loaded=await font(bytes);
+      if(seq!==task)return;
+      adopt(loaded,data);noteStyle('custom');
+    }catch(_){
+      if(seq!==task)return;
+      mode='invalid';sync();
+    }
+  }
+
+  chooser.addEventListener('change',()=>{
+    if(!db)return;
+    mode='default';
+    db.settings.fontChoice=chooser.value;
+    persistDb();
+    refresh();
+  });
+  upload.addEventListener('click',()=>file.click());
+  file.addEventListener('change',()=>{
+    const source=file.files[0];file.value='';
+    if(!source||!db)return;
+    progress((async ()=>{
+      try{
+        if(source.size<12||source.size>maxBytes)throw new RangeError();
+        const seq=++task, bytes=new Uint8Array(await source.arrayBuffer());
+        const tag=encoding(bytes),newFace=await font(bytes);
+        if(seq!==task)return;
+        const data=toBase64(bytes), family=cleanFamily(source.name);
+        adopt(newFace,data);
+        db.settings.customFont={family,encoding:tag,data};db.settings.fontChoice='custom';
+        mode='default';persistDb();sync();noteStyle('custom');
+      }catch(_){mode='invalid';sync();}
+    })());
+  });
+  remove.addEventListener('click',()=>{
+    if(!db)return;
+    delete db.settings.customFont;
+    if(db.settings.fontChoice==='custom')db.settings.fontChoice='classic';
+    if(face)document.fonts.delete(face);
+    face=null;loadedData=null;mode='default';
+    persistDb();refresh();
+  });
+  catalog.addEventListener('click',()=>{
+    mode='catalog';sync();
+    const url='https://fonts.google.com/';
+    if(FNS_NATIVE){
+      window.fnsWin.openFontCatalog().catch(()=>{
+        info.textContent=small()[10]+' '+url;
+      });
+    }else{
+      window.open(url,'_blank','noopener,noreferrer');
+    }
+  });
+  Object.defineProperty(window,'fnsFont',{value:Object.freeze({refresh,sync})});
+})();
+
+/* FNS planner dates and local deadline recognition. No network/model download. */
+(() => {
+  'use strict';
+  const MAX_ITEMS = 2048, MIN_YEAR = 2000, MAX_YEAR = 2199;
+  const ID = /^[A-Za-z0-9_-]{1,128}$/u;
+  const kinds = new Set(['deadline', 'alarm', 'timer']);
+  const fail = () => { throw new Error('Invalid FNS planner data'); };
+  const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const pad = x => String(x).padStart(2, '0');
+  const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const timeKey = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const labelText = v => [...String(v ?? '').slice(0, 512).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/[\u202a-\u202e\u2066-\u2069]/g, '').trim()].slice(0, 120).join('');
+  const validId = v => typeof v === 'string' && ID.test(v);
+  const validTime = v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(v);
+  function civil(y, m, d) {
+    if (!Number.isInteger(y) || y < MIN_YEAR || y > MAX_YEAR || !Number.isInteger(m) ||
+        m < 1 || m > 12 || !Number.isInteger(d) || d < 1 || d > 31) return null;
+    const v = new Date(y, m - 1, d, 12);
+    return v.getFullYear() === y && v.getMonth() + 1 === m && v.getDate() === d ? v : null;
+  }
+  function readDateUtc(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(s)) return null;
+    const [y, m, d] = s.split('-').map(Number);
+    if (y < MIN_YEAR || y > MAX_YEAR || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const utc = new Date(Date.UTC(y,m-1,d,12));
+    return utc.getUTCFullYear() === y && utc.getUTCMonth() + 1 === m && utc.getUTCDate() === d ? utc : null;
+  }
+  function readDate(s) {
+    const d = readDateUtc(s);
+    return d ? civil(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate()) : null;
+  }
+  function dueAt(key, time) {
+    const d = readDate(key), input = time ?? '09:00';
+    if (!d || !validTime(input)) return NaN;
+    const [h, m] = input.split(':').map(Number);
+    d.setHours(h, m, 0, 0);
+    // Do not silently schedule an hour that does not exist in this time zone.
+    return dateKey(d) === key && timeKey(d) === input ? +d : NaN;
+  }
+  function clean(raw, boards = []) {
+    if (raw == null) return {items: []};
+    if (!record(raw) || !Array.isArray(raw.items) || raw.items.length > MAX_ITEMS) fail();
+    const known = new Map(boards.map(b => [b.id, new Set(b.notes.map(n => n.id))]));
+    const seen = new Set();
+    return {items: raw.items.map(v => {
+      if (!record(v) || !validId(v.id) || seen.has(v.id) || !kinds.has(v.kind) ||
+          !readDateUtc(v.date) || (v.time != null && !validTime(v.time)) ||
+          (v.kind !== 'deadline' && !validTime(v.time)) ||
+          !Number.isSafeInteger(v.dueAt) || v.dueAt < Date.UTC(MIN_YEAR - 1, 11, 31) ||
+          v.dueAt >= Date.UTC(MAX_YEAR + 1, 0, 2) ||
+          typeof v.label !== 'string' || !v.label.trim() || v.label.length > 240 ||
+          [...v.label].length > 120 || typeof v.enabled !== 'boolean' || typeof v.done !== 'boolean' ||
+          (v.boardId != null && !validId(v.boardId)) || (v.noteId != null && !validId(v.noteId))) fail();
+      seen.add(v.id);
+      const boardId = known.has(v.boardId) ? v.boardId : null;
+      const noteId = boardId && known.get(boardId).has(v.noteId) ? v.noteId : null;
+      const label = labelText(v.label);
+      if (!label) fail();
+      return {id:v.id, kind:v.kind, date:v.date, time:v.time ?? null, dueAt:v.dueAt,
+        label, enabled:v.enabled, done:v.done, boardId, noteId};
+    })};
+  }
+
+  const months = [
+    'январ[ьяе]|янв\\.?|january|jan\\.?',
+    'феврал[ьяе]|фев\\.?|february|feb\\.?',
+    'март(?:а|е)?|мар\\.?|march|mar\\.?',
+    'апрел[ьяе]|апр\\.?|april|apr\\.?',
+    'ма[йяе]|may',
+    'июн[ьяе]|июн\\.?|june|jun\\.?',
+    'июл[ьяе]|июл\\.?|july|jul\\.?',
+    'август(?:а|е)?|авг\\.?|august|aug\\.?',
+    'сентябр[ьяе]|сент?\\.?|september|sept?\\.?',
+    'октябр[ьяе]|окт\\.?|october|oct\\.?',
+    'ноябр[ьяе]|ноя\\.?|november|nov\\.?',
+    'декабр[ьяе]|дек\\.?|december|dec\\.?',
+  ];
+  const monthPattern = `(?:${months.join('|')})`;
+  const monthLookup = months.map(p => new RegExp(`^(?:${p})$`, 'iu'));
+  const datePattern = () => new RegExp([
+    '(?<iso>\\d{4}-\\d{2}-\\d{2})',
+    '(?<dmy>\\d{1,2}(?<sep>[./-])\\d{1,2}(?:\\k<sep>(?:\\d{4}|\\d{2}))?)(?![./-]\\d)',
+    `(?<written>\\d{1,2}\\s+${monthPattern}(?:[ \\t]+(?:\\d{4}|\\d{2})(?![:\\d]))?)`,
+    `(?<writtenEn>${monthPattern}[ \\t]+\\d{1,2}(?:st|nd|rd|th)?(?:,?[ \\t]+\\d{4})?)`,
+    '(?<relative>послезавтра|сегодня|завтра|day after tomorrow|tomorrow|today)'
+  ].join('|'), 'giu');
+  const markerPattern = () => /(?:дедлайн(?:а|ом|у|ы)?|deadline|due(?:\s+(?:date|on|by))?|срок(?:ом)?\s+(?:сдачи|исполнения|выполнения|доставки|оплаты|подачи)|крайний\s+срок|срок|не\s+(?:позже|позднее)|к\s+сроку|(?:сдать|закончить|завершить|отправить|подать|оплатить|выслать|сделать|вернуть|прислать)\s+(?:не\s+позднее\s+|до\s+|к\s+)?|(?:submit|deliver|finish|send|pay)\s+by|(?:заказ|договор|сч[её]т|заявк[аи]|издан|создан|выдан|получен|начало|покупк[аи]|оплат[аы])(?:[ \t]+(?:№\s*[\w-]+|дата))?[ \t]*(?:от|дата|оформлен[ао]?)?|date\s+of\s+order|(?:order(?:ed)?|issued|created|received|purchased)(?:\s+(?:on|date))?|от(?=\s*\d))/giu;
+  const nonDeadline = /^(?:заказ|договор|сч[её]т|заявк|издан|создан|выдан|получен|начало|покупк|оплат[аы]|date\s+of|order|issued|created|received|purchased|от$)/iu;
+  const isWord = ch => !!ch && /[\p{L}\p{N}_]/u.test(ch);
+  const negation = /(?:^|[^\p{L}])(?:не|без|no|not|without)[ \t]+$/iu;
+  const removed = /(?:отмен[её]н|убран|ошиб|неактуаль|cancel|reschedul|перен[её]с|вместо|замен[её]н)/iu;
+  const movedTo = /(?:перен[её]с[а-яё]*[ \t]+на|rescheduled[ \t]+(?:to|for))[ \t]*$/iu;
+  const hardBreak = /[;\n\r!?]|\.(?=\s|$)/u;
+  const timeAfter = /^[ \t]*(?:[,·–—][ \t]*)?(?:(?:в|к|до|at|by)[ \t]*)?([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/iu;
+  function nearestDate(y, m, d, ref) {
+    if (y != null) return civil(y < 100 ? y + 2000 : y, m, d);
+    // Missing year stays in the current year, instead of silently shifting
+    // an overdue date to next year. Invalid days remain invalid.
+    return civil(ref.getFullYear(), m, d);
+  }
+  function parseToken(groups, value, ref) {
+    if (groups.iso) return readDate(groups.iso);
+    if (groups.dmy) {
+      const [d, m, y] = groups.dmy.split(/[./-]/u).map(Number);
+      return nearestDate(y, m, d, ref);
+    }
+    if (groups.written || groups.writtenEn) {
+      const parts = value.trim().replace(/,/gu, '').split(/\s+/u);
+      const en = !!groups.writtenEn;
+      const m = 1 + monthLookup.findIndex(pattern => pattern.test(parts[en ? 0 : 1]));
+      return nearestDate(parts[2] == null ? null : Number(parts[2]), m, parseInt(parts[en ? 1 : 0], 10), ref);
+    }
+    const normalized = value.toLowerCase();
+    const step = /послезавтра|day after/u.test(normalized) ? 2 : /завтра|tomorrow/u.test(normalized) ? 1 : 0;
+    const date = new Date(ref);
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + step);
+    return readDate(dateKey(date));
+  }
+  function beforeMarker(prefix) {
+    let best = null;
+    for (const match of prefix.matchAll(markerPattern())) {
+      if (isWord(prefix[match.index - 1]) || isWord(prefix[match.index + match[0].length])) continue;
+      const cue = match[0].trim();
+      const leading = prefix.slice(0, match.index);
+      const tail = prefix.slice(match.index + match[0].length);
+      if (!cue || tail.length > 38 || removed.test(tail)) continue;
+      // Weak phrases such as «срок» need a date nearby, not across a clause.
+      if (tail.replace(/[\s:,.«»()[\]–—-]+/g, ' ').trim().split(/\s+/u).length > 4) continue;
+      best = {cue, start:match.index, positive:!nonDeadline.test(cue) && !negation.test(leading)};
+    }
+    return best;
+  }
+  function deadlineDates(input, relativeTo = new Date()) {
+    if (typeof input !== 'string' || !Number.isFinite(+relativeTo)) return [];
+    const ref = new Date(relativeTo);
+    const text = input.slice(0, 32768).replace(/[\u00a0\u202f]/g, ' ');
+    const found = [], seen = new Set();
+    let activeCueIndex = -2;
+    const matches = [];
+    for (const match of text.matchAll(datePattern())) {
+      const i = match.index, end = i + match[0].length;
+      const gluedCue = /(?:^|[^\p{L}])(?:от|до|дедлайн)$/iu.test(text.slice(Math.max(0, i - 16), i));
+      if ((isWord(text[i - 1]) && !gluedCue) || (isWord(text[end]) && !/^T\d{2}:\d{2}/u.test(text.slice(end, end + 6)))) continue;
+      matches.push({match, i, end});
+      if (matches.length >= 1000) break;
+    }
+    for (let k = 0; k < matches.length && found.length < 24; ++k) {
+      const {match, i, end} = matches[k];
+      const d = parseToken(match.groups, match[0], ref);
+      if (!d) continue;
+      const previousEnd = matches[k - 1]?.end ?? 0;
+      const nextStart = matches[k + 1]?.i ?? text.length;
+      const head = text.slice(Math.max(previousEnd, i - 100), i);
+      const prefix = head.split(hardBreak).at(-1);
+      let suffix = text.slice(end, Math.min(nextStart, end + 70)).split(hardBreak)[0];
+      const postTime = timeAfter.exec(suffix.replace(/^T(?=\d)/u, ' '));
+      let time = postTime ? `${pad(Number(postTime[1]))}:${postTime[2]}` : null;
+      if (postTime) suffix = suffix.slice(postTime[0].length);
+      let cue = beforeMarker(prefix);
+      if (!cue && activeCueIndex === k - 1 && movedTo.test(prefix)) cue = {cue:prefix.trim(),start:0,positive:true};
+      if (!cue && /^(?:до|к|by)[ \t]*$/iu.test(prefix.trim())) cue = {cue:prefix.trim(), start:0, positive:true};
+      const postfix = /^[ \t]*(?:[–—:=()-][ \t]*)?(дедлайн(?:а)?|deadline|срок\s+сдачи|крайний\s+срок)(?![\p{L}\p{N}])/iu.exec(suffix);
+      // In "date1 deadline date2" the marker belongs to date2.
+      const markerBelongsToNext = postfix && nextStart < text.length &&
+        !text.slice(end + (postTime?.[0].length ?? 0) + postfix[0].length, nextStart).trim();
+      if (cue?.positive === false || (!cue && (!postfix || markerBelongsToNext))) continue;
+      if (cue?.positive) activeCueIndex = k;
+      // The first endpoint of a "from … until …" range is not its deadline.
+      if (((/\bfrom[ \t]*$/iu.test(prefix) || /(?:^|[^\p{L}])с[ \t]*$/iu.test(prefix)) &&
+          /^[ \t]*(?:до|по|through|until|to)(?![\p{L}])/iu.test(suffix)) || removed.test(suffix)) continue;
+      if (!time) {
+        const preTime = /(?:до|к|в|by|at)[ \t]+([01]?\d|2[0-3]):([0-5]\d)[ \t]*$/iu.exec(prefix);
+        if (preTime) time = `${pad(Number(preTime[1]))}:${preTime[2]}`;
+      }
+      const date = dateKey(d), key = date + 'T' + (time || '');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const anchor = Math.max(0, i - prefix.length + (cue?.start ?? prefix.length));
+      const sourceEnd = end + (postTime?.[0].length ?? 0) + (!cue && postfix ? postfix[0].length : 0);
+      const context = labelText(text.slice(anchor, sourceEnd));
+      found.push({date, time, source:context});
+    }
+    return found;
+  }
+  const api = Object.freeze({MAX_ITEMS, MIN_YEAR, MAX_YEAR, dateKey, timeKey, readDate, readDateUtc, dueAt, labelText, clean, deadlineDates});
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') Object.defineProperty(window, 'fnsPlannerCore', {value:api});
+})();
+
+/* FNS calendar, countdowns, and note deadline suggestions. */
+(() => {
+  'use strict';
+  const core = window.fnsPlannerCore;
+  if (!core) return;
+  const {MAX_ITEMS, MIN_YEAR, MAX_YEAR, dateKey, timeKey, readDate, dueAt, labelText} = core;
+  const icon = {deadline:'📌', alarm:'⏰', timer:'⏳'};
+  const copy = {
+    ru:{
+      calendar:'Календарь', note:'Сроки', noteTitle:'Сроки в заметке', alerts:'Все сроки и будильники',
+      local:'Помощник ищет даты в тексте на устройстве. Ничего не добавляет без твоего подтверждения.',
+      example:'Например: «заказ от07.05.26 дедлайн 08.05.26». Дата заказа не попадёт в календарь.',
+      missing:'Не нашёл новых сроков. Их можно добавить вручную.',
+      found:'Найдено в заметке', today:'Сегодня', prev:'Предыдущий месяц', next:'Следующий месяц',
+      deadline:'Срок', alarm:'Будильник', timer:'Таймер', addDeadline:'Добавить срок',
+      addAlarm:'Будильник', addTimer:'Таймер', edit:'Изменить', remove:'Удалить', confirm:'Удалить эту запись из календаря?',
+      done:'Готово', undo:'Вернуть', finished:'Выполнено', reopened:'Возвращено', expired:'Время вышло',
+      close:'Закрыть', back:'Назад', save:'Сохранить', start:'Запустить', title:'Название', date:'Дата', time:'Время',
+      minute:'Минуты', second:'Секунды', optional:'Можно оставить пустым', dayOnly:'Без времени',
+      noItems:'На этот день ничего не запланировано.', emptyAll:'Пока нет записей.',
+      notification:'Напомнить', without:'Без сигнала', defaultTime:'Если время не указано, сигнал в 09:00.',
+      desktop:'На компьютере сигналы работают, пока FNS открыта. Даты и таймеры сохраняются.',
+      android:'На Android уведомления работают в фоне, если разрешены. Система может доставить их с задержкой.',
+      androidExact:'Точные сигналы разрешены. На принудительно остановленное приложение уведомления не приходят.',
+      androidOff:'Системные уведомления недоступны. Проверь разрешение в настройках Android. В открытом FNS сигнал останется.',
+      exactSettings:'Разрешить точные сигналы', exactUnavailable:'Не удалось открыть настройки точных сигналов.',
+      nativeError:'Не удалось включить фоновое напоминание. Проверь уведомления и открой FNS снова.',
+      badDate:'Выбери корректную дату и время: такого времени может не быть при переводе часов.',
+      badDuration:'Укажи от 1 секунды до 7 дней.', past:'Для сигнала выбери время в будущем.',
+      saturated:'Достигнут лимит календаря: 2 048 записей.', added:'Запись сохранена.',
+      duplicate:'Этот срок уже есть в календаре.', openNote:'Открыть заметку', openBoard:'Открыть доску',
+      source:'Из заметки', itemLabel:'Запись', pending:'Сохранение…', due:'Сработал сигнал',
+      dismiss:'Убрать сообщение', choose:'Дополнить', error:'Не сохранено. Повтори попытку.', showDay:'К месяцу',
+      before:'Просрочено', todayKey:'Сегодня', week:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+    },
+    en:{
+      calendar:'Calendar', note:'Deadlines', noteTitle:'Deadlines in this note', alerts:'All deadlines and alarms',
+      local:'The helper looks for dates on this device. Nothing is added until you confirm.',
+      example:'For example: “order on May 7, 2026, deadline May 8, 2026.” The order date is not added.',
+      missing:'No new deadlines found. You can still add one manually.',
+      found:'Found in this note', today:'Today', prev:'Previous month', next:'Next month',
+      deadline:'Deadline', alarm:'Alarm', timer:'Timer', addDeadline:'Add deadline',
+      addAlarm:'Alarm', addTimer:'Timer', edit:'Edit', remove:'Delete', confirm:'Remove this item from the calendar?',
+      done:'Mark done', undo:'Reopen', finished:'Done', reopened:'Reopened', expired:'Time is up',
+      close:'Close', back:'Back', save:'Save', start:'Start', title:'Title', date:'Date', time:'Time',
+      minute:'Minutes', second:'Seconds', optional:'Optional', dayOnly:'No time set',
+      noItems:'Nothing planned for this day.', emptyAll:'No items yet.',
+      notification:'Remind me', without:'No alert', defaultTime:'Date-only deadlines alert at 09:00 if enabled.',
+      desktop:'On desktop, alerts run while FNS is open. Dates and timers are saved.',
+      android:'Android notifications work in the background if allowed. The system may deliver them late.',
+      androidExact:'Exact alarms are allowed. A force-stopped app cannot deliver notifications.',
+      androidOff:'System notifications are unavailable. Check Android settings. Alerts still work within FNS.',
+      exactSettings:'Allow exact alarms', exactUnavailable:'Could not open exact alarm settings.',
+      nativeError:'Could not set a background reminder. Check notifications and reopen FNS.',
+      badDate:'Choose a valid date and time. Clock changes may skip some times.',
+      badDuration:'Enter a duration between 1 second and 7 days.', past:'Choose a future time for this alert.',
+      saturated:'The calendar already has 2,048 items.', added:'Saved.',
+      duplicate:'This deadline is already on your calendar.', openNote:'Open note', openBoard:'Open board',
+      source:'From note', itemLabel:'Item', pending:'Saving…', due:'Alert',
+      dismiss:'Dismiss message', choose:'Review', error:'Not saved. Try again.', showDay:'Back to month',
+      before:'Overdue', todayKey:'Today', week:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+    },
+  };
+  const uiLang = () => document.documentElement.lang === 'ru' || !document.documentElement.lang ? 'ru' : 'en';
+  const t = key => copy[uiLang()][key] ?? key;
+  const locale = () => document.documentElement.lang || 'ru';
+  const tag = (name, cls, value) => {
+    const node = document.createElement(name);
+    if (cls) node.className = cls;
+    if (value != null) node.textContent = value;
+    return node;
+  };
+  const button = (text, fn, cls = 'planner-button') => {
+    const node = tag('button', cls, text);
+    node.type = 'button';
+    node.addEventListener('click', fn);
+    return node;
+  };
+  const dateFmt = (d, options) => new Intl.DateTimeFormat(locale(), options).format(d);
+  const fullDate = key => dateFmt(core.readDateUtc(key), {timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
+  const monthDate = (y, m) => new Date(y, m, 1, 12);
+  const todayKey = () => dateKey(new Date());
+  const nowStamp = () => Date.now();
+  const viewButtons = [];
+  let modal, heading, body, toastArea, noteButton, openFrom;
+  let page = 'calendar', previousPage = 'calendar', selection, month, form, noteContext, suggestions = [];
+  let status = '', nativeStatus = null, nativeSignature = null, nativeWork = null, nativeQueue = null, exactRequested = false;
+  let durable = [], observed = new Set(), wakeTimer, badgeTimer, audio;
+  const isReady = () => typeof started !== 'undefined' && started && !!db;
+  const currentItems = () => isReady() && db.planner ? db.planner.items : [];
+  const android = () => window.fnsWin?.platform === 'android' || !!window.FnsAndroid;
+  const itemDuration = ms => {
+    const n = Math.ceil(Math.max(0, ms) / 1000), h = Math.floor(n / 3600);
+    const p = i => String(i).padStart(2, '0');
+    return (h > 0 ? h + ':' : '') + p(Math.floor(n / 60) % 60) + ':' + p(n % 60);
+  };
+  const setDay = d => {
+    selection = d;
+    const local = readDate(d);
+    month = monthDate(local.getFullYear(), local.getMonth());
+  };
+  const isOpen = () => modal?.hasAttribute('open');
+  function setStatus(v) {
+    status = v;
+    const live = modal?.querySelector('#planner-announcement');
+    if (live) live.textContent = v;
+  }
+  function nativeHint() {
+    if (!android() && !nativeStatus?.available) return t('desktop');
+    if (nativeStatus?.failed) return t('nativeError');
+    return t(nativeStatus?.available === false ? 'androidOff' : nativeStatus?.exact === true ? 'androidExact' : 'android');
+  }
+  function updateNativeHint() {
+    const el = modal?.querySelector('#planner-native-hint');
+    if (el) el.textContent = nativeHint();
+    const request = modal?.querySelector('#planner-exact-request');
+    if (request) request.hidden = !(android() && nativeStatus?.available === true && nativeStatus.exact === false &&
+      nativeStatus.canRequestExact !== false && typeof window.fnsWin.openExactAlarmSettings === 'function');
+  }
+  function resumeNative() {
+    if (!android() || document.hidden || (!exactRequested && nativeStatus?.available !== false)) return;
+    exactRequested = false;
+    nativeSignature = null;
+    afterSave(durable).catch(() => {});
+  }
+  function showToast(item) {
+    if (!toastArea) return;
+    const row = tag('div', 'planner-toast');
+    row.setAttribute('role','status');
+    const text = tag('div');
+    text.append(tag('strong', '', (icon[item.kind] || '⏰') + ' ' + t('due')), tag('div', '', item.label));
+    const hide = button('×', () => row.remove(), 'planner-icon');
+    hide.setAttribute('aria-label', t('dismiss'));
+    row.append(text, hide);
+    toastArea.append(row);
+    while (toastArea.childElementCount > 4) toastArea.firstElementChild.remove();
+    setTimeout(() => row.remove(), 22000);
+  }
+  function prepareSound() {
+    if (nativeStatus?.available) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!audio && Ctx) audio = new Ctx();
+      if (audio?.state === 'suspended') audio.resume().catch(() => {});
+    } catch { /* a visual alarm still works */ }
+  }
+  function playSound() {
+    if (!audio || audio.state !== 'running' || nativeStatus?.available) return;
+    const gain = audio.createGain(), osc = audio.createOscillator(), at = audio.currentTime;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, at);
+    osc.frequency.setValueAtTime(880, at + .18);
+    gain.gain.setValueAtTime(0.001, at);
+    gain.gain.exponentialRampToValueAtTime(.055, at + .025);
+    gain.gain.exponentialRampToValueAtTime(.001, at + .38);
+    osc.connect(gain); gain.connect(audio.destination);
+    osc.start(at); osc.stop(at + .4);
+    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+  }
+  function tick() {
+    clearTimeout(wakeTimer);
+    const now = nowStamp();
+    let earliest = Infinity, notified = false;
+    for (const alarm of durable) {
+      if (alarm.dueAt > now) {
+        earliest = Math.min(earliest, alarm.dueAt);
+      } else if (!observed.has(alarm.id + '/' + alarm.dueAt)) {
+        observed.add(alarm.id + '/' + alarm.dueAt);
+        showToast(alarm);
+        notified = true;
+      }
+    }
+    if (notified) playSound();
+    let visibleCountdown = false;
+    if (isOpen()) {
+      for (const node of modal.querySelectorAll('[data-timer-due]')) {
+        const remaining = +node.dataset.timerDue - now;
+        if (remaining > 0) visibleCountdown = true;
+        node.textContent = remaining > 0 ? itemDuration(remaining) : t('expired');
+      }
+    }
+    if (Number.isFinite(earliest) || visibleCountdown) {
+      wakeTimer = setTimeout(tick, Math.min(Math.max(earliest - now, 10), visibleCountdown ? 1000 : 60000));
+    }
+  }
+  function remindersForSave(workspace) {
+    return (workspace?.planner?.items ?? []).filter(i => i.enabled && !i.done).map(({id,dueAt,kind,label}) => ({id,dueAt,kind,label}));
+  }
+  async function afterSave(saved, fromLoad = false) {
+    if (!Array.isArray(saved)) return;
+    durable = saved;
+    // Drop old keys when an alarm is removed or intentionally rescheduled.
+    const activeKeys = new Set(saved.map(i => i.id + '/' + i.dueAt));
+    observed = new Set([...observed].filter(k => activeKeys.has(k)));
+    if (fromLoad) for (const i of durable) if (i.dueAt <= nowStamp()) observed.add(i.id + '/' + i.dueAt);
+    tick();
+    if (!window.fnsWin?.native || typeof window.fnsWin.syncReminders !== 'function') return;
+    // Only the already-durable times and anonymous identifiers reach the OS.
+    nativeQueue = durable.filter(i => i.dueAt > nowStamp()).map(({id,dueAt}) => ({id,dueAt}));
+    if (nativeWork) return nativeWork;
+    nativeWork = (async () => {
+      while (nativeQueue) {
+        const scheduled = nativeQueue;
+        nativeQueue = null;
+        const signature = JSON.stringify(scheduled);
+        if (signature === nativeSignature) continue;
+        try {
+          nativeStatus = await window.fnsWin.syncReminders(scheduled);
+          nativeSignature = signature;
+        } catch {
+          nativeStatus = {available:false, exact:false, failed:true};
+        }
+        updateNativeHint();
+      }
+    })();
+    try { await nativeWork; } finally { nativeWork = null; }
+  }
+  function refresh() {
+    if (!isReady()) return;
+    refreshBadge();
+    if (isOpen() && page !== 'form') render();
+  }
+
+  function noteMatches() {
+    if (!focusNote || !state.id || !noteFocus.classList.contains('show')) return [];
+    const text = (focusNote.text ?? '').slice(0, 32768);
+    const existing = new Set(currentItems().filter(i => i.boardId === state.id && i.noteId === focusNote.id)
+      .map(i => i.date + '/' + (i.time ?? '')));
+    return core.deadlineDates(text).filter(i => !existing.has(i.date + '/' + (i.time ?? '')));
+  }
+  function refreshBadge() {
+    if (noteButton) {
+      suggestions = noteMatches();
+      noteButton.textContent = '📌 ' + t('note') + (suggestions.length ? ` · ${suggestions.length}` : '');
+      noteButton.classList.toggle('has-dates', suggestions.length > 0);
+      noteButton.title = t('noteTitle');
+    }
+    for (const b of viewButtons) if (b !== noteButton) b.textContent = '📅 ' + t('calendar');
+  }
+  function queueBadge() {
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(refreshBadge, 190);
+  }
+  function open(which, trigger) {
+    if (!isReady()) return;
+    prepareSound();
+    page = which;
+    previousPage = 'calendar';
+    status = '';
+    form = null;
+    setDay(todayKey());
+    noteContext = which === 'note' && focusNote ? {boardId:state.id,noteId:focusNote.id} : null;
+    if (which === 'note') refreshBadge();
+    openFrom = trigger ?? document.activeElement;
+    if (!isOpen()) {
+      if (typeof modal.showModal === 'function') modal.showModal();
+      else { modal.setAttribute('open', ''); document.body.classList.add('planner-fallback'); }
+    }
+    render();
+    modal.querySelector('.planner-close')?.focus({preventScroll:true});
+  }
+  function close(restoreFocus = true) {
+    if (!isOpen()) return;
+    document.body.append(toastArea);
+    if (typeof modal.close === 'function') modal.close();
+    else { modal.removeAttribute('open'); document.body.classList.remove('planner-fallback'); }
+    if (restoreFocus && openFrom?.isConnected) openFrom.focus({preventScroll:true});
+    openFrom = null;
+    form = null;
+    status = '';
+    tick();
+  }
+  function place(id, className, which, before) {
+    const host = document.getElementById(id);
+    if (!host) return null;
+    const b = button('', e => open(which, e.currentTarget), className);
+    b.id = 'planner-launch-' + id;
+    b.setAttribute('aria-haspopup','dialog');
+    const sentinel = before ? host.querySelector(before) : null;
+    if (sentinel) sentinel.before(b);
+    else host.append(b);
+    viewButtons.push(b);
+    return b;
+  }
+  function boot() {
+    if (!isReady() || modal) return;
+    place('hubBtns', 'btn blue planner-launch', 'calendar', '#themeBtnHub');
+    place('toolbar', 'btn blue planner-launch', 'calendar', '#themeBtn');
+    noteButton = place('nfTop', 'planner-note-launch', 'note', '#nfStats');
+    modal = tag('dialog', 'planner-modal');
+    modal.id = 'fnsPlannerDialog';
+    modal.setAttribute('aria-labelledby','planner-heading');
+    modal.setAttribute('aria-modal','true');
+    modal.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    document.addEventListener('keydown', e => {
+      if (!isOpen()) return;
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (page === 'form') returnToPrevious(); else close();
+      } else if (e.key === 'Tab') {
+        const controls = [...modal.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')]
+          .filter(x => x.getClientRects().length);
+        if (!controls.length) return;
+        const [first, last] = [controls[0], controls.at(-1)];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }, true);
+    toastArea = tag('div','planner-toasts');
+    toastArea.setAttribute('aria-live','polite');
+    document.body.append(modal, toastArea);
+    nfEditor.addEventListener('input', queueBadge);
+    new MutationObserver(queueBadge).observe(noteFocus,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        tick();
+        resumeNative();
+      }
+    });
+    window.addEventListener('focus',resumeNative);
+    window.fnsWin?.onWindowFocus?.(resumeNative);
+    refreshBadge();
+    afterSave(remindersForSave(db), true).catch(() => {});
+  }
+
+  function jumpTo(item) {
+    const b = db.boards.find(x => x.id === item.boardId);
+    if (!b) return;
+    const n = b.notes.find(x => x.id === item.noteId);
+    close(false);
+    if (state.id === b.id && n && focusNote?.id === n.id) return;
+    if (focusNote) closeNoteFocus(true);
+    if (state.id !== b.id) enterBoard(b);
+    if (n) openNoteFocus(n, true);
+  }
+  function switchPage(which, focus = true) {
+    page = which;
+    status = '';
+    render();
+    if (focus) modal.querySelector('.planner-close')?.focus({preventScroll:true});
+  }
+  function returnToPrevious() {
+    const target = previousPage;
+    form = null;
+    switchPage(target);
+  }
+  function launchForm(kind, candidate, item) {
+    previousPage = page;
+    const local = new Date();
+    local.setMinutes(local.getMinutes() + 10, 0, 0);
+    let origins = null, label = '';
+    if (noteContext && page === 'note' && state.id === noteContext.boardId && focusNote?.id === noteContext.noteId) {
+      origins = noteContext;
+      label = labelText((focusNote.text || '').slice(0, 512).split(/\r?\n/u).find(x => x.trim())) || t('source');
+    } else if (state.id && !document.body.classList.contains('inhub')) origins = {boardId:state.id,noteId:null};
+    form = {kind, item, candidate, origins, label:item?.label ?? label, date:item?.date ?? candidate?.date ??
+      (kind === 'alarm' && selection === todayKey() ? dateKey(local) : selection),
+      time:item?.time ?? candidate?.time ?? (kind === 'alarm' ? (selection === todayKey() ? timeKey(local) : '09:00') : ''),
+      enabled:item?.enabled ?? (kind !== 'deadline')};
+    switchPage('form', false);
+    if (window.matchMedia('(pointer: fine)').matches) {
+      modal.querySelector('#planner-title-input')?.focus({preventScroll:true});
+    } else {
+      modal.querySelector('.planner-close')?.focus({preventScroll:true});
+    }
+  }
+  function updateWorkspace(change) {
+    if (!isReady() || closing) return;
+    db.planner = {items: change(currentItems())};
+    persistDb();
+    return flushDb();
+  }
+  function rowFor(item) {
+    const row = tag('li','planner-item');
+    row.dataset.plannerId = item.id;
+    row.classList.toggle('is-done', item.done);
+    const type = tag('span','planner-kind',icon[item.kind] + ' ' + t(item.kind));
+    type.dataset.kind = item.kind;
+    const top = tag('div','planner-item-top');
+    const name = tag('strong','planner-item-name',item.label);
+    top.append(name,type);
+    const meta = tag('div','planner-meta');
+    meta.append(tag('span','',fullDate(item.date) + (item.time ? ' · ' + item.time : '')));
+    if (item.done) meta.append(tag('span','planner-tag',t('finished')));
+    else if (item.kind === 'timer') {
+      const text = tag('span','planner-tag planner-countdown');
+      text.dataset.timerDue = item.dueAt;
+      text.textContent = item.dueAt > nowStamp() ? itemDuration(item.dueAt - nowStamp()) : t('expired');
+      meta.append(text);
+    } else if (item.enabled && item.dueAt > nowStamp()) meta.append(tag('span','planner-tag','🔔 '+t('notification')));
+    else if (item.enabled && item.dueAt <= nowStamp()) meta.append(tag('span','planner-tag',t('before')));
+    const actions = tag('div','planner-actions');
+    const setDone = button(item.done ? t('undo') : t('done'), async () => {
+      setDone.disabled = true;
+      try {
+        await updateWorkspace(items => items.map(i => i.id === item.id ? {...i,done:!i.done} : i));
+        refresh();
+        setStatus(t(item.done ? 'reopened' : 'finished'));
+      } catch (e) { setDone.disabled = false; setStatus(t('error')); showStorageError(e); }
+    }, 'planner-button subtle');
+    const edit = button(t('edit'), () => launchForm(item.kind, null, item), 'planner-button subtle');
+    const remove = button(t('remove'), async () => {
+      if (!window.confirm(t('confirm'))) return;
+      remove.disabled = true;
+      try {
+        await updateWorkspace(items => items.filter(i => i.id !== item.id));
+        refresh();
+      } catch (e) { remove.disabled = false; setStatus(t('error')); showStorageError(e); }
+    }, 'planner-button danger');
+    actions.append(setDone,edit,remove);
+    const b = db.boards.find(x => x.id === item.boardId);
+    if (b && page !== 'note') {
+      const n = b.notes.some(x => x.id === item.noteId);
+      actions.prepend(button('↗ ' + t(n ? 'openNote' : 'openBoard'), () => jumpTo(item), 'planner-button subtle'));
+    }
+    row.append(top,meta,actions);
+    return row;
+  }
+  function list(target, items, empty) {
+    if (!items.length) { target.append(tag('p','planner-muted',t(empty))); return; }
+    const ul = tag('ul','planner-list');
+    const ordered = [...items].sort((a,b) => Number(a.done) - Number(b.done) || a.dueAt - b.dueAt || a.id.localeCompare(b.id));
+    // Render optional long lists in manageable chunks, not thousands of buttons.
+    let offset = 0;
+    const more = button('＋ ' + (uiLang() === 'ru' ? 'Показать ещё' : 'Show more'), () => append(), 'planner-button subtle');
+    function append() {
+      for (const item of ordered.slice(offset, offset + 40)) ul.append(rowFor(item));
+      offset += 40;
+      more.hidden = offset >= ordered.length;
+      tick();
+    }
+    target.append(ul,more);
+    append();
+  }
+  function renderCalendar() {
+    const main = tag('div','planner-columns');
+    const cal = tag('section','planner-month');
+    const side = tag('section','planner-agenda');
+    const controls = tag('div','planner-month-controls');
+    const move = diff => {
+      const d = monthDate(month.getFullYear(), month.getMonth() + diff);
+      if (d.getFullYear() < MIN_YEAR || d.getFullYear() > MAX_YEAR) return;
+      setDay(dateKey(d));
+      render();
+      modal.querySelector(diff < 0 ? '#planner-prev' : '#planner-next')?.focus();
+    };
+    const prev = button('‹', () => move(-1), 'planner-icon'), next = button('›', () => move(1), 'planner-icon');
+    prev.id = 'planner-prev'; next.id = 'planner-next';
+    prev.title = t('prev'); next.title = t('next');
+    prev.setAttribute('aria-label',t('prev')); next.setAttribute('aria-label',t('next'));
+    prev.disabled = month.getFullYear() === MIN_YEAR && month.getMonth() === 0;
+    next.disabled = month.getFullYear() === MAX_YEAR && month.getMonth() === 11;
+    controls.append(prev,tag('h3','planner-month-name',dateFmt(month,{month:'long',year:'numeric'})),next);
+    const grid = tag('div','planner-grid');
+    for (const weekday of t('week')) grid.append(tag('span','planner-weekday',weekday));
+    const all = currentItems(), today = todayKey(), days = new Map();
+    for (const i of all) {
+      const day = days.get(i.date) || {deadline:0,alarm:0,timer:0,done:0};
+      ++day[i.done ? 'done' : i.kind];
+      days.set(i.date, day);
+    }
+    const base = (month.getDay() + 6) % 7;
+    for (let j = 0; j < 42; ++j) {
+      const d = new Date(month.getFullYear(), month.getMonth(), 1 + j - base, 12), k = dateKey(d);
+      const b = button(String(d.getDate()), () => {
+        setDay(k);
+        render();
+        modal.querySelector(`[data-planner-day="${k}"]`)?.focus({preventScroll:true});
+      },'planner-day');
+      b.disabled = !readDate(k);
+      b.dataset.plannerDay = k;
+      b.setAttribute('aria-pressed',String(k === selection));
+      b.classList.toggle('planner-other-month',d.getMonth() !== month.getMonth());
+      if (k === today) b.setAttribute('aria-current','date');
+      const day = days.get(k);
+      const total = day ? day.deadline + day.alarm + day.timer + day.done : 0;
+      b.setAttribute('aria-label',dateFmt(d,{dateStyle:'full'}) + (total ? ` · ${total}` : ''));
+      if (total) {
+        const dots = tag('span','planner-dots');
+        dots.setAttribute('aria-hidden','true');
+        for (const [kind,count] of Object.entries(day)) if (count) {
+          const dot = tag('i');
+          dot.dataset.kind = kind;
+          dots.append(dot);
+        }
+        b.append(dots);
+      }
+      grid.append(b);
+    }
+    cal.append(controls,grid);
+    side.append(tag('h3','planner-day-name',fullDate(selection)));
+    const actions = tag('div','planner-actions planner-primary-actions');
+    actions.append(button('＋ '+t('addDeadline'), () => launchForm('deadline'), 'planner-button primary'),
+      button(icon.alarm+' '+t('addAlarm'), () => launchForm('alarm')),
+      button(icon.timer+' '+t('addTimer'), () => launchForm('timer')));
+    side.append(actions);
+    list(side,all.filter(i => i.date === selection),'noItems');
+    main.append(cal,side);
+    body.append(main);
+  }
+  function renderNote() {
+    const intro = tag('p','planner-muted',t('local'));
+    body.append(intro);
+    if (!suggestions.length) body.append(tag('p','planner-muted',t('missing')),tag('p','planner-example',t('example')));
+    else {
+      body.append(tag('h3','',t('found')));
+      const result = tag('ul','planner-list');
+      for (const s of suggestions) {
+        const row = tag('li','planner-item');
+        row.append(tag('strong','planner-item-name',fullDate(s.date) + (s.time ? ' · ' + s.time : '')),
+          tag('div','planner-example','«' + s.source + '»'),
+          button(t('choose'), () => launchForm('deadline',s), 'planner-button primary'));
+        result.append(row);
+      }
+      body.append(result);
+    }
+    const ctx = noteContext;
+    if (ctx) {
+      list(body,currentItems().filter(x => x.boardId === ctx.boardId && x.noteId === ctx.noteId),'emptyAll');
+    }
+    body.append(button('＋ ' + t('addDeadline'), () => launchForm('deadline'), 'planner-button subtle'));
+  }
+  function field(name, id, type, value) {
+    const label = tag('label','planner-field');
+    const input = tag('input','planner-input');
+    input.id = id;
+    input.name = id;
+    input.type = type;
+    input.value = value;
+    label.append(tag('span','',name),input);
+    return {label,input};
+  }
+  function renderForm() {
+    const box = tag('form','planner-form');
+    const {item,kind,candidate} = form;
+    if (candidate) box.append(tag('p','planner-example','«' + candidate.source + '»'));
+    const title = field(t('title'),'planner-title-input','text',form.label);
+    title.input.maxLength = 120;
+    title.input.placeholder = t(kind);
+    box.append(title.label);
+    const pair = tag('div','planner-field-pair');
+    const date = field(t('date'),'planner-date-input','date',form.date);
+    date.input.min = MIN_YEAR + '-01-01';
+    date.input.max = MAX_YEAR + '-12-31';
+    const time = field(t('time') + (kind === 'deadline' ? ' · ' + t('optional') : ''),'planner-time-input','time',form.time);
+    const mins = field(t('minute'),'planner-minutes-input','number','5');
+    const secs = field(t('second'),'planner-seconds-input','number','0');
+    mins.input.inputMode = secs.input.inputMode = 'numeric';
+    mins.input.min = secs.input.min = '0';
+    mins.input.max = '10080'; secs.input.max = '59';
+    mins.input.step = secs.input.step = '1';
+    date.input.required = true;
+    time.input.required = kind === 'alarm';
+    pair.append(...(kind === 'timer' ? [mins.label,secs.label] : [date.label,time.label]));
+    box.append(pair);
+    const enabled = tag('input');
+    enabled.id = 'planner-remind-input';
+    enabled.type = 'checkbox';
+    enabled.checked = form.enabled;
+    const enabledLabel = tag('label','planner-check');
+    enabledLabel.append(enabled,tag('span','',t('notification')));
+    box.append(enabledLabel);
+    if (kind === 'deadline') box.append(tag('p','planner-muted',t('defaultTime')));
+    const actions = tag('div','planner-actions');
+    const submit = tag('button','planner-button primary',t(kind === 'timer' ? 'start' : 'save'));
+    submit.type = 'submit';
+    actions.append(submit,button(t('back'),returnToPrevious,'planner-button subtle'));
+    box.append(actions);
+    box.addEventListener('submit',async e => {
+      e.preventDefault();
+      if (submit.disabled || !form) return;
+      const editing = form, old = editing.item;
+      let key = date.input.value, timeValue = time.input.value || null;
+      let when = dueAt(key,timeValue);
+      if (kind === 'timer') {
+        const m = Number(mins.input.value), s = Number(secs.input.value), seconds = m * 60 + s;
+        if (!Number.isInteger(m) || !Number.isInteger(s) || m < 0 || s < 0 || s > 59 || seconds < 1 || seconds > 604800) {
+          setStatus(t('badDuration')); return;
+        }
+        when = nowStamp() + seconds * 1000;
+        key = dateKey(new Date(when)); timeValue = timeKey(new Date(when));
+      } else if (!Number.isFinite(when) || (kind === 'alarm' && !timeValue)) {
+        setStatus(t('badDate')); return;
+      }
+      const alert = enabled.checked;
+      const unchangedPast = old && old.dueAt === when && old.enabled;
+      if (alert && when <= nowStamp() && !unchangedPast) { setStatus(t('past')); return; }
+      if (!old && currentItems().length >= MAX_ITEMS) { setStatus(t('saturated')); return; }
+      const origins = old ?? editing.origins;
+      const titleText = labelText(title.input.value) || t(kind);
+      if (!old && kind === 'deadline' && origins?.noteId && currentItems().some(i => i.boardId === origins.boardId &&
+          i.noteId === origins.noteId && i.kind === kind && i.date === key && i.time === timeValue)) {
+        setStatus(t('duplicate')); return;
+      }
+      let id = old?.id ?? editing.id;
+      if (!id) {
+        do {
+          const bytes = crypto.getRandomValues(new Uint8Array(12));
+          id = 'p-' + Array.from(bytes,b => b.toString(16).padStart(2,'0')).join('');
+        } while (currentItems().some(i => i.id === id));
+        editing.id = id;
+      }
+      const entry = {id,kind,date:key,time:timeValue,dueAt:when,label:titleText,enabled:alert,
+        boardId:origins?.boardId ?? null,noteId:origins?.noteId ?? null,done:kind === 'timer' ? false : old?.done ?? false};
+      submit.disabled = true;
+      if (alert) prepareSound();
+      setStatus(t('pending'));
+      try {
+        await updateWorkspace(items => [...items.filter(i => i.id !== id),entry]);
+        if (form !== editing || !isOpen()) return;
+        form = null;
+        setDay(key);
+        if (previousPage === 'note') refreshBadge();
+        switchPage(previousPage);
+        setStatus(t('added'));
+      } catch (err) {
+        submit.disabled = false;
+        setStatus(t('error'));
+        showStorageError(err);
+      }
+    });
+    body.append(box);
+  }
+  function render() {
+    if (!isOpen()) return;
+    modal.replaceChildren();
+    const top = tag('header','planner-top');
+    const identity = tag('div','planner-heading-wrap');
+    identity.append(tag('span','planner-kicker','FNS · ' + t('calendar')));
+    const title = page === 'form' ? t(form.item ? 'edit' : form.kind) :
+      page === 'note' ? t('noteTitle') : page === 'alerts' ? t('alerts') : t('calendar');
+    heading = tag('h2','',title);
+    heading.id = 'planner-heading';
+    identity.append(heading);
+    const closeButton = button('×', () => close(), 'planner-icon planner-close');
+    closeButton.setAttribute('aria-label',t('close'));
+    top.append(identity,closeButton);
+    body = tag('div','planner-content');
+    modal.append(top,body);
+    if (page !== 'form') {
+      const tabs = tag('nav','planner-tabs');
+      const monthBtn = button('📅 ' + t('calendar'), () => switchPage('calendar'));
+      const alarmsBtn = button('⏰ ' + t('alerts'), () => switchPage('alerts'));
+      if (page === 'calendar') {
+        monthBtn.setAttribute('aria-current','page');
+        tabs.append(button(t('today'), () => {setDay(todayKey());render(); modal.querySelector('[aria-current="date"]')?.focus();}));
+      }
+      if (page === 'alerts') alarmsBtn.setAttribute('aria-current','page');
+      tabs.prepend(monthBtn,alarmsBtn);
+      body.append(tabs);
+    }
+    if (page === 'calendar') renderCalendar();
+    else if (page === 'note') renderNote();
+    else if (page === 'form') renderForm();
+    else {
+      const actions = tag('div','planner-actions planner-primary-actions');
+      actions.append(button('＋ '+t('addDeadline'), () => launchForm('deadline'), 'planner-button primary'),
+        button(icon.alarm+' '+t('addAlarm'), () => launchForm('alarm')),
+        button(icon.timer+' '+t('addTimer'), () => launchForm('timer')));
+      body.append(actions);
+      list(body,currentItems(),'emptyAll');
+    }
+    const foot = tag('footer','planner-footer');
+    const hint = tag('p','planner-muted',nativeHint());
+    hint.id = 'planner-native-hint';
+    const announcement = tag('div','planner-announcement',status);
+    announcement.id = 'planner-announcement';
+    announcement.setAttribute('aria-live','polite');
+    const exact = button(t('exactSettings'), async () => {
+      exactRequested = true;
+      try {
+        const result = await window.fnsWin.openExactAlarmSettings();
+        if (result === false || result?.opened === false) { exactRequested = false; setStatus(t('exactUnavailable')); }
+      } catch {
+        exactRequested = false;
+        setStatus(t('exactUnavailable'));
+      }
+    },'planner-button subtle');
+    exact.id = 'planner-exact-request';
+    exact.hidden = true;
+    foot.append(hint,exact,announcement);
+    modal.append(foot,toastArea);
+    updateNativeHint();
+    tick();
+  }
+  window.fnsWin?.onBack?.(() => {
+    if (!isOpen()) return false;
+    if (page === 'form') returnToPrevious(); else close();
+    return true;
+  });
+  Object.defineProperty(window,'fnsPlanner',{value:Object.freeze({clean:core.clean,refresh,boot,afterSave,remindersForSave})});
+})();
+
+/* Export readable documents without replacing the lossless .fns.json route. */
+(() => {
+  'use strict';
+  if (!FNS_NATIVE) return;
+  const terms = {
+    ru: ['Документ', 'Экспорт доски', 'Экспорт заметки', 'Выбери формат', 'Сохранить', 'Отмена', 'Заметка', 'Не удалось сохранить файл'],
+    be: ['Дакумент', 'Экспарт дошкі', 'Экспарт нататкі', 'Абяры фармат', 'Захаваць', 'Адмена', 'Нататка', 'Не ўдалося захаваць файл'],
+    en: ['Document', 'Export board', 'Export note', 'Choose a format', 'Save', 'Cancel', 'Note', 'Could not save the file'],
+    de: ['Dokument', 'Tafel exportieren', 'Notiz exportieren', 'Format wählen', 'Speichern', 'Abbrechen', 'Notiz', 'Datei konnte nicht gespeichert werden'],
+    fr: ['Document', 'Exporter le tableau', 'Exporter la note', 'Choisir un format', 'Enregistrer', 'Annuler', 'Note', 'Impossible d’enregistrer le fichier'],
+    zh: ['文档', '导出看板', '导出笔记', '选择格式', '保存', '取消', '笔记', '无法保存文件'],
+    hi: ['दस्तावेज़', 'बोर्ड निर्यात करें', 'नोट निर्यात करें', 'फ़ॉर्मैट चुनें', 'सहेजें', 'रद्द करें', 'नोट', 'फ़ाइल सहेजी नहीं जा सकी'],
+    ja: ['文書', 'ボードを書き出す', 'ノートを書き出す', '形式を選択', '保存', 'キャンセル', 'ノート', 'ファイルを保存できませんでした']
+  };
+  const labels = () => terms[lang()] || terms.en;
+  const create = (tag, id, text) => {
+    const item = document.createElement(tag);
+    if (id) item.id = id;
+    if (text) item.textContent = text;
+    return item;
+  };
+  const dialog = create('dialog', 'fnsDocExport');
+  dialog.setAttribute('aria-labelledby', 'fnsDocExportTitle');
+  const css = create('style');
+  css.textContent = '#fnsDocExport{max-width:min(360px,calc(100vw - 42px));width:100%;box-sizing:border-box;color:#fff;background:#251937;border:1px solid #9375c4;border-radius:16px;padding:22px;font:inherit;box-shadow:0 12px 50px #0009}#fnsDocExport::backdrop{background:#100824a6}#fnsDocExportTitle{font-size:20px;margin:0 0 15px}#fnsDocExportFormat{display:block;width:100%;min-height:44px;background:#351f4d;color:white;border:1px solid #8060a5;border-radius:8px;padding:4px 10px;font:inherit;margin:7px 0 18px}#fnsDocExport>div{display:flex;justify-content:flex-end;gap:8px}#fnsDocNote{margin-inline-start:auto}#fnsDocBoard,#fnsDocNote{white-space:nowrap}';
+  document.head.append(css);
+  const title = create('h2','fnsDocExportTitle');
+  const label = create('label','fnsDocExportLabel');
+  label.htmlFor = 'fnsDocExportFormat';
+  const format = create('select','fnsDocExportFormat');
+  for (const [value,name] of [
+    ['pdf','PDF (.pdf)'], ['docx','Word (.docx)'], ['pptx','PowerPoint (.pptx)'],
+    ['txt','TXT (.txt)'], ['md','Markdown (.md)']
+  ]) {
+    const opt = create('option',null,name);
+    opt.value = value;
+    format.append(opt);
+  }
+  const actions = create('div');
+  const saveButton = create('button','fnsDocSave');
+  const cancel = create('button','fnsDocCancel');
+  for (const item of [saveButton,cancel]) {
+    item.type = 'button';
+    item.className = 'btn blue';
+    actions.append(item);
+  }
+  cancel.addEventListener('click', () => dialog.close());
+  dialog.append(title,label,format,actions);
+  document.body.append(dialog);
+
+  let mode = '';
+  let busy = false;
+  let boardBtn, noteBtn;
+  const updateLabels = () => {
+    const t=labels();
+    for (const [item,name] of [[boardBtn,t[1]], [noteBtn,t[2]]]) {
+      if (!item) continue;
+      item.textContent = '⇩ ' + t[0];
+      item.setAttribute('aria-label',name);
+      item.title = name;
+    }
+  };
+  const show = kind => () => {
+    if (busy || (kind === 'note' ? !focusNote : !state.id)) return;
+    mode = kind;
+    const t = labels();
+    title.textContent = t[kind === 'note' ? 2 : 1];
+    label.textContent = t[3];
+    saveButton.textContent = t[4];
+    cancel.textContent = t[5];
+    if (!dialog.open) dialog.showModal();
+  };
+  const button = (id,kind) => {
+    const node = create('button',id);
+    node.type = 'button';
+    node.className = 'btn blue';
+    node.addEventListener('click',show(kind));
+    return node;
+  };
+  // Mount after the same startup event relocates the existing controls on phones.
+  addEventListener('DOMContentLoaded',() => {
+    boardBtn = button('fnsDocBoard','board');
+    noteBtn = button('fnsDocNote','note');
+    document.getElementById('shareBtn')?.after(boardBtn);
+    document.getElementById('nfStats')?.before(noteBtn);
+    updateLabels();
+    new MutationObserver(updateLabels).observe(document.documentElement,{
+      attributes:true,attributeFilter:['lang']
+    });
+  },{once:true});
+
+  // Keep the existing note editor snapshot in the application's state.
+  function model(note, title) {
+    ensureHtml(note);
+    const html = window.fnsClean.html(
+      (note.html || '') + (Array.isArray(note.imgs) ? note.imgs.map(imgFigHtml).join('') : '')
+    );
+    return {title, html};
+  }
+  saveButton.addEventListener('click',async () => {
+    if (busy || (mode === 'note' ? !focusNote : !state.id)) return;
+    const t = labels();
+    try {
+      busy = true;
+      saveButton.disabled = true;
+      snapshotEditor();
+      const once = mode === 'note';
+      const index = Math.max(0,state.notes.findIndex(n => n.id === focusNote?.id));
+      const title = once ? t[6] + ' ' + (index + 1) : (state.name || 'FNS');
+      const notes = once ? [model(focusNote, title)] :
+        state.notes.map((note,i)=>model(note, t[6] + ' ' + (i + 1)));
+      const chosen = format.value;
+      dialog.close();
+      await progress(window.fnsWin.export(title, {title,notes}, chosen));
+    } catch (error) {
+      dialog.close();
+      alert(t[7] + '\n' + error.message);
+    } finally {
+      busy = false;
+      saveButton.disabled = false;
+    }
+  });
+  dialog.addEventListener('keydown', e => {
+    if (e.key === 'Escape') e.stopPropagation();
+  });
+})();
+
 </script>
 
 <script>
@@ -2366,6 +4107,7 @@ function playStarCutscene(opts = {}) {
     if (done) return;
     done = true;
     if (raf) cancelAnimationFrame(raf);
+    window.fnsDismissCutscene = null;
     el.onclick = null;
     document.removeEventListener('keydown', cleanupKeys);
     el.style.opacity = '0';
@@ -2374,6 +4116,7 @@ function playStarCutscene(opts = {}) {
       try { onDone(); } catch (err) { console.error('playStarCutscene onDone error:', err); }
     }
   }
+  window.fnsDismissCutscene = finish;
   el.onclick = finish;
   document.addEventListener('keydown', cleanupKeys);
 
