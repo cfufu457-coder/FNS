@@ -3,6 +3,7 @@
 import argparse
 from base64 import b64encode
 import hashlib
+import os
 from pathlib import Path
 import re
 import sys
@@ -12,7 +13,12 @@ OUT = ASSETS / "index.html"
 
 
 CORE = ("fonts.css", "sanitize.js", "bridge.js", "storage.js", "interchange.js")
-FEATURES = ("mobile.css", "touch.js", "font-picker.js", "planner.css", "planner-core.js", "planner.js", "document-export.js")
+FEATURES = (
+    "mobile.css", "touch.js", "font-picker.js", "planner.css", "planner-core.js",
+    "planner.js", "document-export.js", "daily.css", "daily.js",
+    "navigator.css", "navigator.js", "onboarding.css", "onboarding.js",
+    "assistant-profile.css", "assistant-profile.js",
+)
 
 
 def build(partial=False):
@@ -29,6 +35,18 @@ def build(partial=False):
         if not text.strip() or re.search(r"</(?:script|style)\b", text, re.I):
             raise ValueError(f"Invalid fragment: {fragment}")
         template = template.replace(needle, text)
+    # Assets optional by design: a publisher may distribute source without
+    # a privately licensed character image. Only the rendered sprite is used.
+    path = Path(os.environ["FNS_MASCOT_FILE"]) if os.environ.get("FNS_MASCOT_FILE") else ASSETS / "mascot.webp"
+    mascot_css = ""
+    if path.is_file():
+        art = path.read_bytes()
+        if len(art) > 85_000 or art[:4] != b"RIFF" or art[8:12] != b"WEBP":
+            raise ValueError("Expected WebP mascot, up to 85 KiB")
+        mascot_css = ':root{--fns-mascot-image:url("data:image/webp;base64,' + b64encode(art).decode("ascii") + '")}'
+    if template.count("@FNS_MASCOT_CSS@") != 1:
+        raise ValueError("Expected one mascot slot")
+    template = template.replace("@FNS_MASCOT_CSS@", mascot_css)
     scripts = re.findall(r"<script>(.*?)</script>", template, flags=re.DOTALL)
     if not scripts or len(scripts) != template.count("<script") or "<!-- include:" in template:
         raise ValueError("Unexpected script tag or unexpanded include")

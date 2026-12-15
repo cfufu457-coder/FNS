@@ -297,6 +297,23 @@ unsafe fn handle(h: &Host, act: Action) {
                 null_mut(),
             );
         },
+        Action::OpenCreatorTwitch => unsafe {
+            let _ = g_app_info_launch_default_for_uri(
+                c"https://www.twitch.tv/cfufix_ktf".as_ptr(),
+                null_mut(),
+                null_mut(),
+            );
+        },
+        Action::Autostart { id, change } => {
+            let result = crate::autostart::request(change);
+            h.app.borrow_mut().platform_result(id, result);
+        }
+        Action::Speak { id, text, locale } => {
+            drop((text, locale)); // Desktop local speech is selected in its WebView.
+            h.app
+                .borrow_mut()
+                .platform_result(id, Ok(serde_json::Value::Bool(false)));
+        }
         Action::OpenExactAlarmSettings => {}
         Action::Reminders { id, alarms } => {
             drop(alarms); // Desktop reminders are delivered by the open window.

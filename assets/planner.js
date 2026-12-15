@@ -293,7 +293,7 @@
     modal.setAttribute('aria-modal','true');
     modal.addEventListener('cancel', e => { e.preventDefault(); close(); });
     document.addEventListener('keydown', e => {
-      if (!isOpen()) return;
+      if (!isOpen() || window.fnsDaily?.isOpen()) return;
       if (e.key === 'Escape') {
         e.preventDefault(); e.stopImmediatePropagation();
         if (page === 'form') returnToPrevious(); else close();
@@ -495,6 +495,7 @@
       button(icon.alarm+' '+t('addAlarm'), () => launchForm('alarm')),
       button(icon.timer+' '+t('addTimer'), () => launchForm('timer')));
     side.append(actions);
+    window.fnsDaily?.addCalendarCard(selection,side);
     list(side,all.filter(i => i.date === selection),'noItems');
     main.append(cal,side);
     body.append(main);
@@ -689,5 +690,7 @@
     if (page === 'form') returnToPrevious(); else close();
     return true;
   });
-  Object.defineProperty(window,'fnsPlanner',{value:Object.freeze({clean:core.clean,refresh,boot,afterSave,remindersForSave})});
+  Object.defineProperty(window,'fnsPlanner',{value:Object.freeze({
+    clean:core.clean,refresh,boot,afterSave,remindersForSave,isOpen,jumpTo
+  })});
 })();

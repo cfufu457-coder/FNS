@@ -51,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class MainActivity extends Activity {
     static final String APP_URL = "https://appassets.androidplatform.net/index.html";
     static final String FONT_CATALOG = "https://fonts.google.com/";
+    static final String CREATOR_TWITCH = "https://www.twitch.tv/cfufix_ktf";
     static final int PICK_FILE = 102, SAVE_FILE = 103, NOTIFICATION_PERMISSION = 104;
     static final int MAX_BYTES = 64 * 1024 * 1024;
     private static final int BACKGROUND = Color.rgb(20, 10, 40);
@@ -60,6 +61,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private File root;
     private ScheduledThreadPoolExecutor io;
+    private OfflineSpeech speech;
     private NativeSession session;     // I/O executor only
     private volatile boolean destroyed, trusted, foreground, loaded;
     private ValueCallback<Uri[]> chooseCallback;
@@ -97,6 +99,10 @@ public class MainActivity extends Activity {
             return t;
         });
         io.setRemoveOnCancelPolicy(true);
+        speech = new OfflineSpeech(this, (id, spoken) -> submit(() -> {
+            if (session != null) session.completeSpeech(id, spoken);
+            replies();
+        }));
         io.execute(() -> {
             try {
                 session = openNative(root);
@@ -222,6 +228,11 @@ public class MainActivity extends Activity {
 
     public final class Endpoint {
         @JavascriptInterface
+        public void stopSpeech(long through) {
+            if (trusted && !destroyed && speech != null) speech.stopThrough(through);
+        }
+
+        @JavascriptInterface
         public void postMessage(String raw) {
             // This bridge is visible only to the initial offline document
             // (CSP forbids any frames). Keep parsing and fsync off the UI thread.
@@ -268,13 +279,11 @@ public class MainActivity extends Activity {
             case "script": evaluate(command.optString("script")); break;
             case "close": finish(); break;
             case "cancelClose": askingCloseAt = 0; break;
-            case "fontCatalog":
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(FONT_CATALOG))
-                            .addCategory(Intent.CATEGORY_BROWSABLE));
-                } catch (ActivityNotFoundException missing) {
-                    android.widget.Toast.makeText(this, FONT_CATALOG, android.widget.Toast.LENGTH_LONG).show();
-                }
+            case "fontCatalog": openExternal(FONT_CATALOG); break;
+            case "creatorTwitch": openExternal(CREATOR_TWITCH); break;
+            case "speak":
+                if (speech != null) speech.request(command.optLong("id"),
+                        command.optString("text"), command.optString("locale"));
                 break;
             case "exactAlarmSettings":
                 if (Build.VERSION.SDK_INT >= 31) {
@@ -290,6 +299,16 @@ public class MainActivity extends Activity {
             case "export": prepareExport(command); break;
             case "reminders": syncReminders(command.optLong("id"), command.optJSONArray("alarms")); break;
             default: break;
+        }
+    }
+
+    private void openExternal(String fixedUrl) {
+        // Only application constants get here, never a URL from a note or IPC.
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl))
+                    .addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException missing) {
+            android.widget.Toast.makeText(this, fixedUrl, android.widget.Toast.LENGTH_LONG).show();
         }
     }
 
@@ -476,6 +495,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        if (speech != null) speech.foreground(true);
         if (web != null) web.onResume();
         evaluate("window.__fnsEvent?.('focus');");
         submit(() -> ReminderReceiver.restore(getApplicationContext()));
@@ -483,6 +503,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         foreground = false;
+        if (speech != null) speech.foreground(false);
         evaluate("window.__fnsEvent?.('suspend');");
         if (web != null) web.onPause();
         super.onPause();
@@ -517,6 +538,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         destroyed = true;
         trusted = false;
+        if (speech != null) speech.close();
         if (chooseCallback != null) chooseCallback.onReceiveValue(null);
         chooseCallback = null;
         if (web != null) {

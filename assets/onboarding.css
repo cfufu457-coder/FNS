@@ -1,0 +1,109 @@
+/* Transient Cfufix card and dedicated, keyboard-accessible walkthrough.
+   --fns-mascot-image is an optional, local-only data URL from the packaged asset. */
+#fnsCfufix[hidden],#fnsCfufixInvite[hidden],#fnsCfufixSpot[hidden]{display:none}
+#fnsCfufix,#fnsCfufixInvite{
+  position:fixed;z-index:68;box-sizing:border-box;color:#fff4ff;
+  border:1px solid #bc9af270;border-radius:20px;
+  background:linear-gradient(148deg,#321850f9,#211539fc);
+  box-shadow:0 12px 35px #0e05207d;backdrop-filter:blur(16px);
+  bottom:calc(18px + env(safe-area-inset-bottom,0px));
+}
+#fnsCfufix{
+  right:calc(16px + env(safe-area-inset-right,0px));width:min(360px,calc(100vw - 32px));
+  min-height:107px;display:grid;grid-template-columns:79px 1fr;gap:12px;
+  align-items:center;padding:11px 42px 11px 10px;
+  animation:fnsCfEnter 190ms ease-out both;
+}
+#fnsCfufix[data-phase="exit"]{
+  pointer-events:none;animation:fnsCfLeave 720ms cubic-bezier(.44,.07,.63,.94) both;
+}
+#fnsCfufix[data-phase="exit"] .fns-cfufix-art{animation:fnsCfWalk 180ms ease-in-out infinite alternate}
+.fns-cfufix-art{
+  flex:0 0 auto;display:grid;width:77px;height:93px;align-items:end;justify-items:center;
+  border-radius:17px;
+  background-image:var(--fns-mascot-image,radial-gradient(ellipse at 60% 45%,#ad73f581,transparent 71%));
+  background-position:center bottom;background-size:contain;background-repeat:no-repeat;
+}
+#fnsCfufix strong{display:block;color:#ecd1ff;font-size:13px;font-weight:800;letter-spacing:.025em;margin-bottom:4px;}
+#fnsCfufixText{font-size:14px;line-height:1.42;white-space:normal;overflow-wrap:anywhere}
+#fnsCfufixDismiss{
+  appearance:none;border:0;border-radius:10px;background:#ffffff13;color:#fff;
+  position:absolute;right:6px;top:6px;min-width:32px;min-height:32px;font-size:21px;cursor:pointer;
+}
+#fnsCfufixInvite{
+  left:calc(16px + env(safe-area-inset-left,0px));width:min(330px,calc(100vw - 32px));
+  padding:13px 15px;display:grid;gap:8px;
+}
+#fnsCfufixInvite strong{font-size:14px;color:#edceff}
+#fnsCfufixInviteActions,.fns-cfufix-tour-actions{
+  display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+}
+#fnsCfufixTour{
+  position:fixed;inset:0!important;margin:0;width:100vw;height:100dvh;
+  max-width:none;max-height:none;box-sizing:border-box;padding:0;
+  border:none;background:transparent;color:#fff;z-index:100000;
+}
+#fnsCfufixTour::backdrop{background:transparent}
+#fnsCfufixSpot{
+  position:absolute;pointer-events:none;border:2px solid #f1c0ff;
+  border-radius:13px;box-shadow:0 0 0 100vmax #130922a0,0 0 18px #edb4ffaa;
+}
+.fns-cfufix-tour-card{
+  position:absolute;right:max(12px,env(safe-area-inset-right,0px));
+  bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  box-sizing:border-box;width:min(410px,calc(100vw - 24px));
+  max-height:calc(100dvh - 28px);overflow:auto;
+  border:1px solid #b78ae193;border-radius:18px;background:linear-gradient(145deg,#30184d,#190f2c);
+  padding:15px;box-shadow:0 12px 40px #0009;
+}
+.fns-cfufix-tour-card[data-corner="top"]{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto}
+.fns-cfufix-tour-main{display:flex;align-items:center;gap:12px}
+.fns-cfufix-tour-main .fns-cfufix-art{width:63px;height:75px}
+#fnsCfufixStepCount{font-size:12px;font-weight:700;color:#dcb4fb}
+#fnsCfufixStepTitle{margin:.18em 0;font-size:19px;color:#fff}
+#fnsCfufixStepText{margin:.3em 0 .65em;line-height:1.42;font-size:14px;color:#f3e5ff}
+#fnsCfufixInvite button,#fnsCfufixTour button,#cfufixReplay{min-height:40px}
+#fnsCfufixDismiss:focus-visible,#fnsCfufixInvite button:focus-visible,#fnsCfufixTour button:focus-visible{
+  outline:2px solid #ffd1ff;outline-offset:2px;
+}
+@keyframes fnsCfEnter{from{transform:translateX(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fnsCfLeave{
+ from{transform:translateX(0);opacity:1}
+ 35%{transform:translateX(22%);opacity:1}
+ to{transform:translateX(calc(100% + 50px));opacity:.3}
+}
+@keyframes fnsCfWalk{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-3px) rotate(1.5deg)}}
+@media(max-width:670px){
+ #fnsCfufix{right:12px;width:min(342px,calc(100vw - 24px));grid-template-columns:59px 1fr;}
+ #fnsCfufix .fns-cfufix-art{width:57px;height:73px}
+ #fnsCfufixInvite{left:12px;width:min(335px,calc(100vw - 24px))}
+}
+@media(prefers-reduced-motion:reduce){
+ #fnsCfufix,#fnsCfufix[data-phase="exit"],#fnsCfufix[data-phase="exit"] .fns-cfufix-art{animation:none}
+}
+.fns-cfufix-art{
+  background-image:var(--fns-cfufix-idle,var(--fns-mascot-image,radial-gradient(ellipse at 60% 45%,#ad73f581,transparent 71%)));
+}
+#fnsCfufix[data-phase="exit"]{
+  border-color:transparent;background:none;box-shadow:none;backdrop-filter:none;
+}
+#fnsCfufix[data-phase="exit"] .fns-cfufix-art{
+  background-image:var(--fns-cfufix-exit,var(--fns-cfufix-idle,var(--fns-mascot-image,radial-gradient(ellipse at 60% 45%,#ad73f581,transparent 71%))));
+}
+#fnsCfufix[data-phase="exit"]>div,#fnsCfufix[data-phase="exit"]>button{visibility:hidden}
+.fns-cfufix-edit{
+  display:block;margin-top:3px;padding:2px 6px;min-height:27px;border:0;border-radius:7px;
+  background:#ffffff18;color:#f7d8ff;cursor:pointer;font:600 11px/1.1 inherit;
+}
+.fns-cfufix-edit[hidden]{display:none}
+.fns-cfufix-edit:focus-visible{outline:2px solid #ffd1ff;outline-offset:2px}
+@media(pointer:coarse){.fns-cfufix-edit{min-height:34px}}
+@media(prefers-reduced-motion:reduce){
+  #fnsCfufix[data-phase="exit"]{animation:fnsCfFade 125ms linear both}
+}
+@keyframes fnsCfFade{from{opacity:1}to{opacity:0}}
+/* A voice/card never steals taps from the canvas underneath the decoration. */
+#fnsCfufix,#fnsCfufixInvite{pointer-events:none}
+#fnsCfufix>button,#fnsCfufixEdit,#fnsCfufixInvite button{pointer-events:auto}
+#fnsCfufix[data-phase="exit"] button{pointer-events:none}
+.fns-cfufix-edit{font-family:inherit;font-weight:600;font-size:11px;line-height:1.1}

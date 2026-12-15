@@ -1,0 +1,299 @@
+/* FNS 2.2 navigation; note cards are references to the original board data.
+   All optional views are presentation choices, never storage deletions. */
+(() => {
+  'use strict';
+  const vocabulary={
+    ru:['Меню','Доски','Заметки','На сегодня','Календарь','Настройки','Закрепить меню','Открепить меню','Заметки со всех досок. Открой карточку, чтобы изменить оригинал.','Поиск по тексту и названиям досок','На досках пока нет заметок.','Ничего не найдено.','Пустая заметка','Показать ещё','Разделы и оформление','Показывать раздел «Заметки»','Показывать «На сегодня»','Показывать календарь','Стеклянная тема','Запускать при входе в систему','Не удалось изменить автозапуск.'],
+    be:['Меню','Дошкі','Нататкі','На сёння','Каляндар','Налады','Замацаваць меню','Адмацаваць меню','Нататкі ўсіх дошак. Адкрый картку, каб змяніць арыгінал.','Пошук па тэксце і назвах дошак','На дошках пакуль няма нататак.','Нічога не знойдзена.','Пустая нататка','Паказаць яшчэ','Раздзелы і афармленне','Паказваць раздзел «Нататкі»','Паказваць «На сёння»','Паказваць каляндар','Шкляная тэма','Запускаць пры ўваходзе ў сістэму','Не ўдалося змяніць аўтазапуск.'],
+    en:['Menu','Boards','Notes','Today','Calendar','Settings','Pin menu','Unpin menu','Notes from every board. Open a card to edit the original.','Search note text and board names','No notes on your boards yet.','No matching notes.','Empty note','Show more','Views and appearance','Show Notes','Show Today','Show Calendar','Frosted glass theme','Open on system sign-in','Could not update autostart.'],
+    de:['Menü','Boards','Notizen','Heute','Kalender','Einstellungen','Menü anheften','Menü lösen','Notizen aller Boards. Öffne eine Karte, um das Original zu bearbeiten.','Text und Boardnamen suchen','Noch keine Notizen auf deinen Boards.','Keine passenden Notizen.','Leere Notiz','Mehr anzeigen','Ansichten und Design','Notizen anzeigen','Heute anzeigen','Kalender anzeigen','Milchglas-Design','Bei der Anmeldung öffnen','Autostart konnte nicht aktualisiert werden.'],
+    fr:['Menu','Tableaux','Notes','Aujourd’hui','Calendrier','Réglages','Épingler le menu','Détacher le menu','Les notes de tous les tableaux. Ouvrez une carte pour modifier l’original.','Rechercher un texte ou un tableau','Aucune note pour le moment.','Aucun résultat.','Note vide','Afficher la suite','Vues et apparence','Afficher les notes','Afficher Aujourd’hui','Afficher le calendrier','Thème verre dépoli','Ouvrir à la connexion','Impossible de modifier le lancement automatique.'],
+    zh:['菜单','看板','便签','今天','日历','设置','固定菜单','取消固定菜单','汇总所有看板的便签。打开卡片即可编辑原件。','搜索便签正文和看板名称','看板上还没有便签。','未找到匹配的便签。','空白便签','显示更多','视图与外观','显示便签','显示今天','显示日历','磨砂玻璃主题','登录系统时启动','无法更改自动启动设置。'],
+    hi:['मेनू','बोर्ड','नोट','आज','कैलेंडर','सेटिंग्स','मेनू पिन करें','मेनू अनपिन करें','सभी बोर्ड के नोट। मूल नोट संपादित करने के लिए कार्ड खोलें।','नोट का टेक्स्ट और बोर्ड का नाम खोजें','बोर्ड पर अभी कोई नोट नहीं है।','मेल खाता नोट नहीं मिला।','खाली नोट','और दिखाएँ','दृश्य और रूप','नोट दिखाएँ','आज दिखाएँ','कैलेंडर दिखाएँ','धुँधला काँच थीम','लॉग इन करते ही खोलें','ऑटोस्टार्ट बदला नहीं जा सका।'],
+    ja:['メニュー','ボード','メモ','今日','カレンダー','設定','メニューを固定','固定を解除','すべてのボードのメモです。カードを開くと元のメモを編集できます。','メモの本文とボード名を検索','ボードにメモがありません。','一致するメモはありません。','空のメモ','もっと表示','ビューと外観','メモを表示','今日を表示','カレンダーを表示','すりガラステーマ','ログイン時に起動','自動起動を変更できませんでした。']
+  };
+  const labels=()=>vocabulary[lang()]||vocabulary.en;
+  const make=(tag,id=null,cls=null)=>{const el=document.createElement(tag);if(id)el.id=id;if(cls)el.className=cls;return el;};
+  const btn=(id,fn,cls)=>{const b=make('button',id,cls);b.type='button';b.addEventListener('click',fn);return b;};
+  const visible=()=>started&&!!db&&!closing;
+  const fine=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
+  const hover=matchMedia('(hover:hover) and (pointer:fine)');
+  let expanded=false,transient=false,route='boards',limit=100,queue=null,wrapLayoutQueued=false,hoverLeave=null;
+  let previousState=null;
+
+  const nav=make('aside','fnsNavigator'),rail=make('span','navRail');
+  nav.hidden=true;rail.setAttribute('aria-hidden','true');
+  const burger=btn('navToggle',()=>{
+    if(transient||!expanded){setExpanded(true);firstItem()?.focus();}
+    else if(!pinned()){setExpanded(false);burger.focus();}
+    else {togglePin();burger.focus();}
+  });
+  burger.textContent='☰';burger.setAttribute('aria-controls','navPanel');
+  const panel=make('nav','navPanel');
+  const navHead=make('div');navHead.setAttribute('role','heading');navHead.setAttribute('aria-level','2');
+  const navItems=make('div','navItems');
+  const targets={};
+  for(const [key,icon] of [['boards','▦'],['notes','▤'],['today','◉'],['calendar','▣'],['settings','⚙']]){
+    const target=btn('nav'+key[0].toUpperCase()+key.slice(1),e=>{e.stopPropagation();open(key);});
+    const glyph=make('span',null,'nav-icon'), label=make('span');
+    glyph.textContent=icon;glyph.setAttribute('aria-hidden','true');target.append(glyph,label);
+    targets[key]={target,label};navItems.append(target);
+  }
+  const pin=btn('navPin',()=>togglePin());
+  pin.setAttribute('aria-pressed','false');
+  panel.append(navHead,navItems,pin);nav.append(rail,burger,panel);document.body.append(nav);
+
+  const notes=make('section','fnsNotes'),h=make('h2','fnsNotesTitle');
+  notes.hidden=true;notes.setAttribute('aria-labelledby','fnsNotesTitle');
+  const sub=make('p',null,'fns-notes-sub'),search=make('input','fnsNoteSearch');
+  search.type='search';search.autocomplete='off';search.spellcheck=false;
+  const feedback=make('p','fnsNotesFeedback');feedback.setAttribute('role','status');
+  const groups=make('div','fnsNoteGroups');
+  const more=btn('notesMore',()=>{limit+=100;renderNotes(true);},'btn dim2');
+  notes.append(h,sub,search,feedback,groups,more);document.body.append(notes);
+
+  const prefs=make('section','navPrefs'),prefsTitle=make('div',null,'tp-sec');
+  prefs.append(prefsTitle);
+  const keys=['showNotes','showToday','showCalendar','glassTheme'];
+  const options=Object.fromEntries(keys.map((key,i)=>{
+    const row=make('label',null,'tp-row'),label=make('span'),toggle=make('span',null,'switch');
+    const input=make('input','navPref-'+key),mark=make('i');
+    input.type='checkbox';input.addEventListener('change',()=>{
+      if(!visible())return;
+      db.settings[key]=input.checked;persistDb();sync();
+    });
+    toggle.append(input,mark);row.append(label,toggle);prefs.append(row);
+    return [key,{label,input,i}];
+  }));
+  const autoRow=make('label','navAutoStartRow','tp-row'),autoLabel=make('span');
+  const autoToggle=make('span',null,'switch'),autoStart=make('input','navAutoStart'),autoMark=make('i');
+  const autoStatus=make('span','navAutoStatus');
+  autoRow.hidden=true;autoStart.type='checkbox';autoStatus.setAttribute('role','status');
+  autoToggle.append(autoStart,autoMark);autoRow.append(autoLabel,autoToggle);prefs.append(autoRow,autoStatus);
+  themePanel.append(prefs);
+
+  let autostartLoaded=false,autostartStatus=false,autoBusy=false;
+  const movedTip={
+    ru:'Приложение переместилось. Выключи и снова включи автозапуск, чтобы обновить путь.',
+    be:'Праграма перамешчана. Выключы і ўключы аўтазапуск, каб абнавіць шлях.',
+    en:'The app was moved. Turn autostart off and on to update its path.',
+    de:'Die App wurde verschoben. Autostart aus- und wieder einschalten.',
+    fr:'L’application a été déplacée. Désactivez puis réactivez le lancement automatique.',
+    zh:'应用已移动。关闭再打开自动启动以更新路径。',
+    hi:'ऐप की जगह बदली है। पथ अपडेट करने के लिए ऑटोस्टार्ट बंद करके फिर चालू करें।',
+    ja:'アプリが移動しました。自動起動を一度オフにしてからオンにしてください。'
+  };
+  function showAutostart(data){
+    autoRow.hidden=data?.supported!==true;autostartStatus=data?.enabled===true;autoStart.checked=autostartStatus;
+    autoStatus.textContent=data?.moved===true?(movedTip[lang()]||movedTip.en):'';
+  }
+  async function loadAutostart(){
+    if(autoBusy||autostartLoaded||!['windows','linux'].includes(window.fnsWin.platform)||
+        typeof window.fnsWin.getAutostart!=='function')return;
+    autoBusy=true;autoStart.disabled=true;
+    try{
+      const data=await window.fnsWin.getAutostart();
+      autostartLoaded=true;
+      showAutostart(data);
+    }catch(_){autoRow.hidden=true;}
+    finally{autoBusy=false;autoStart.disabled=false;}
+  }
+  autoStart.addEventListener('change',async()=>{
+    if(!['windows','linux'].includes(window.fnsWin.platform)||autoRow.hidden||autoBusy||
+        typeof window.fnsWin.setAutostart!=='function')return;
+    autoBusy=true;autoStart.disabled=true;autoStatus.textContent='';
+    try{
+      const data=await window.fnsWin.setAutostart(autoStart.checked);
+      showAutostart(data);
+    }catch(e){autoStatus.textContent=labels()[20];console.warn('Autostart:', e.message);}
+    finally{autoStart.checked=autostartStatus;autoStart.disabled=false;autoBusy=false;}
+  });
+
+  function permitted(key){return db?.settings?.[key]!==false;}
+  function pinned(){return visible()&&fine.matches&&db.settings.navPinned===true;}
+  function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
+  function setExpanded(on,asHover=false){
+    clearTimeout(hoverLeave);
+    expanded=Boolean(on||pinned());transient=expanded&&asHover&&!pinned();
+    panel.hidden=!expanded;burger.setAttribute('aria-expanded',String(expanded));
+  }
+  function togglePin(){
+    if(!visible()||!fine.matches)return;
+    const was=pinned();
+    db.settings.navPinned=!was;persistDb();sync();
+    setExpanded(!was);
+    if(was)burger.focus();
+  }
+  function enterHover(e){
+    if(hover.matches&&e.pointerType==='mouse'&&!expanded&&!nav.hidden&&
+      !document.querySelector('dialog[open]'))setExpanded(true,true);
+  }
+  for(const el of [rail,burger])el.addEventListener('pointerenter',enterHover);
+  nav.addEventListener('pointerenter',()=>clearTimeout(hoverLeave));
+  nav.addEventListener('pointerleave',()=>{
+    if(transient&&!nav.contains(document.activeElement))hoverLeave=setTimeout(()=>{
+      if(transient&&!nav.matches(':hover')&&!nav.contains(document.activeElement))setExpanded(false);
+    },250);
+  });
+  nav.addEventListener('focusout',e=>{
+    if(transient&&!nav.contains(e.relatedTarget)&&!nav.matches(':hover'))setExpanded(false);
+  });
+  document.addEventListener('pointerdown',e=>{
+    if(expanded&&!pinned()&&!nav.contains(e.target))setExpanded(false);
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&dismiss()){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+  window.fnsWin.onBack(()=>dismiss());
+
+  function dismiss(){
+    if(document.querySelector('dialog[open]')||focusNote||themePanel.classList.contains('show')||
+      cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show'))return false;
+    if(expanded&&!pinned()){setExpanded(false);burger.focus();return true;}
+    if(route==='notes'){leaveNotes(true);return true;}
+    return false;
+  }
+  function didOpen(value){
+    window.dispatchEvent(new CustomEvent('fns-panechange',{detail:{route:value}}));
+  }
+  function routeMark(){for(const [key,{target}] of Object.entries(targets)){
+    if(key===route)target.setAttribute('aria-current','page');
+    else target.removeAttribute('aria-current');
+  }}
+  function sync(){
+    if(!visible())return;
+    nav.hidden=false;
+    const L=labels(),currentPin=pinned();
+    if(document.body.classList.contains('fns-nav-pinned')!==currentPin){
+      document.body.classList.toggle('fns-nav-pinned',currentPin);
+      if(!wrapLayoutQueued){wrapLayoutQueued=true;requestAnimationFrame(()=>{
+        wrapLayoutQueued=false;window.dispatchEvent(new Event('resize'));
+      });}
+    }
+    document.body.classList.add('fns-nav-ready');
+    document.body.dataset.fnsGlass=String(db.settings.glassTheme===true);
+    document.body.dataset.navHideCalendar=String(!permitted('showCalendar'));
+    burger.setAttribute('aria-label',L[0]);burger.title=L[0];
+    panel.setAttribute('aria-label',L[0]);navHead.textContent=L[0];
+    Object.values(targets).forEach(({label},i)=>{label.textContent=L[i+1];});
+    targets.notes.target.hidden=!permitted('showNotes');
+    targets.today.target.hidden=!permitted('showToday');
+    targets.calendar.target.hidden=!permitted('showCalendar');
+    pin.hidden=!fine.matches;pin.textContent=L[currentPin?7:6];pin.setAttribute('aria-pressed',String(currentPin));
+    h.textContent=L[2];sub.textContent=L[8];search.placeholder=L[9];
+    search.setAttribute('aria-label',L[9]);more.textContent=L[13];
+    prefsTitle.textContent=L[14];autoLabel.textContent=L[19];
+    for(const [key,{label,input,i}] of Object.entries(options)){
+      label.textContent=L[15+i];input.checked=key==='glassTheme'?db.settings[key]===true:permitted(key);
+    }
+    if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
+    if(route==='notes')renderNotes(true);
+    routeMark();setExpanded(expanded);
+  }
+
+  function showNotes(){
+    if(route!=='notes'){
+      previousState={boardId:state.id};
+      route='notes';notes.hidden=false;document.body.classList.add('fns-notes');
+      limit=100;renderNotes();routeMark();didOpen('notes');h.setAttribute('tabindex','-1');h.focus({preventScroll:true});
+    }
+  }
+  function leaveNotes(restore){
+    if(route!=='notes')return;
+    route='boards';notes.hidden=true;document.body.classList.remove('fns-notes');
+    const original=previousState;
+    previousState=null;routeMark();
+    if(restore&&state.id!==original?.boardId){
+      const b=db.boards.find(b=>b.id===original?.boardId);
+      if(b)enterBoard(b);
+      else if(state.id)goHome();
+    }
+    didOpen('boards');
+  }
+  function open(key){
+    if(!visible()||!Object.hasOwn(targets,key))return false;
+    if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
+        (key==='calendar'&&!permitted('showCalendar')))return false;
+    for (const [id,kind] of [['fnsDailyDialog','today'],['fnsPlannerDialog','calendar']]){
+      const prior=document.getElementById(id);
+      if(key!==kind&&prior?.hasAttribute('open'))prior.dispatchEvent(new Event('cancel',{cancelable:true}));
+    }
+    if(focusNote)closeNoteFocus(true);
+    if(key!=='settings')themePanel.classList.remove('show');
+    if(!pinned())setExpanded(false);
+    if(key==='notes'){showNotes();return true;}
+    if(key==='boards'){
+      const wasNotes=route==='notes';
+      leaveNotes(false);
+      if(state.id)goHome();
+      if(!wasNotes)didOpen(key);
+      return true;
+    }
+    if(key==='settings'){
+      if(!themePanel.classList.contains('show'))toggleTheme();
+      void loadAutostart();didOpen(key);return true;
+    }
+    if(key==='calendar'){
+      document.getElementById(state.id?'planner-launch-toolbar':'planner-launch-hubBtns')?.click();
+      didOpen(key);return true;
+    }
+    if(key==='today'&&typeof window.fnsDaily?.open==='function'){
+      window.fnsDaily.open();didOpen(key);return true;
+    }
+    return false;
+  }
+
+  function openNoteFromIndex(boardId,noteId){
+    if(!visible())return;
+    const selected=db.boards.find(b=>b.id===boardId),note=selected?.notes.find(n=>n.id===noteId);
+    if(!note){renderNotes(true);return;}
+    save();
+    if(state.id!==boardId)enterBoard(selected);
+    openNoteFocus(note,true);
+  }
+  function renderNotes(preserveScroll=false){
+    if(route!=='notes'||!visible())return;
+    const L=labels(),locale=lang(),q=search.value.trim().toLocaleLowerCase(locale);
+    const prev=preserveScroll?notes.scrollTop:0;
+    const frag=document.createDocumentFragment();
+    let shown=0,hasMore=false;
+    outer: for(const b of db.boards){
+      const name=b.name.trim()||T('noname');
+      const includeBoard=!q||name.toLocaleLowerCase(locale).includes(q);
+      let stack;
+      for(const n of b.notes){
+        const copy=typeof n.text==='string'?n.text:stripHtmlPreview(n.html);
+        if(!includeBoard&&!copy.toLocaleLowerCase(locale).includes(q))continue;
+        if(shown>=limit){hasMore=true;break outer;}
+        if(!stack){
+          const section=make('section',null,'fns-note-group'),title=make('h3');
+          title.textContent='▦ '+name;stack=make('div',null,'fns-note-stack');
+          section.append(title,stack);frag.append(section);
+        }
+        const card=btn(null,()=>openNoteFromIndex(b.id,n.id),'fns-note-preview');
+        card.dataset.boardId=b.id;card.dataset.noteId=n.id;
+        card.style.setProperty('--note-mark',n.flag||n.bg||'#9c69e7');
+        if(n.bg)card.style.background=noteBgCss(n.bg);
+        const excerpt=make('span',null,'fns-preview-copy'),date=make('span',null,'fns-preview-time');
+        excerpt.textContent=copy.trim().slice(0,320)||L[12];
+        date.textContent=fmtTs(n.updated||n.created);
+        card.append(excerpt,date);stack.append(card);shown++;
+      }
+    }
+    groups.replaceChildren(frag);
+    more.hidden=!hasMore;feedback.textContent=shown?'':L[q?11:10];
+    notes.scrollTop=prev;
+  }
+  search.addEventListener('input',()=>{
+    limit=100;clearTimeout(queue);queue=setTimeout(renderNotes,120);
+  });
+  const scene=new MutationObserver(()=>{if(route==='notes'&&!focusNote)renderNotes(true);});
+  scene.observe(noteFocus,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['inert']});
+  new MutationObserver(()=>{
+    if(themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
+  }).observe(themePanel,{attributes:true,attributeFilter:['class']});
+  fine.addEventListener('change',sync);
+  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,current:()=>route})});
+})();

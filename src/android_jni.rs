@@ -28,6 +28,7 @@ struct Session {
     ready: VecDeque<Action>,
     selected: Option<(u64, PathBuf)>,
     reminders: Option<u64>,
+    speech: Option<u64>,
 }
 
 impl Drop for Session {
@@ -85,6 +86,7 @@ fn open_session(root: PathBuf) -> Result<jlong, String> {
             ready: VecDeque::new(),
             selected: None,
             reminders: None,
+            speech: None,
         },
     );
     Ok(id)
@@ -118,7 +120,21 @@ fn action(session: &mut Session, next: Action) -> Option<Value> {
         Action::Close => json!({"kind":"close"}),
         Action::CancelClose => json!({"kind":"cancelClose"}),
         Action::OpenFontCatalog => json!({"kind":"fontCatalog"}),
+        Action::OpenCreatorTwitch => json!({"kind":"creatorTwitch"}),
         Action::OpenExactAlarmSettings => json!({"kind":"exactAlarmSettings"}),
+        Action::Autostart { id, change } => {
+            let _ = change;
+            session
+                .app
+                .platform_result(id, Ok(json!({"supported":false,"enabled":false})));
+            return None;
+        }
+        Action::Speak { id, text, locale } => {
+            if let Some(old) = session.speech.replace(id) {
+                session.app.platform_result(old, Ok(json!(false)));
+            }
+            json!({"kind":"speak","id":id,"text":text,"locale":locale})
+        }
         Action::Reminders { id, alarms } => {
             if let Some(old) = session.reminders.replace(id) {
                 session
@@ -277,4 +293,23 @@ pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeRelease(
         .ok()
         .and_then(|mut lock| lock.remove(&handle));
     drop(old);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeCompleteSpeech(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    id: jlong,
+    spoken: jboolean,
+) {
+    if let Ok(mut map) = sessions().lock()
+        && let Some(s) = map.get_mut(&handle)
+        && s.speech
+            .is_some_and(|latest| Some(latest) == u64::try_from(id).ok())
+    {
+        s.speech = None;
+        s.app
+            .platform_result(id as u64, Ok(Value::Bool(spoken != 0)));
+    }
 }

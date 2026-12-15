@@ -25,8 +25,19 @@ SRC="$PROJ/android/app/src/main"
 mkdir -p "$WORK"/{gen,classes,dex,assetroot,apkroot}
 cp "$PROJ/assets/index.html" "$WORK/assetroot/"
 cp -a "$PROJ/licenses" "$WORK/assetroot/"
+MANIFEST="$SRC/AndroidManifest.xml"
+NAME="FNS"
+LINK=()
+if [[ "${FNS_ANDROID_PREVIEW:-}" == 1 ]]; then
+  # A separate package preserves every existing installation and workspace.
+  # ABI symbols and activity names remain the canonical Java package.
+  sed 's/android:label="@string\/app_name"/android:label="FNS Preview"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  MANIFEST="$WORK/AndroidManifest.xml"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.preview --custom-package org.fnsvault.fns)
+  NAME="FNS-Preview"
+fi
 "$BT/aapt2" compile --dir "$SRC/res" -o "$WORK/resources.zip"
-"$BT/aapt2" link -I "$SDK" --manifest "$SRC/AndroidManifest.xml" \
+"$BT/aapt2" link -I "$SDK" --manifest "$MANIFEST" "${LINK[@]}" \
   -A "$WORK/assetroot" --java "$WORK/gen" \
   --min-sdk-version 24 --target-sdk-version 35 \
   -o "$WORK/resources.apk" "$WORK/resources.zip"
@@ -70,10 +81,10 @@ if [[ -n "${FNS_SIGNING_KEY:-}" ]]; then
     --v3-signing-enabled true --v4-signing-enabled false --out "$WORK/signed.apk" "$WORK/aligned.apk"
   "$BT/apksigner" verify --verbose "$WORK/signed.apk"
   "$BT/zipalign" -c -P 16 4 "$WORK/signed.apk"
-  mv "$WORK/signed.apk" "$OUT/FNS.apk"
-  printf '%s\n' "$OUT/FNS.apk"
+  mv "$WORK/signed.apk" "$OUT/$NAME.apk"
+  printf '%s\n' "$OUT/$NAME.apk"
 else
   "$BT/zipalign" -c -P 16 4 "$WORK/aligned.apk"
-  mv "$WORK/aligned.apk" "$OUT/FNS-unsigned.apk"
-  printf '%s\n' "$OUT/FNS-unsigned.apk"
+  mv "$WORK/aligned.apk" "$OUT/$NAME-unsigned.apk"
+  printf '%s\n' "$OUT/$NAME-unsigned.apk"
 fi

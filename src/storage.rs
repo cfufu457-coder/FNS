@@ -95,7 +95,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 
 pub fn validate_export_workspace(value: &Value) -> Result<(), String> {
-    migration::validate_workspace_file(value)
+    migration::validate_portable_export(value)
 }
 
 pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {

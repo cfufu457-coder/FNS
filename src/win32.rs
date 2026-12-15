@@ -298,6 +298,26 @@ impl Host {
                         SW_SHOWNORMAL,
                     );
                 },
+                Some(Action::OpenCreatorTwitch) => unsafe {
+                    let _ = ShellExecuteW(
+                        Some(self.hwnd),
+                        w!("open"),
+                        w!("https://www.twitch.tv/cfufix_ktf"),
+                        PCWSTR::null(),
+                        PCWSTR::null(),
+                        SW_SHOWNORMAL,
+                    );
+                },
+                Some(Action::Autostart { id, change }) => {
+                    let result = crate::autostart::request(change);
+                    self.app.borrow_mut().platform_result(id, result);
+                }
+                Some(Action::Speak { id, text, locale }) => {
+                    drop((text, locale)); // Desktop local speech is selected in its WebView.
+                    self.app
+                        .borrow_mut()
+                        .platform_result(id, Ok(serde_json::Value::Bool(false)));
+                }
                 Some(Action::OpenExactAlarmSettings) => {}
                 Some(Action::Reminders { id, alarms }) => {
                     drop(alarms); // Desktop reminders are delivered by the open window.

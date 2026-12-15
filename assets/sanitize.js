@@ -240,12 +240,31 @@
     });
     const s = object(source.settings ?? {}), t = object(source.theme ?? {});
     if (['ru', 'be', 'en', 'de', 'fr', 'zh', 'hi', 'ja'].includes(s.lang)) settings.lang = s.lang;
-    for (const key of ['askTrain','transition','showShapes','showBlobs','alwaysOnTop','blurOnInactive','cutsceneOn']) {
+    for (const key of ['askTrain','transition','showShapes','showBlobs','alwaysOnTop','blurOnInactive','cutsceneOn','showNotes','showToday','showCalendar','navPinned','glassTheme']) {
       if (typeof s[key] === 'boolean') settings[key] = s[key];
     }
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    // Device-local Cfufix lifecycle. Interchange explicitly excludes it.
+    for (const key of ['cfufixEnabled','cfufixSpeech','cfufixTourDone']) {
+      if (typeof s[key] === 'boolean') settings[key] = s[key];
+    }
+    const lastVisit = s.cfufixLastVisitDay;
+    if (typeof lastVisit === 'string' && /^(?:20|21)\d{2}-\d{2}-\d{2}$/.test(lastVisit)) {
+      const ms = Date.parse(lastVisit + 'T00:00:00Z');
+      if (Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10) === lastVisit) {
+        settings.cfufixLastVisitDay = lastVisit;
+      }
+    }
+    if (Number.isInteger(s.cfufixLastVariant) && s.cfufixLastVariant >= 0 && s.cfufixLastVariant <= 2) {
+      settings.cfufixLastVariant = s.cfufixLastVariant;
+    }
+    if (s.assistantProfile && typeof s.assistantProfile === 'object' &&
+        window.fnsAssistantProfile?.clean) {
+      settings.assistantProfile = window.fnsAssistantProfile.clean(s.assistantProfile);
+    }
+    if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
     const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
     if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
     const font = s.customFont;
@@ -267,6 +286,10 @@
     if (!settings.customFont && settings.fontChoice === 'custom') settings.fontChoice = 'classic';
     for (const key of ['b1','b2','b3','thread']) if (hex.test(str(t[key]))) theme[key] = t[key];
     const workspace = {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+    if (source.days != null) {
+      if (!window.fnsDaily) fail();
+      workspace.days = window.fnsDaily.clean(source.days);
+    }
     if (source.planner != null) {
       if (!window.fnsPlannerCore) fail();
       workspace.planner = window.fnsPlannerCore.clean(source.planner, boards);

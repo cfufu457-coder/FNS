@@ -47,6 +47,42 @@
       console.warn('FNS window setting not applied:', cmd, err.message);
     });
   }
+  function speak(text, locale) {
+    text = String(text || '').trim();
+    locale = String(locale || '').toLowerCase();
+    if (!text || [...text].length > 200 || !/^[a-z]{2}(?:-[a-z0-9]{2,8}){0,2}$/.test(locale)) {
+      return Promise.resolve(false);
+    }
+    if (platform === 'android') return post('speak', {text, locale}).catch(() => false);
+    // No browser/remote voices: desktop WebViews may advertise installed
+    // local voices. No match means display the mascot's subtitle only.
+    if (!['windows', 'linux'].includes(platform)) return Promise.resolve(false);
+    try {
+      const synth = globalThis.speechSynthesis;
+      const language = locale.split('-')[0];
+      const voices = synth.getVoices().filter(v => v.localService === true &&
+        String(v.lang).toLowerCase().split(/[-_]/)[0] === language);
+      const voice = voices.find(v => String(v.lang).toLowerCase() === locale) || voices[0];
+      if (!voice) return Promise.resolve(false);
+      synth.cancel();
+      const phrase = new SpeechSynthesisUtterance(text);
+      phrase.voice = voice;
+      phrase.lang = voice.lang;
+      synth.speak(phrase);
+      return Promise.resolve(true);
+    } catch (e) { return Promise.resolve(false); }
+  }
+  function cancelSpeech() {
+    try {
+      if (platform === 'android') android.stopSpeech(next);
+      else if (['windows', 'linux'].includes(platform)) globalThis.speechSynthesis?.cancel();
+    } catch (e) { /* subtitle stays available */ }
+    return Promise.resolve();
+  }
+  if (['windows', 'linux'].includes(platform)) {
+    addEventListener('pagehide', cancelSpeech);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelSpeech(); });
+  }
   Object.defineProperties(window, {
     __fnsReply: { value(id, ok, payload) {
       const call = calls.get(id);
@@ -67,6 +103,13 @@
       native: !!transport,
       platform,
       openFontCatalog: () => post('fontCatalog'),
+      openCreatorTwitch: () => post('openCreatorTwitch'),
+      getAutostart: () => ['windows','linux'].includes(platform)
+        ? post('getAutostart') : Promise.resolve({supported:false,enabled:false}),
+      setAutostart: enabled => ['windows','linux'].includes(platform)
+        ? post('setAutostart', !!enabled) : Promise.resolve({supported:false,enabled:false}),
+      speak,
+      cancelSpeech,
       onBack: fn => on('back', fn),
       load: () => post('load'),
       save: data => post('save', data),

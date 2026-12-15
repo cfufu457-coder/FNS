@@ -45,6 +45,19 @@ fn main() -> Result<(), String> {
                 }
                 Action::OpenExactAlarmSettings => summary = "exact-alarm-settings",
                 Action::OpenFontCatalog => summary = "catalog", // Test never opens a browser.
+                Action::OpenCreatorTwitch => summary = "creator", // Test never opens a browser.
+                Action::Autostart { id, change } => {
+                    summary = "autostart";
+                    app.platform_result(
+                        id,
+                        Ok(json!({"supported":true,"enabled":change.unwrap_or(false)})),
+                    );
+                }
+                Action::Speak { id, text, locale } => {
+                    summary = "speak";
+                    drop((text, locale));
+                    app.platform_result(id, Ok(json!(false)));
+                }
                 Action::Reminders { id, alarms } => {
                     summary = "reminders";
                     alarm_count = Some(alarms.len());

@@ -1,0 +1,118 @@
+/* Match the board's purple glass palette while keeping day data easy to scan. */
+.daily-modal {
+  box-sizing:border-box; width:min(1020px,calc(100vw - 32px)); max-width:100%;
+  max-height:calc(100vh - 44px);max-height:calc(var(--fns-view-height,100dvh) - 44px);
+  margin:auto; padding:0; border:1px solid #6f5495;border-radius:22px;overscroll-behavior:contain;
+  background:#1b112d;color:#f8f2ff;color-scheme:dark;box-shadow:0 24px 96px #000b;
+  font:500 14px/1.5 Montserrat,system-ui,sans-serif;
+}
+.daily-modal::backdrop {background:#0b0615bc;backdrop-filter:blur(4px)}
+.daily-top {
+  padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;
+  align-items:start;background:linear-gradient(130deg,#3b2456,#271938 78%);border-bottom:1px solid #5b4081;
+}
+.daily-top h2 {margin:2px 0;font-size:clamp(21px,4vw,27px);line-height:1.2}
+.daily-kicker {font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#e5c4ff}
+.daily-today-date {margin:5px 0 0;color:#e2cdef;font-size:12px;overflow-wrap:anywhere}
+.daily-time {display:grid;gap:2px;text-align:right;padding-inline:5px;align-self:center}
+.daily-clock {font-weight:700;font-size:clamp(19px,4vw,26px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.daily-content {padding:16px 21px 14px}
+.daily-controls {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:15px}
+.daily-date-nav {display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:5px}
+.daily-switch {display:flex;gap:3px;padding:3px;background:#231733;border-radius:12px}
+.daily-button,.daily-icon,.daily-week-day {
+  min-height:40px;padding:8px 11px;background:#34204f;border:1px solid #6c4e94;border-radius:10px;
+  color:#faf0ff;font:600 13px/1.25 Montserrat,system-ui,sans-serif;cursor:pointer;overflow-wrap:anywhere;
+}
+.daily-button.primary,.daily-button[aria-pressed="true"] {background:#674496;border-color:#ad86df}
+.daily-button.danger {background:#43233e;color:#ffd2eb;border-color:#895575}
+.daily-icon {width:40px;flex:none;display:inline-grid;place-items:center;padding:0;font:500 21px/1 system-ui,sans-serif}
+.daily-icon:disabled,.daily-button:disabled {opacity:.48;cursor:default}
+.daily-modal :is(button,input,textarea,summary):focus-visible {
+  outline:2px solid #e8c3ff;outline-offset:2px
+}
+@media(hover:hover) {
+  .daily-modal button:hover:not(:disabled) {background:#543375;border-color:#d4a9f6}
+}
+.daily-input {
+  box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:8px 10px;
+  background:#2a1c3e;color:#fff;border:1px solid #79589e;border-radius:9px;
+  font:500 16px/1.35 Montserrat,system-ui,sans-serif;
+}
+.daily-input::placeholder {color:#bfa5d1}
+#daily-date-input {width:100%;min-width:0;max-width:100%}
+.daily-columns {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
+.daily-aside {display:grid;gap:12px;min-width:0}
+.daily-primary,.daily-block {min-width:0}
+.daily-block {background:#241738;border:1px solid #573d76;border-radius:14px;padding:13px}
+.daily-block h3,.daily-selected-date {font-size:16px;margin:0 0 10px;overflow-wrap:anywhere}
+.daily-selected-date {color:#eddaff;font-size:17px}
+.daily-field {display:grid;gap:4px;margin-bottom:9px;min-width:0;color:#e9d9f8;font-size:12px;font-weight:700}
+.daily-note {min-height:100px;resize:vertical;max-height:60vh}
+.daily-picture {margin:4px 0 11px}
+.daily-cover {
+  display:block;width:100%;max-height:260px;object-fit:contain;object-position:center;background:#171024;
+  border:1px solid #654880;border-radius:10px;margin-bottom:8px;
+}
+.daily-image-actions {display:flex;flex-wrap:wrap;gap:6px}
+.daily-checklist h4 {margin:8px 0 3px;color:#edddfb;font-size:14px}
+.daily-checklist h4 .daily-muted {margin-inline-start:5px;text-transform:none;font-weight:500}
+.daily-check-add {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.daily-check-add .daily-input {width:100%;min-width:0}
+.daily-muted {font-size:12px;color:#cfb7e0;margin:6px 0}
+.daily-status {color:#f5d2ff;font-size:12px;margin:7px 0 0}
+.daily-status:empty {display:none}
+.daily-time .daily-muted {margin:0;white-space:nowrap}
+.daily-rows {display:grid;gap:6px;list-style:none;padding:0;margin:7px 0 0}
+.daily-row {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;padding:7px 8px;
+  border:1px solid #594076;border-radius:9px;background:#2c1e43;font-size:13px;overflow-wrap:anywhere;
+}
+.daily-row>span:first-child {min-width:0}
+.daily-task {display:flex;gap:8px;align-items:flex-start;min-width:0;cursor:pointer;flex:1}
+.daily-task input {flex:none;width:17px;height:17px;accent-color:#c49bec;margin-top:2px}
+.daily-task span {min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.daily-row.done .daily-task span {color:#c1abcf;text-decoration:line-through}
+.daily-task-delete {min-height:34px;width:34px;font-size:17px}
+.daily-link {
+  display:inline-block;min-height:29px;width:auto;padding:4px 6px;font-size:11px;
+  margin-inline-start:3px;white-space:nowrap;vertical-align:middle;
+}
+.daily-chip,.daily-countdown {
+  flex:none;padding:2px 6px;border-radius:999px;border:1px solid #7d5da0;color:#f1ddff;font-size:11px;
+}
+.daily-chip.late {border-color:#a66a7a;color:#ffc8cc}
+.daily-countdown {font-size:12px;font-variant-numeric:tabular-nums;color:#c8f1ff;border-color:#60879a}
+.daily-countdown.expired {color:#f1daff;border-color:#7d5da0}
+.daily-alternates,.daily-alternate {padding:8px;border:1px solid #62477e;border-radius:10px;margin-top:9px}
+.daily-alternates summary,.daily-alternate summary {font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+.daily-preserve {white-space:pre-wrap;overflow-wrap:anywhere;color:#f4e3ff}
+.daily-week {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.daily-week-day {
+  min-width:0;min-height:86px;text-align:start;padding:9px;display:flex;flex-direction:column;align-items:flex-start;gap:6px
+}
+.daily-week-day[aria-current="date"] {border-color:#dbacf8;background:#51316c}
+.daily-week-date {font-size:11px;color:#e5c8fa}
+.daily-week-title {line-height:1.26;max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+.daily-week-badges {display:flex;flex-wrap:wrap;gap:4px}
+.daily-calendar-card {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere;margin:10px 0;justify-items:start}
+.daily-calendar-card .daily-muted {display:block;margin:0}
+@media(max-width:670px) {
+  .daily-modal {
+    width:calc(100vw - 18px);max-height:calc(100vh - 24px);max-height:calc(var(--fns-view-height,100dvh) - 24px);
+    border-radius:15px;
+  }
+  .daily-top {padding:12px;gap:8px}
+  .daily-content {padding:12px}
+  .daily-columns {grid-template-columns:minmax(0,1fr);gap:11px}
+  .daily-aside {grid-row:1;gap:8px}
+  .daily-block {padding:10px}
+  .daily-icon,.daily-button {min-height:42px}
+  .daily-controls .daily-button {padding-inline:7px;font-size:12px}
+  .daily-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .daily-switch {justify-self:start}
+  .daily-date-nav {grid-column:1/-1;grid-row:2}
+  .daily-time .daily-muted {font-size:10px}
+  .daily-week-day {min-height:82px}
+  .daily-row {font-size:12px}
+}

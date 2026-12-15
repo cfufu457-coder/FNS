@@ -24,7 +24,17 @@ pub(crate) enum Action {
     Close,
     CancelClose,
     OpenFontCatalog,
+    OpenCreatorTwitch,
     OpenExactAlarmSettings,
+    Autostart {
+        id: u64,
+        change: Option<bool>,
+    },
+    Speak {
+        id: u64,
+        text: String,
+        locale: String,
+    },
     Reminders {
         id: u64,
         alarms: Vec<Alarm>,
@@ -62,6 +72,13 @@ struct Export {
     content: Value,
     #[serde(default)]
     format: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Speech {
+    text: String,
+    locale: String,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -262,6 +279,10 @@ impl App {
     }
 
     pub(crate) fn reminders_result(&mut self, id: u64, result: Result<Value, String>) {
+        self.platform_result(id, result);
+    }
+
+    pub(crate) fn platform_result(&mut self, id: u64, result: Result<Value, String>) {
         self.pending.push_back(reply(id, result));
     }
 
@@ -354,7 +375,42 @@ impl App {
                 return Ok(Action::Reminders { id, alarms });
             }
             "fontCatalog" if data == "null" => Action::OpenFontCatalog,
+            "openCreatorTwitch" if data == "null" => Action::OpenCreatorTwitch,
             "openExactAlarmSettings" if data == "null" => Action::OpenExactAlarmSettings,
+            "getAutostart" if self.ready && data == "null" => {
+                return Ok(Action::Autostart { id, change: None });
+            }
+            "setAutostart" if self.ready => {
+                let enabled: bool = serde_json::from_str(data)
+                    .map_err(|_| "Некорректный переключатель автозапуска.")?;
+                return Ok(Action::Autostart {
+                    id,
+                    change: Some(enabled),
+                });
+            }
+            "speak" if self.ready && data.len() < 2048 => {
+                let speech: Speech =
+                    serde_json::from_str(data).map_err(|_| "Не удалось озвучить реплику.")?;
+                let text = speech.text.trim();
+                let locale = speech.locale.to_ascii_lowercase();
+                if text.is_empty()
+                    || text.chars().count() > 200
+                    || text.chars().any(|c| c.is_control() && !c.is_whitespace())
+                    || !["ru", "be", "en", "de", "fr", "zh", "hi", "ja"]
+                        .contains(&locale.split('-').next().unwrap_or(""))
+                    || locale.len() > 20
+                    || !locale
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+                {
+                    return Err("Не удалось озвучить реплику.".into());
+                }
+                return Ok(Action::Speak {
+                    id,
+                    text: text.to_owned(),
+                    locale,
+                });
+            }
             "top" => {
                 Action::Top(serde_json::from_str::<bool>(data).map_err(|_| "Неверный режим окна.")?)
             }

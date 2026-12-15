@@ -259,6 +259,11 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <style>
 <!-- include:mobile.css -->
 <!-- include:planner.css -->
+<!-- include:daily.css -->
+<!-- include:navigator.css -->
+<!-- include:onboarding.css -->
+<!-- include:assistant-profile.css -->
+@FNS_MASCOT_CSS@
 </style>
 </head>
 <body inert>
@@ -584,7 +589,7 @@ langPick.querySelectorAll('#langBtns button').forEach(b=>{b.addEventListener('cl
 document.querySelectorAll('#langSeg .segb').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
 
 /* обучение */
-function maybeAskTrain(){if(db.settings.askTrain===false)return;trainAskEl.classList.add('show');}
+function maybeAskTrain(){if(window.fnsOnboarding?.enabled()||db.settings.askTrain===false)return;trainAskEl.classList.add('show');}
 document.getElementById('trainYes').addEventListener('click',()=>{trainAskEl.classList.remove('show');openGuide();});
 document.getElementById('trainNo').addEventListener('click',()=>{trainAskEl.classList.remove('show');});
 
@@ -1385,11 +1390,14 @@ async function boot(){
   else{maybeAskTrain();}
   started=true;
   window.fnsPlanner?.boot();
+  window.fnsDaily?.boot();
   if(!closing)document.body.inert=false;
+  window.fnsNavigator?.sync();
+  window.fnsOnboarding?.ready();
 }
 document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
   try{
-    const cutsceneOn=(db.settings&&db.settings.cutsceneOn!==false);
+    const cutsceneOn=db.settings&&db.settings.cutsceneOn!==false&&!window.fnsOnboarding?.enabled();
     if(cutsceneOn&&typeof playStarCutscene==='function') playStarCutscene({duration:1700});
   }catch(e){}
 }).catch(err=>{showStorageError(err,true);}),{once:true});
@@ -1398,6 +1406,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
 <!-- include:planner-core.js -->
 <!-- include:planner.js -->
 <!-- include:document-export.js -->
+<!-- include:daily.js -->
+<!-- include:navigator.js -->
+<!-- include:assistant-profile.js -->
+<!-- include:onboarding.js -->
 </script>
 
 <script>

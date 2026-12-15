@@ -34,13 +34,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--unsigned", action="store_true")
+    parser.add_argument("--preview", action="store_true")
     args = parser.parse_args()
     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
     tools = sdk / "build-tools/35.0.0"
     ui = Path(__file__).resolve().parents[1] / "assets/index.html"
 
     badging = run([tools / "aapt2", "dump", "badging", args.apk])
-    assert re.search(r"name='org\.fnsvault\.fns'.*versionCode='21000'.*versionName='2\.1\.0'", badging)
+    pkg = "org.fnsvault.fns" + (".preview" if args.preview else "")
+    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='22000'.*versionName='2\.2\.0'", badging)
+    if args.preview:
+        assert "application-label:'FNS Preview'" in badging
     assert re.search(r"(?m)^(?:minSdkVersion|sdkVersion):'24'$", badging) and "targetSdkVersion:'35'" in badging
     assert "launchable-activity: name='org.fnsvault.fns.MainActivity'" in badging
     assert "android.permission.INTERNET" not in badging

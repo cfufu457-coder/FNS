@@ -18,7 +18,31 @@ const MAX_FONT_BYTES: usize = 4 * 1024 * 1024;
 const MIN_DATE_MS: i64 = 946_598_400_000;
 const MAX_DATE_MS: i64 = 7_258_204_800_000;
 pub(super) const WORKSPACE_FORMAT: &str = "fns-workspace";
-pub(super) const WORKSPACE_VERSION: u64 = 1;
+const WORKSPACE_V1: u64 = 1;
+const WORKSPACE_V2: u64 = 2;
+#[path = "daily_transfer.rs"]
+mod daily;
+
+const PORTABLE_SETTINGS: &[&str] = &[
+    "lang",
+    "transition",
+    "showShapes",
+    "showBlobs",
+    "alwaysOnTop",
+    "cutsceneOn",
+    "blurOnInactive",
+    "askTrain",
+    "appOpacity",
+    "bgOpacity",
+    "fontChoice",
+    "customFont",
+    "showNotes",
+    "showToday",
+    "showCalendar",
+    "navPinned",
+    "glassTheme",
+    "dailyMode",
+];
 
 type Checked<T> = Result<T, String>;
 
@@ -106,9 +130,11 @@ fn ascii_number(value: &[u8]) -> Option<u16> {
 }
 
 fn valid_date(value: &Value) -> bool {
-    let Some(s) = value.as_str().map(str::as_bytes) else {
-        return false;
-    };
+    value.as_str().is_some_and(valid_date_key)
+}
+
+fn valid_date_key(date: &str) -> bool {
+    let s = date.as_bytes();
     if s.len() != 10 || s[4] != b'-' || s[7] != b'-' {
         return false;
     }
@@ -182,6 +208,27 @@ fn validate_planner(value: &Value) -> Checked<()> {
     Ok(())
 }
 
+fn validate_assistant_profile(profile: &Value) -> Checked<()> {
+    if profile.is_null() {
+        return Ok(());
+    }
+    object(profile)?;
+    const MAX_SPRITE_URL: usize = 350_000;
+    const MAX_NAME: usize = 48;
+    if !profile["name"].as_str().is_some_and(|s| {
+        !s.trim().is_empty()
+            && s.chars().take(MAX_NAME + 1).count() <= MAX_NAME
+            && !s.chars().any(|c| {
+                c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            })
+    }) || !daily::safe_raster(&profile["idle"], MAX_SPRITE_URL)
+        || !daily::safe_raster(&profile["exit"], MAX_SPRITE_URL)
+    {
+        return Err("Некорректное имя или слишком большой рисунок помощника".into());
+    }
+    Ok(())
+}
+
 fn validate_font(settings: &Value) -> Checked<()> {
     if !settings["fontChoice"].is_null()
         && !matches!(
@@ -228,9 +275,11 @@ fn validate_font(settings: &Value) -> Checked<()> {
 }
 
 pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
+    let version = value["version"].as_u64();
     if value["app"].as_str() != Some("FNS")
         || value["format"].as_str() != Some(WORKSPACE_FORMAT)
-        || value["version"].as_u64() != Some(WORKSPACE_VERSION)
+        || !matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2))
+        || (version == Some(WORKSPACE_V1) && daily::contains_content(&value["days"]))
         || value.get("board").is_some()
         || value.get("notes").is_some()
     {
@@ -239,12 +288,58 @@ pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
     validate(value)
 }
 
+pub(super) fn validate_portable_export(value: &Value) -> Checked<()> {
+    validate_workspace_file(value)?;
+    let fields = value.as_object().ok_or("Неверная копия FNS")?;
+    const PORTABLE_FIELDS: &[&str] = &[
+        "app",
+        "format",
+        "version",
+        "boards",
+        "boardLinks",
+        "settings",
+        "theme",
+        "planner",
+        "days",
+    ];
+    if fields
+        .keys()
+        .any(|key| !PORTABLE_FIELDS.contains(&key.as_str()))
+        || value["settings"].as_object().is_some_and(|settings| {
+            settings
+                .keys()
+                .any(|key| !PORTABLE_SETTINGS.contains(&key.as_str()))
+        })
+    {
+        return Err("Копия содержит настройки только для этого устройства".into());
+    }
+    Ok(())
+}
+
+fn restore_settings(current: &mut Value, imported: Value) {
+    if let Value::Object(source) = imported {
+        let dest = &mut current["settings"];
+        if dest.is_null() {
+            *dest = Value::Object(serde_json::Map::new());
+        }
+        if let Some(settings) = dest.as_object_mut() {
+            settings.retain(|key, _| !PORTABLE_SETTINGS.contains(&key.as_str()));
+            settings.extend(
+                source
+                    .into_iter()
+                    .filter(|(key, _)| PORTABLE_SETTINGS.contains(&key.as_str())),
+            );
+        }
+    }
+}
+
 pub(super) fn validate(data: &Value) -> Checked<()> {
     object(data)?;
     typed(data, &["settings", "theme"], Value::is_object)?;
     if let Some(settings) = data.get("settings").filter(|s| !s.is_null()) {
         object(settings)?;
         validate_font(settings)?;
+        validate_assistant_profile(&settings["assistantProfile"])?;
         typed(settings, &["lang"], Value::is_string)?;
         typed(settings, &["appOpacity", "bgOpacity"], geometry)?;
         typed(
@@ -257,15 +352,31 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
                 "cutsceneOn",
                 "blurOnInactive",
                 "askTrain",
+                "showNotes",
+                "showToday",
+                "showCalendar",
+                "navPinned",
+                "glassTheme",
+                "cfufixEnabled",
+                "cfufixSpeech",
+                "cfufixTourDone",
             ],
             Value::is_boolean,
         )?;
+        typed(settings, &["cfufixLastVisitDay"], valid_date)?;
+        typed(settings, &["cfufixLastVariant"], |v| {
+            matches!(v.as_u64(), Some(0..=2))
+        })?;
+        typed(settings, &["dailyMode"], |v| {
+            matches!(v.as_str(), Some("day" | "week"))
+        })?;
     }
     if let Some(theme) = data.get("theme").filter(|t| !t.is_null()) {
         object(theme)?;
         typed(theme, &["b1", "b2", "b3", "thread"], Value::is_string)?;
     }
     validate_planner(&data["planner"])?;
+    daily::validate(&data["days"])?;
     let boards = rows(data, "boards", true, MAX_BOARDS)?;
     validate_graph(data, boards, "boardLinks")?;
     let mut total = 0;
@@ -452,6 +563,11 @@ pub(super) fn merge(
     }
     let versioned = incoming.get("format").is_some() || incoming.get("version").is_some();
     if versioned {
+        // Device-only behavior in an old or hand-edited backup is neither
+        // restored nor allowed to make valid portable records inaccessible.
+        if let Some(settings) = incoming.get_mut("settings").and_then(Value::as_object_mut) {
+            settings.retain(|key, _| PORTABLE_SETTINGS.contains(&key.as_str()));
+        }
         validate_workspace_file(&incoming)?;
     }
     let has_group = incoming.get("boards").is_some();
@@ -477,7 +593,9 @@ pub(super) fn merge(
     legacy_alias(&mut incoming, "board_links", "boardLinks")?;
     let boards = rows(&incoming, "boards", true, MAX_BOARDS)?;
     let existing = rows(&current, "boards", true, MAX_BOARDS)?;
-    let fresh = existing.is_empty() && planner_items(&current["planner"])?.is_empty();
+    let fresh = existing.is_empty()
+        && planner_items(&current["planner"])?.is_empty()
+        && !daily::contains_content(&current["days"]);
     if (!versioned && boards.is_empty()) || existing.len() + boards.len() > MAX_BOARDS {
         return Err("Неверное количество досок".into());
     }
@@ -580,11 +698,13 @@ pub(super) fn merge(
             &note_ids,
             &prefix,
         )?;
+        if incoming["version"].as_u64() == Some(WORKSPACE_V2) {
+            daily::merge(&mut current, incoming["days"].take())?;
+        }
         if fresh {
-            for field in ["settings", "theme"] {
-                if incoming[field].is_object() {
-                    current[field] = incoming[field].take();
-                }
+            restore_settings(&mut current, incoming["settings"].take());
+            if incoming["theme"].is_object() {
+                current["theme"] = incoming["theme"].take();
             }
         }
     }

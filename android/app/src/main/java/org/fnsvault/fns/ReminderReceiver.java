@@ -131,7 +131,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
             b = new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH)
                     .setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE);
         }
-        b.setSmallIcon(R.drawable.ic_reminder).setContentTitle(c.getString(R.string.app_name))
+        b.setSmallIcon(R.drawable.ic_reminder).setContentTitle(c.getApplicationInfo().loadLabel(c.getPackageManager()))
                 .setContentText(c.getResources().getQuantityString(R.plurals.reminders_due, total, total))
                 .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setAutoCancel(true).setContentIntent(touch);

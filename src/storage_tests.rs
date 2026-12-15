@@ -461,7 +461,7 @@ fn rejects_future_backup_format_and_bad_font_or_reminder_without_new_data() {
     assert_eq!(store.load().unwrap(), None);
     for (field, invalid) in [
         ("/app", json!("another")),
-        ("/version", json!(2)),
+        ("/version", json!(3)),
         ("/format", json!("before")),
         ("/planner/items/0/date", json!("2100-02-29")),
         ("/planner/items/1/time", Value::Null),
@@ -499,4 +499,188 @@ fn export_refuses_format_suffix_mismatch_and_keeps_existing_content() {
     assert!(export(&dir.0.join("First.txt"), "Импорт".as_bytes()).is_ok());
     assert!(export(&dir.0.join("First.md"), "Импорт".as_bytes()).is_ok());
     assert!(export(&dir.0.join("Bad.md"), &[0xff]).is_err());
+}
+
+const PIXEL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2AxkAAAAASUVORK5CYII=";
+
+fn day(title: &str, body: &str, photo: Value, done: bool) -> Value {
+    json!({"title":title,"text":body,"image":photo,
+           "checks":[{"id":"task","text":"Проверить улику","done":done}]})
+}
+
+#[test]
+fn old_workspace_and_v1_backup_open_without_losing_boards_notes_links_or_local_choice() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let v21 = db();
+    fs::write(dir.0.join(DATA), serde_json::to_vec(&v21).unwrap()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(v21.clone()));
+    let legacy = portable();
+    assert!(validate_export_workspace(&legacy).is_ok());
+    let merged = store
+        .import(v21.clone(), legacy, "Copy".into(), 200.0, 300.0)
+        .unwrap();
+    assert_eq!(merged["boards"][0], v21["boards"][0]);
+    assert!(merged.get("days").is_none());
+    store.save(merged.clone()).unwrap();
+    drop(store);
+    assert_eq!(Storage::open(&dir.0).unwrap().load().unwrap(), Some(merged));
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(dir.0.join(PREVIOUS)).unwrap()).unwrap(),
+        v21
+    );
+}
+
+#[test]
+fn portable_daily_keeps_conflicting_text_photos_and_checks_without_duplicating_same_copy() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let first = day("Мой день", "План\nи фото", json!(PIXEL), true);
+    let source = day("День с телефона", "Другая запись", Value::Null, false);
+    let mut alternate = day("Перед поездкой", "Не потерять!", json!(PIXEL), false);
+    alternate["checks"][0]["id"] = json!("separate");
+    let mut current = db();
+    current["days"] = json!({"2026-12-15":first.clone()});
+    let mut backup = portable();
+    backup["version"] = json!(2);
+    backup["days"] = json!({"2026-12-15":source.clone(),"2028-02-29":day("Високосный день","заметка",Value::Null,false)});
+    backup["days"]["2026-12-15"]["alternates"] = json!([alternate.clone()]);
+    assert!(validate_export_workspace(&backup).is_ok());
+    let backup_path = dir.0.join("FNS-2026-12-15.fns-backup.json");
+    export(&backup_path, &serde_json::to_vec(&backup).unwrap()).unwrap();
+    let builtin = serde_json::from_slice::<Value>(&fs::read(backup_path).unwrap()).unwrap();
+    let mut merged = store
+        .import(current, builtin, "Copy".into(), 200.0, 300.0)
+        .unwrap();
+    let mut expected = first;
+    expected["alternates"] = json!([source, alternate]);
+    assert_eq!(merged["days"]["2026-12-15"], expected);
+    assert_eq!(merged["days"]["2028-02-29"]["title"], "Високосный день");
+    backup["days"]["2026-12-15"]["checks"][0]["id"] = json!("different-device-id");
+    merged = store
+        .import(merged, backup, "Copy 2".into(), 500.0, 600.0)
+        .unwrap();
+    assert_eq!(merged["days"]["2026-12-15"], expected);
+    assert_eq!(store.load().unwrap(), None);
+    store.save(merged.clone()).unwrap();
+    drop(store);
+    assert_eq!(Storage::open(&dir.0).unwrap().load().unwrap(), Some(merged));
+}
+
+#[test]
+fn same_date_import_limit_rejects_all_changes_and_keeps_stored_profile() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let mut before = db();
+    let mut crowded = day("Original", "Don't replace", json!(PIXEL), true);
+    crowded["alternates"] = json!(
+        (0..20)
+            .map(|i| day(&format!("Copy {i}"), "", Value::Null, false))
+            .collect::<Vec<_>>()
+    );
+    before["days"] = json!({"2026-12-15":crowded});
+    store.load().unwrap();
+    store.save(before.clone()).unwrap();
+    let mut backup = portable();
+    backup["version"] = json!(2);
+    backup["days"] = json!({"2026-12-14":day("Valid import first","",Value::Null,false),
+                           "2026-12-15":day("Exceeds copy count","",Value::Null,false)});
+    assert!(
+        store
+            .import(before.clone(), backup, "Copy".into(), 0.0, 0.0)
+            .is_err()
+    );
+    assert_eq!(store.load().unwrap(), Some(before));
+    assert!(!dir.0.join(PREVIOUS).exists());
+}
+
+#[test]
+fn backup_prefers_local_assistant_and_never_activates_imported_autostart() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let cfufix = json!({"name":"Абрикос 🦆","idle":PIXEL,"exit":null});
+    let mut old = json!({"boards":[],"settings":{"lang":"ru",
+      "cfufixEnabled":false,"cfufixSpeech":false,"cfufixTourDone":true,
+      "cfufixLastVisitDay":"2026-12-15","cfufixLastVariant":2,"assistantProfile":cfufix}});
+    store.load().unwrap();
+    store.save(old.clone()).unwrap();
+    // Portable fields may replace clean-profile defaults. Device-owned state
+    // must not change even if another sender deliberately injects settings.
+    let mut altered = portable();
+    altered["settings"]["cfufixEnabled"] = json!(true);
+    altered["settings"]["cfufixSpeech"] = json!(true);
+    altered["settings"]["cfufixTourDone"] = json!(false);
+    altered["settings"]["cfufixLastVisitDay"] = json!("1234-56-78");
+    altered["settings"]["cfufixLastVariant"] = json!(0);
+    altered["settings"]["assistantProfile"] =
+        json!({"name":"Other person","idle":"https://example.invalid","exit":null});
+    altered["settings"]["autoLaunch"] = json!(true);
+    assert!(validate_export_workspace(&altered).is_err());
+    let merged = store
+        .import(old.clone(), altered, "Copy".into(), 0.0, 0.0)
+        .unwrap();
+    assert_eq!(merged["settings"]["lang"], "fr");
+    for key in [
+        "cfufixEnabled",
+        "cfufixSpeech",
+        "cfufixTourDone",
+        "cfufixLastVisitDay",
+        "cfufixLastVariant",
+        "assistantProfile",
+    ] {
+        assert_eq!(merged["settings"][key], old["settings"][key], "{key}");
+    }
+    assert!(merged["settings"].get("autoLaunch").is_none());
+    old["settings"]["assistantProfile"]["idle"] =
+        json!("data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9IiIvPg==");
+    assert!(store.save(old).is_err());
+    assert_eq!(
+        store.load().unwrap().unwrap()["settings"]["assistantProfile"],
+        cfufix
+    );
+}
+
+#[test]
+fn nonempty_daily_only_destination_keeps_its_portable_preferences() {
+    let dir = Temp::new();
+    let store = Storage::open(&dir.0).unwrap();
+    let current = json!({"boards":[],"days":{"2026-12-15":day("Local day","Text",Value::Null,false)},
+        "settings":{"lang":"ru","dailyMode":"week","showToday":false}});
+    let backup = portable();
+    let restored = store
+        .import(current.clone(), backup, "Copy".into(), 200.0, 200.0)
+        .unwrap();
+    assert_eq!(restored["settings"], current["settings"]);
+    assert_eq!(restored["days"], current["days"]);
+}
+
+#[test]
+fn malformed_day_sources_are_not_transferred_or_written() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    for invalid in [
+        json!({"2026-02-29":day("Invalid date","",Value::Null,true)}),
+        json!({"2000-01-01":day("Invalid media","",json!("data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9IiIvPg=="),false)}),
+        json!({"2028-02-29":day("Invalid domain","",json!("https://example.invalid/image.png"),false)}),
+        json!({"2100-02-29":day("Not leap","",Value::Null,false)}),
+        json!({"2026-09-31":day("Bad month length","",Value::Null,false)}),
+        json!({"__proto__":day("Not date","",Value::Null,true)}),
+        json!({"2026-08-31":{"title":"Bad tasks","text":"","image":null,
+            "checks":[{"id":"a","text":"Done?","done":0}]}}),
+        json!({"2026-08-31":{"title":"Duplicate task","text":"","image":null,
+            "checks":[{"id":"a","text":"First","done":true},{"id":"a","text":"Second","done":false}]}}),
+        json!({"2026-08-31":{"title":"Recursive","text":"","image":null,"checks":[],
+            "alternates":[{"title":"Another","text":"Unsafe nesting","image":null,"checks":[],"alternates":[]}]}}),
+    ] {
+        let mut backup = portable();
+        backup["version"] = json!(2);
+        backup["days"] = invalid;
+        assert!(validate_export_workspace(&backup).is_err());
+        assert!(store.import(db(), backup, "Copy".into(), 0.0, 0.0).is_err());
+    }
+    let mut downgraded = portable(); // v1 deliberately mislabelled to protect from silent field loss.
+    downgraded["days"] = json!({"2026-12-15":day("Do not drop","",Value::Null,true)});
+    assert!(validate_export_workspace(&downgraded).is_err());
+    assert!(store.load().unwrap().is_none());
 }

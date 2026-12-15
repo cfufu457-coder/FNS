@@ -4,6 +4,7 @@
 
 use std::{env, path::PathBuf, process::ExitCode};
 
+mod autostart;
 mod bridge;
 mod exports;
 mod storage;

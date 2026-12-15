@@ -34,20 +34,72 @@ function hubPlacement(boards) {
 }
 
 const WORKSPACE_FORMAT = 'fns-workspace';
-const WORKSPACE_VERSION = 1;
+const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2;
+const PORTABLE_SETTINGS = new Set([
+  'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
+  'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
+  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode'
+]);
+
+function portableSettings(settings) {
+  return Object.fromEntries(Object.entries(settings ?? {}).filter(([key]) => PORTABLE_SETTINGS.has(key)));
+}
+function restoredSettings(live, imported) {
+  return {...Object.fromEntries(Object.entries(live ?? {}).filter(([key]) => !PORTABLE_SETTINGS.has(key))),
+    ...portableSettings(imported)};
+}
+
+function nonemptyDay(day) {
+  return !!(day && (day.title || day.text || day.image || day.checks?.length));
+}
+function portableDays(days) {
+  return Object.fromEntries(Object.entries(days ?? {}).filter(([,day]) =>
+    nonemptyDay(day) || (Array.isArray(day?.alternates) && day.alternates.some(nonemptyDay))));
+}
+function equalsDay(a, b) {
+  return a.title === b.title && a.text === b.text && a.image === b.image &&
+    a.checks.length === b.checks.length &&
+    a.checks.every((item,i) => item.text === b.checks[i].text && item.done === b.checks[i].done);
+}
+function mergeTransferDays(live, incoming) {
+  const merged = {...live};
+  for (const [date, source] of Object.entries(incoming ?? {})) {
+    const {alternates, ...primary} = source;
+    for (const copy of [primary, ...(alternates ?? [])]) {
+      if (!nonemptyDay(copy)) continue;
+      const local = merged[date];
+      if (!local) {
+        merged[date] = copy;
+      } else {
+        const kept = local.alternates ?? [];
+        if (equalsDay(local,copy) || kept.some(saved => equalsDay(saved,copy))) continue;
+        if (!nonemptyDay(local)) {
+          merged[date] = kept.length ? {...copy,alternates:kept} : copy;
+        } else {
+          if (kept.length >= 20) throw new RangeError(transferLabel('dayLimit') + ' ' + date);
+          merged[date] = {...local,alternates:[...kept,copy]};
+        }
+      }
+    }
+  }
+  if (Object.keys(merged).length > 2048) throw new RangeError(transferLabel('dayLimit'));
+  return merged;
+}
+
 
 function transferVersion(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid board');
   if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) return false;
-  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT || value.version !== WORKSPACE_VERSION
-      || !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes')) {
+  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT || ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION].includes(value.version)
+      || !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes')
+      || (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length)) {
     throw new Error(transferLabel('version'));
   }
   return true;
 }
 
 function workspaceHasData(value) {
-  return !!(value.boards.length || value.planner?.items?.length);
+  return !!(value.boards.length || value.planner?.items?.length || Object.keys(portableDays(value.days)).length);
 }
 
 function browserBoards(raw, full) {
@@ -55,7 +107,7 @@ function browserBoards(raw, full) {
   // desktop files or broadens the native IPC boundary.
   if (!raw || typeof raw !== 'object') throw new Error('Invalid board');
   if (Array.isArray(raw.boards)) {
-    const source = window.fnsClean.db(raw);
+    const source = window.fnsClean.db({...raw, settings: portableSettings(raw.settings)});
     const idMap = new Map();
     for (const b of source.boards) {
       const id = freshId('b');
@@ -100,6 +152,7 @@ async function importBoards(file) {
   if (file.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
   const incoming = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
   const full = transferVersion(incoming);
+  const sourceDays = full && incoming.days != null ? window.fnsDaily.clean(incoming.days) : null;
   const initiallyEmpty = !workspaceHasData(db);
   let incomingDb;
   if (FNS_NATIVE) {
@@ -112,7 +165,7 @@ async function importBoards(file) {
       boards: result.boards.slice(currentCount),
       boardLinks: result.boardLinks.slice(linkCount),
       planner: {items: (result.planner?.items ?? []).slice(plannerCount)},
-      settings: full && initiallyEmpty ? result.settings : {},
+      settings: full && initiallyEmpty ? portableSettings(result.settings) : {},
       theme: full && initiallyEmpty ? result.theme : {}
     });
   } else {
@@ -142,8 +195,13 @@ async function importBoards(file) {
   const combined = {...db, boards: db.boards.concat(incomingDb.boards),
     boardLinks: db.boardLinks.concat(incomingDb.boardLinks),
     planner: {items: retainedItems.concat(addedItems)}};
+  if (full && incoming.version === WORKSPACE_DAYS_VERSION && sourceDays != null) {
+    // Merge against the latest edits, not the snapshot sent across the bridge
+    // earlier. An open day may have changed while reading a large backup.
+    combined.days = mergeTransferDays(db.days, sourceDays);
+  }
   if (restore) {
-    combined.settings = incomingDb.settings;
+    combined.settings = restoredSettings(db.settings,incomingDb.settings);
     combined.theme = incomingDb.theme;
   }
   if (combined.boards.reduce((sum,b)=>sum+b.notes.length,0)>50000 || combined.boardLinks.length>100000
@@ -159,6 +217,7 @@ async function importBoards(file) {
     applyTheme(); syncSwatches(); applyThread(); applyAppearance(); applyLang();
     if (db.settings.lang) langPick.classList.remove('show');
     window.fnsFont?.refresh();
+    window.fnsNavigator?.sync();
   }
   persistDb();
   const first = incomingDb.boards[0];
@@ -168,6 +227,7 @@ async function importBoards(file) {
     if (first.x + 270 > hubScroll.scrollLeft + hubScroll.clientWidth) hubScroll.scrollLeft = Math.max(0, first.x - 24);
   }
   window.fnsPlanner?.refresh();
+  window.fnsDaily?.refresh();
   try {
     await flushDb();
     transferStatus(transferLabel(full ? 'workspaceDone' : 'boardDone'));
@@ -194,9 +254,13 @@ async function exportBoard() {
 function makeWorkspace() {
   snapshotEditor();
   save();
-  return {app:'FNS', format:WORKSPACE_FORMAT, version:WORKSPACE_VERSION,
-    boards: db.boards, boardLinks: db.boardLinks, settings: db.settings ?? {},
+  const days = portableDays(db.days);
+  const withDays = Object.keys(days).length > 0;
+  const content = {app:'FNS', format:WORKSPACE_FORMAT, version:withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
+    boards: db.boards, boardLinks: db.boardLinks, settings: portableSettings(db.settings),
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
+  if (withDays) content.days = days;
+  return content;
 }
 
 async function exportWorkspace() {
@@ -231,6 +295,9 @@ const TRANSFER_COPY = {
     'This FNS backup version is not supported.','Diese FNS-Sicherungsversion wird nicht unterstützt.',
     'Cette version de sauvegarde FNS n’est pas prise en charge.','不支持此 FNS 备份版本。',
     'इस FNS बैकअप संस्करण का समर्थन नहीं है।','この FNS バックアップ形式は未対応です。'],
+  dayLimit: ['Слишком много сохранённых дней или копий.','Зашмат дзён ці копій.',
+    'Too many saved days or copies.','Zu viele gespeicherte Tage oder Kopien.',
+    'Trop de jours ou de copies.','保存的日期或副本过多。','बहुत अधिक दिन या प्रतियाँ हैं।','保存された日付やコピーが多すぎます。'],
   workspaceDone: ['Копия добавлена. Напоминания из файла выключены.','Копія дададзеная. Напаміны выключаныя.',
     'Workspace imported. Copied reminders are off.','Arbeitsbereich importiert. Kopierte Erinnerungen sind aus.',
     'Espace importé. Les rappels importés sont désactivés.','已导入工作区。导入的提醒已关闭。',
