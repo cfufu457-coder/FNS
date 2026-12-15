@@ -29,6 +29,7 @@ struct Session {
     selected: Option<(u64, PathBuf)>,
     reminders: Option<u64>,
     speech: Option<u64>,
+    browser_photo: Option<u64>,
 }
 
 impl Drop for Session {
@@ -87,6 +88,7 @@ fn open_session(root: PathBuf) -> Result<jlong, String> {
             selected: None,
             reminders: None,
             speech: None,
+            browser_photo: None,
         },
     );
     Ok(id)
@@ -120,6 +122,13 @@ fn action(session: &mut Session, next: Action) -> Option<Value> {
         Action::Close => json!({"kind":"close"}),
         Action::CancelClose => json!({"kind":"cancelClose"}),
         Action::OpenFontCatalog => json!({"kind":"fontCatalog"}),
+        Action::OpenBrowser => json!({"kind":"openBrowser"}),
+        Action::ReadBrowserPhoto { id } => {
+            if let Some(old) = session.browser_photo.replace(id) {
+                session.app.platform_result(old, Ok(Value::Null));
+            }
+            json!({"kind":"readBrowserPhoto","id":id})
+        }
         Action::OpenCreatorTwitch => json!({"kind":"creatorTwitch"}),
         Action::OpenExactAlarmSettings => json!({"kind":"exactAlarmSettings"}),
         Action::Autostart { id, change } => {
@@ -311,5 +320,26 @@ pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeCompleteSpeech(
         s.speech = None;
         s.app
             .platform_result(id as u64, Ok(Value::Bool(spoken != 0)));
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeCompleteBrowserPhoto(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    id: jlong,
+    data: JByteArray,
+) {
+    if let Ok(mut map) = sessions().lock()
+        && let Some(s) = map.get_mut(&handle)
+        && s.browser_photo
+            .is_some_and(|latest| Some(latest) == u64::try_from(id).ok())
+    {
+        s.browser_photo = None;
+        let photo = valid_bytes(&env, data, 512 * 1024)
+            .filter(|data| data.starts_with("data:image/jpeg;base64,"))
+            .map_or(Value::Null, Value::String);
+        s.app.platform_result(id as u64, Ok(photo));
     }
 }

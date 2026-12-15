@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.fnsvault.fns"
-    android:versionCode="22000" android:versionName="2.2.0">
+    android:versionCode="23000" android:versionName="2.3.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -19,6 +20,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Web pages use their own WebView profile in a non-exported
+             process. Cleartext networking remains disabled application-wide. -->
+        <activity android:name="org.fnsvault.fns.BrowserActivity"
+            android:exported="false" android:process=":browser"
+            android:label="@string/browser_title" android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|locale|layoutDirection" />
         <receiver android:name="org.fnsvault.fns.ReminderReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

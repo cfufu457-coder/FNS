@@ -281,6 +281,14 @@ public class MainActivity extends Activity {
             case "cancelClose": askingCloseAt = 0; break;
             case "fontCatalog": openExternal(FONT_CATALOG); break;
             case "creatorTwitch": openExternal(CREATOR_TWITCH); break;
+            case "openBrowser": openBrowser(); break;
+            case "readBrowserPhoto":
+                long photoId = command.optLong("id");
+                submit(() -> {
+                    if (session != null) session.completeBrowserPhoto(photoId, BrowserPhoto.take(getApplicationContext()));
+                    replies();
+                });
+                break;
             case "speak":
                 if (speech != null) speech.request(command.optLong("id"),
                         command.optString("text"), command.optString("locale"));
@@ -310,6 +318,26 @@ public class MainActivity extends Activity {
         } catch (ActivityNotFoundException missing) {
             android.widget.Toast.makeText(this, fixedUrl, android.widget.Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void openBrowser() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            // Deliberately no data or extras: a workspace cannot choose a URL
+            // to open or send files/notes into the networked process.
+            startActivity(new Intent(this, BrowserActivity.class));
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.browser_title)
+                .setMessage(R.string.browser_older_android)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.browser_open_system, (d, w) -> {
+                    try {
+                        startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+                    } catch (ActivityNotFoundException unavailable) {
+                        android.widget.Toast.makeText(this, R.string.browser_unavailable,
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }).show();
     }
 
     private void evaluate(String script) {

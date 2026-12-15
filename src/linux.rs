@@ -314,6 +314,16 @@ unsafe fn handle(h: &Host, act: Action) {
                 .borrow_mut()
                 .platform_result(id, Ok(serde_json::Value::Bool(false)));
         }
+        Action::OpenBrowser => {
+            if let Err(e) = crate::launch_browser() {
+                eprintln!("Не удалось открыть браузер FNS: {e}");
+            }
+        }
+        Action::ReadBrowserPhoto { id } => {
+            h.app
+                .borrow_mut()
+                .platform_result(id, Ok(serde_json::Value::Null));
+        }
         Action::OpenExactAlarmSettings => {}
         Action::Reminders { id, alarms } => {
             drop(alarms); // Desktop reminders are delivered by the open window.

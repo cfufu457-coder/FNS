@@ -263,6 +263,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:navigator.css -->
 <!-- include:onboarding.css -->
 <!-- include:assistant-profile.css -->
+<!-- include:shortcuts.css -->
 @FNS_MASCOT_CSS@
 </style>
 </head>
@@ -993,6 +994,7 @@ function buildNfToolbar(){
     mkBtn('☑',T('todoT'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<div class="todo-line"><span class="todo-chk" contenteditable="false">☐</span>&nbsp;</div>'))),
     mkBtn('📅',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><p><br></p>');}),true),
     mkBtn('📷',T('photo'),()=>{pendingPhotoTarget='focus';fileInput.click();},true),
+    mkBtn('📋',window.fnsPhotoTransfer?.label()||'Вставить фото',()=>window.fnsPhotoTransfer?.fromClipboard(),true),
     mkBtn('📓',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}),true),
     mkBtn('—',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
     mkBtn('❝',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
@@ -1096,6 +1098,7 @@ document.addEventListener('paste',e=>{
   e.preventDefault();
   const data=e.clipboardData||window.clipboardData;
   if(!data)return;
+  if(e.target.closest('#nfEditor')&&window.fnsPhotoTransfer?.accept(data, null))return;
   let text=data.getData('text/plain')||data.getData('text');
   if(!e.target.closest('#nfEditor'))text=text.replace(/[\r\n]+/g,' ');
   if(text)document.execCommand('insertText',false,text);
@@ -1340,13 +1343,16 @@ fileInput.addEventListener('change',()=>{
   if(!file||!target)return;
   progress(attachPhoto(file,target,insert)).catch(err=>alert(err instanceof RangeError?err.message:T('importErr')));
 });
-async function attachPhoto(file,target,insert){
+async function attachPhoto(file,target,insert,range=null){
   const src=await shrink(file);
   const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});
   const parent=db.boards.find(b=>b.notes.includes(target));
   if(!parent||!figure)return;
   if(focusNote===target){
     nfEditor.focus();
+    if(range&&nfEditor.contains(range.startContainer)&&nfEditor.contains(range.endContainer)){
+      const selected=getSelection();selected.removeAllRanges();selected.addRange(range);
+    }
     if(!insert||!document.execCommand('insertHTML',false,figure))nfEditor.insertAdjacentHTML('beforeend',figure);
     saveFocusNote();
   }else{
@@ -1356,12 +1362,14 @@ async function attachPhoto(file,target,insert){
 }
 function shrink(file,max=700){
   if(file.size>FNS_MAX_BYTES)throw new RangeError(issueLabel('large'));
+  if(file.size>16*1024*1024)throw new RangeError('16 MiB');
   if(!/^image\/(jpeg|jpg|gif|webp|png|bmp|avif)$/i.test(file.type))throw new Error('Unsupported image');
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file),im=new Image();
     im.onload=()=>{
       URL.revokeObjectURL(url);
       try{
+        if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>24_000_000)throw new Error('Unsupported image dimensions');
         const k=Math.min(1,max/Math.max(im.width,im.height));
         const c=document.createElement('canvas');
         c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
@@ -1410,6 +1418,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
 <!-- include:navigator.js -->
 <!-- include:assistant-profile.js -->
 <!-- include:onboarding.js -->
+<!-- include:browser-launcher.js -->
+<!-- include:photo-transfer.js -->
+<!-- include:shortcuts.js -->
 </script>
 
 <script>

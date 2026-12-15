@@ -38,7 +38,7 @@ const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
-  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode'
+  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId'
 ]);
 
 function portableSettings(settings) {
@@ -115,6 +115,11 @@ function browserBoards(raw, full) {
       b.id = id;
     }
     source.boardLinks = source.boardLinks.map(([a, b]) => [idMap.get(a), idMap.get(b)]);
+    if (source.settings.quickBoardId) {
+      const mapped = idMap.get(source.settings.quickBoardId);
+      if (mapped) source.settings.quickBoardId = mapped;
+      else delete source.settings.quickBoardId;
+    }
     source.planner = {items: full ? (source.planner?.items ?? []).map(item => {
       const boardId = idMap.get(item.boardId) ?? null;
       return {...item, id: freshId('p'), boardId, noteId: boardId ? item.noteId : null, enabled: false};
@@ -161,11 +166,14 @@ async function importBoards(file) {
     const result = await window.fnsWin.import({
       current: db, incoming, name: T('imported'), ...hubPlacement(db.boards)()
     });
+    const importedBoards = result.boards.slice(currentCount);
+    const candidate = result.settings?.quickBoardId;
     incomingDb = window.fnsClean.db({
-      boards: result.boards.slice(currentCount),
+      boards: importedBoards,
       boardLinks: result.boardLinks.slice(linkCount),
       planner: {items: (result.planner?.items ?? []).slice(plannerCount)},
-      settings: full && initiallyEmpty ? portableSettings(result.settings) : {},
+      settings: full && initiallyEmpty ? portableSettings(result.settings) :
+        full && importedBoards.some(b => b.id === candidate) ? {quickBoardId:candidate} : {},
       theme: full && initiallyEmpty ? result.theme : {}
     });
   } else {
@@ -203,6 +211,11 @@ async function importBoards(file) {
   if (restore) {
     combined.settings = restoredSettings(db.settings,incomingDb.settings);
     combined.theme = incomingDb.theme;
+  } else if (full && incomingDb.settings?.quickBoardId &&
+             !db.boards.some(b => b.id === db.settings?.quickBoardId)) {
+    // The existing profile continues to own its shortcut bindings. Only
+    // adopt an imported inbox if it doesn't already have a valid target.
+    combined.settings = {...db.settings,quickBoardId:incomingDb.settings.quickBoardId};
   }
   if (combined.boards.reduce((sum,b)=>sum+b.notes.length,0)>50000 || combined.boardLinks.length>100000
       || combined.planner.items.length > 2048) throw new Error('Workspace limit');
@@ -218,6 +231,7 @@ async function importBoards(file) {
     if (db.settings.lang) langPick.classList.remove('show');
     window.fnsFont?.refresh();
     window.fnsNavigator?.sync();
+    window.fnsShortcuts?.sync();
   }
   persistDb();
   const first = incomingDb.boards[0];
@@ -256,8 +270,10 @@ function makeWorkspace() {
   save();
   const days = portableDays(db.days);
   const withDays = Object.keys(days).length > 0;
+  const settings = portableSettings(db.settings);
+  if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
   const content = {app:'FNS', format:WORKSPACE_FORMAT, version:withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
-    boards: db.boards, boardLinks: db.boardLinks, settings: portableSettings(db.settings),
+    boards: db.boards, boardLinks: db.boardLinks, settings,
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
   if (withDays) content.days = days;
   return content;

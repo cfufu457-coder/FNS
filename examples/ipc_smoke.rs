@@ -44,6 +44,11 @@ fn main() -> Result<(), String> {
                     break None;
                 }
                 Action::OpenExactAlarmSettings => summary = "exact-alarm-settings",
+                Action::OpenBrowser => summary = "browser",
+                Action::ReadBrowserPhoto { id } => {
+                    summary = "browser-photo";
+                    app.platform_result(id, Ok(serde_json::Value::Null));
+                }
                 Action::OpenFontCatalog => summary = "catalog", // Test never opens a browser.
                 Action::OpenCreatorTwitch => summary = "creator", // Test never opens a browser.
                 Action::Autostart { id, change } => {

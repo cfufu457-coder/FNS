@@ -25,6 +25,10 @@ pub(crate) enum Action {
     CancelClose,
     OpenFontCatalog,
     OpenCreatorTwitch,
+    OpenBrowser,
+    ReadBrowserPhoto {
+        id: u64,
+    },
     OpenExactAlarmSettings,
     Autostart {
         id: u64,
@@ -376,6 +380,10 @@ impl App {
             }
             "fontCatalog" if data == "null" => Action::OpenFontCatalog,
             "openCreatorTwitch" if data == "null" => Action::OpenCreatorTwitch,
+            "openBrowser" if self.ready && data == "null" => Action::OpenBrowser,
+            "readBrowserPhoto" if self.ready && data == "null" => {
+                return Ok(Action::ReadBrowserPhoto { id });
+            }
             "openExactAlarmSettings" if data == "null" => Action::OpenExactAlarmSettings,
             "getAutostart" if self.ready && data == "null" => {
                 return Ok(Action::Autostart { id, change: None });
@@ -507,6 +515,18 @@ mod tests {
             js
         };
         assert_eq!(receive(&mut app), reply(5, Ok(Value::Null)));
+        assert!(matches!(
+            app.receive(&call(
+                50,
+                "openBrowser",
+                json!({"url":"https://example.com"})
+            )),
+            Action::Eval(_)
+        ));
+        assert!(matches!(
+            app.receive(&call(51, "openBrowser", Value::Null)),
+            Action::OpenBrowser
+        ));
         let db = json!({"boards":[],"boardLinks":[],"settings":{"lang":"ru"}});
         assert!(matches!(
             app.receive(&call(6, "save", db.clone())),

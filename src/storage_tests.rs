@@ -684,3 +684,176 @@ fn malformed_day_sources_are_not_transferred_or_written() {
     assert!(validate_export_workspace(&downgraded).is_err());
     assert!(store.load().unwrap().is_none());
 }
+
+fn capture_backup() -> Value {
+    json!({
+        "app":"FNS","format":"fns-workspace","version":1,
+        "boards":[{"id":"capture","name":"Быстрые заметки","x":90,"y":50,
+          "notes":[{"id":"note-one","x":8000,"y":8000,"html":"Улика &lt;сохранена&gt;<br>Новая строка",
+                    "text":"Улика <сохранена>\nНовая строка"}],"links":[]}],
+        "boardLinks":[],
+        "settings":{"lang":"ru","quickBoardId":"capture",
+            "hotkeys":{"quickNote":"Ctrl+Alt+Digit1","today":null,"browser":"Ctrl+Alt+KeyT"}}
+    })
+}
+
+#[test]
+fn hotkey_bindings_validate_including_inherited_defaults_and_explicit_null() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let backup = capture_backup();
+    let sample = backup["settings"]["hotkeys"].clone();
+    assert!(validate_export_workspace(&backup).is_ok());
+    store.load().unwrap();
+    let before = json!({"boards":[],"settings":{"hotkeys":sample}});
+    store.save(before.clone()).unwrap();
+
+    for hotkeys in [
+        json!({"quickNote":"Ctrl+Alt+KeyF"}),
+        json!({"quickNote":"Ctrl+Alt+KeyZ"}),
+        json!({"quickNote":"Ctrl+Shift+Digit0"}),
+        json!({"quickNote":"Ctrl+Alt+Shift+KeyX","browser":"Ctrl+Alt+Shift+KeyX"}),
+        json!({"quickNote":"Ctrl+Alt+Digit0","search":"Ctrl+Alt+Digit0"}),
+        json!({"browser":"Ctrl+Shift+KeyN"}),
+        json!({"browser":"Ctrl+Alt+KeyO\n"}),
+        json!({"today":true}),
+        json!({"newBoard":"Alt+KeyB"}),
+        json!({"newBoard":"Ctrl+Alt+Digit12"}),
+        json!({"quickNote":"Ctrl+Alt+KeyЯ"}),
+        json!({"search":"Ctrl+Alt+Escape"}),
+        json!({"--user-data-dir":null}),
+        json!({"__proto__":{"browser":"Ctrl+Alt+Digit0"}}),
+        json!(["Ctrl+Alt+KeyN"]),
+    ] {
+        let mut bad = before.clone();
+        bad["settings"]["hotkeys"] = hotkeys;
+        assert!(store.save(bad).is_err());
+    }
+    assert_eq!(store.load().unwrap(), Some(before.clone()));
+    assert!(!dir.0.join(PREVIOUS).exists());
+    let mut extended = before;
+    extended["settings"]["hotkeys"] = json!({
+        "quickNote":"Ctrl+Shift+Digit4","browser":"Ctrl+Alt+Shift+KeyZ",
+        "search":"Ctrl+Alt+Shift+Digit0"
+    });
+    store.save(extended.clone()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(extended));
+}
+
+#[test]
+fn capture_backup_remaps_target_and_preserves_saved_content_after_restart() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let source = capture_backup();
+    let backup = dir.0.join("FNS.fns-backup.json");
+    export(&backup, &serde_json::to_vec(&source).unwrap()).unwrap();
+    let decoded = serde_json::from_slice::<Value>(&fs::read(backup).unwrap()).unwrap();
+    let fresh = store
+        .import(
+            json!({"boards":[],"settings":{"cfufixEnabled":false}}),
+            decoded,
+            "Copy".into(),
+            100.0,
+            100.0,
+        )
+        .unwrap();
+    assert_eq!(fresh["settings"]["cfufixEnabled"], false);
+    assert_eq!(fresh["settings"]["quickBoardId"], fresh["boards"][0]["id"]);
+    assert_ne!(fresh["settings"]["quickBoardId"], "capture");
+    assert_eq!(fresh["settings"]["hotkeys"], source["settings"]["hotkeys"]);
+    assert_eq!(
+        fresh["boards"][0]["notes"][0]["html"],
+        source["boards"][0]["notes"][0]["html"]
+    );
+    assert_eq!(
+        fresh["boards"][0]["notes"][0]["text"],
+        source["boards"][0]["notes"][0]["text"]
+    );
+    store.load().unwrap();
+    store.save(fresh.clone()).unwrap();
+    // An ACK lost/retried must not create another board or note.
+    store.save(fresh.clone()).unwrap();
+    assert!(!dir.0.join(PREVIOUS).exists());
+    drop(store);
+    assert_eq!(Storage::open(&dir.0).unwrap().load().unwrap(), Some(fresh));
+}
+
+#[test]
+fn occupied_profile_preserves_its_keys_and_inbox_adopts_source_only_when_unbound() {
+    let dir = Temp::new();
+    let store = Storage::open(&dir.0).unwrap();
+    let mut occupied = db();
+    occupied["settings"]["hotkeys"] = json!({"quickNote":null,"browser":"Ctrl+Alt+Digit8"});
+    occupied["settings"]["quickBoardId"] = json!("home");
+    let merged = store
+        .import(
+            occupied.clone(),
+            capture_backup(),
+            "Copy".into(),
+            100.0,
+            100.0,
+        )
+        .unwrap();
+    assert_eq!(merged["settings"], occupied["settings"]);
+    // A deleted target must be ignored, not recreated under an old ID.
+    occupied["settings"]["quickBoardId"] = json!("deleted-board");
+    let merged = store
+        .import(
+            occupied.clone(),
+            capture_backup(),
+            "Copy".into(),
+            100.0,
+            100.0,
+        )
+        .unwrap();
+    assert_eq!(
+        merged["settings"]["hotkeys"],
+        occupied["settings"]["hotkeys"]
+    );
+    assert_eq!(
+        merged["settings"]["quickBoardId"],
+        merged["boards"][1]["id"]
+    );
+    let again = store
+        .import(
+            merged.clone(),
+            capture_backup(),
+            "Another copy".into(),
+            100.0,
+            100.0,
+        )
+        .unwrap();
+    assert_eq!(
+        again["settings"]["quickBoardId"],
+        merged["settings"]["quickBoardId"]
+    );
+}
+
+#[test]
+fn malformed_shortcuts_or_transient_drafts_never_leak_into_a_backup() {
+    let dir = Temp::new();
+    let store = Storage::open(&dir.0).unwrap();
+    let mut dangling = capture_backup();
+    dangling["settings"]["quickBoardId"] = json!("old-or-removed");
+    assert!(validate_export_workspace(&dangling).is_err());
+    let restored = store
+        .import(json!({"boards":[]}), dangling, "Copy".into(), 100.0, 100.0)
+        .unwrap();
+    assert!(restored["settings"].get("quickBoardId").is_none());
+    let mut edited = capture_backup();
+    edited["settings"]["quickDraft"] = json!("не отправленная черновая строка");
+    edited["settings"]["globalHotkey"] = json!(true);
+    assert!(validate_export_workspace(&edited).is_err());
+    let restored = store
+        .import(json!({"boards":[]}), edited, "Copy".into(), 100.0, 100.0)
+        .unwrap();
+    assert!(restored["settings"].get("quickDraft").is_none());
+    assert!(restored["settings"].get("globalHotkey").is_none());
+    let mut invalid = capture_backup();
+    invalid["settings"]["hotkeys"] = json!({"quickNote":"Ctrl+Alt+KeyF"});
+    assert!(
+        store
+            .import(json!({"boards":[]}), invalid, "Copy".into(), 100.0, 100.0)
+            .is_err()
+    );
+}

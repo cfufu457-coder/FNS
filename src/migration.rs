@@ -42,6 +42,16 @@ const PORTABLE_SETTINGS: &[&str] = &[
     "navPinned",
     "glassTheme",
     "dailyMode",
+    "hotkeys",
+    "quickBoardId",
+];
+
+const HOTKEY_DEFAULTS: &[(&str, &str)] = &[
+    ("quickNote", "Ctrl+Alt+KeyN"),
+    ("today", "Ctrl+Alt+KeyT"),
+    ("search", "Ctrl+Alt+KeyF"),
+    ("newBoard", "Ctrl+Alt+KeyB"),
+    ("browser", "Ctrl+Alt+KeyO"),
 ];
 
 type Checked<T> = Result<T, String>;
@@ -229,6 +239,55 @@ fn validate_assistant_profile(profile: &Value) -> Checked<()> {
     Ok(())
 }
 
+fn valid_binding(value: &str) -> bool {
+    if let Some(code) = value.strip_prefix("Ctrl+Alt+Shift+") {
+        return code
+            .strip_prefix("Key")
+            .is_some_and(|s| matches!(s.as_bytes(), [b'A'..=b'Z']))
+            || code
+                .strip_prefix("Digit")
+                .is_some_and(|s| matches!(s.as_bytes(), [b'0'..=b'9']));
+    }
+    if let Some(code) = value.strip_prefix("Ctrl+Alt+") {
+        return code
+            .strip_prefix("Key")
+            .is_some_and(|s| matches!(s.as_bytes(), [b'A'..=b'Y']))
+            || code
+                .strip_prefix("Digit")
+                .is_some_and(|s| matches!(s.as_bytes(), [b'0'..=b'9']));
+    }
+    value
+        .strip_prefix("Ctrl+Shift+Digit")
+        .is_some_and(|s| matches!(s.as_bytes(), [b'1'..=b'9']))
+}
+
+fn validate_hotkeys(value: &Value) -> Checked<()> {
+    if value.is_null() {
+        return Ok(());
+    }
+    object(value)?;
+    let fields = value.as_object().ok_or("Неверные горячие клавиши")?;
+    if fields
+        .keys()
+        .any(|action| !HOTKEY_DEFAULTS.iter().any(|(key, _)| key == action))
+    {
+        return Err("Неизвестное действие для горячей клавиши".into());
+    }
+    let mut used = HashSet::new();
+    for &(action, default) in HOTKEY_DEFAULTS {
+        let binding = match fields.get(action) {
+            Some(Value::Null) => continue,
+            Some(Value::String(key)) if valid_binding(key) => key,
+            None => default,
+            _ => return Err(format!("Неверная комбинация для действия {action}")),
+        };
+        if !used.insert(binding) {
+            return Err("Одна комбинация назначена на два действия".into());
+        }
+    }
+    Ok(())
+}
+
 fn validate_font(settings: &Value) -> Checked<()> {
     if !settings["fontChoice"].is_null()
         && !matches!(
@@ -313,6 +372,13 @@ pub(super) fn validate_portable_export(value: &Value) -> Checked<()> {
     {
         return Err("Копия содержит настройки только для этого устройства".into());
     }
+    if let Some(id) = value["settings"]["quickBoardId"].as_str()
+        && !rows(value, "boards", true, MAX_BOARDS)?
+            .iter()
+            .any(|board| board["id"].as_str() == Some(id))
+    {
+        return Err("Доска быстрых заметок отсутствует в копии".into());
+    }
     Ok(())
 }
 
@@ -339,6 +405,10 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
     if let Some(settings) = data.get("settings").filter(|s| !s.is_null()) {
         object(settings)?;
         validate_font(settings)?;
+        validate_hotkeys(&settings["hotkeys"])?;
+        typed(settings, &["quickBoardId"], |v| {
+            v.as_str().is_some_and(valid_id)
+        })?;
         validate_assistant_profile(&settings["assistantProfile"])?;
         typed(settings, &["lang"], Value::is_string)?;
         typed(settings, &["appOpacity", "bgOpacity"], geometry)?;
@@ -593,6 +663,13 @@ pub(super) fn merge(
     legacy_alias(&mut incoming, "board_links", "boardLinks")?;
     let boards = rows(&incoming, "boards", true, MAX_BOARDS)?;
     let existing = rows(&current, "boards", true, MAX_BOARDS)?;
+    let local_quick_board = current["settings"]["quickBoardId"]
+        .as_str()
+        .is_some_and(|id| {
+            existing
+                .iter()
+                .any(|board| board["id"].as_str() == Some(id))
+        });
     let fresh = existing.is_empty()
         && planner_items(&current["planner"])?.is_empty()
         && !daily::contains_content(&current["days"]);
@@ -617,6 +694,15 @@ pub(super) fn merge(
     };
     let (left, top) = (origin("x"), origin("y"));
     let board_ids = remap(&mut incoming, "boards", "boardLinks", &prefix, MAX_BOARDS)?;
+    let portable_quick_board = if versioned {
+        incoming
+            .get_mut("settings")
+            .and_then(Value::as_object_mut)
+            .and_then(|settings| settings.remove("quickBoardId"))
+            .and_then(|source| source.as_str().and_then(|id| board_ids.get(id)).cloned())
+    } else {
+        None
+    };
     let mut imported = incoming["boards"].take();
     let additions = imported.as_array_mut().ok_or("Нет досок")?;
     let mut total = 0;
@@ -706,6 +792,11 @@ pub(super) fn merge(
             if incoming["theme"].is_object() {
                 current["theme"] = incoming["theme"].take();
             }
+        }
+        // Prefer a destination's linked inbox. If none exists, adopting the
+        // remapped source board avoids creating a duplicate at first capture.
+        if !local_quick_board && let Some(id) = portable_quick_board {
+            current["settings"]["quickBoardId"] = Value::String(id);
         }
     }
     validate(&current)?;

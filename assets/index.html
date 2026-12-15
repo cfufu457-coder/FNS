@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JtNO3Yu7YWE9gMXgSepJKkvC9JWb+yma+pQ8F7PwiXQ=' 'sha256-fXFEP1hOJF7vzca0Rw5t/Iq8Ip0tKum5vXGfwZYdwx0=' 'sha256-dzqQjcopt53U6yMkqApuusg6JFtF+DfmncOgcbtsucQ=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ie5jXcsij+1HHOsWkoWHdgR3Ay9s35WT8CHdJyNPD/I=' 'sha256-4CrsO/XwCWBybMjDjLPATjflThr0g48HualwFIzZ2g0=' 'sha256-r/hNaY4Ht6Ffln2iMZCCOiE9J/SSCTqyUkJbOPP2/6w=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -1073,6 +1073,48 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
 #fnsAbout summary{cursor:pointer;min-height:32px;display:list-item;padding:.3rem 0;color:#e3d3f0}
 #fnsAbout a{color:#dfc4ff;text-underline-offset:.18em}
 
+/* FNS 2.3: offline, app-local shortcuts and the quick-capture window. */
+#fnsQuickNote{box-sizing:border-box;width:min(486px,calc(100vw - 20px));max-height:calc(var(--fns-view-height,100dvh) - 18px);overflow:auto;border:1px solid #b68ce577;border-radius:20px;padding:17px 19px 15px;color:#f5efff;background:linear-gradient(155deg,#352157,#190f2e);box-shadow:0 20px 70px #10051bc2;font:inherit}
+#fnsQuickNote::backdrop{background:#100620ab;backdrop-filter:blur(4px)}
+body[data-fns-glass=true] #fnsQuickNote{background:linear-gradient(145deg,#432c65f0,#1d1235f0);border-color:#d6b7ff99}
+#fnsQuickNote h2{color:#f3e7ff;margin:0 0 7px;font-size:19px}
+#fnsQuickNote form{display:flex;flex-direction:column;gap:7px}
+#fnsQuickNote label{color:#dacaef;font-size:12px;padding-top:5px;font-weight:600}
+#quickText,#quickDestination{width:100%;border:1px solid #ab88d2;padding:8px 10px;border-radius:10px;color:#f5efff;background:#211431;font:inherit;font-size:15px}
+#quickText{min-height:88px;height:135px;resize:vertical;max-height:36vh}
+#quickDestination{min-height:43px}
+#quickText:focus-visible,#quickDestination:focus-visible{outline:2px solid #d5abfc;outline-offset:1px}
+#quickStatus{min-height:15px;margin:0;color:#e5c8ff;font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
+#fnsQuickNote .quick-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+#fnsQuickNote .btn{min-height:43px;padding:7px 12px}
+#fnsQuickNote .btn:disabled{opacity:.52}
+#quickToast{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:90;max-width:min(420px,calc(100vw - 18px));display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#251640;color:#f0e2ff;border:1px solid #b88ae6;border-radius:12px;padding:8px 10px;box-shadow:0 9px 26px #130a1ba6;font:600 12px/1.35 Montserrat,system-ui,sans-serif}
+#quickToast[hidden]{display:none}
+#quickToast .btn{min-height:36px;font-size:11.5px;padding:5px 10px}
+#shortcutPrefs{min-width:0}
+#shortcutHelp,#shortcutStatus{color:#d0bde8;margin:5px 0;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+#shortcutStatus{min-height:15px}
+.shortcut-row{display:flex;align-items:center;gap:6px;min-height:38px;color:#e5d6f7;font-size:11px}
+.shortcut-row label{flex:1;min-width:0;overflow-wrap:anywhere}
+.shortcut-row button,#shortcutReset{border:1px solid #b78be261;border-radius:8px;min-height:32px;color:#eee4ff;background:#4b2d707d;font:600 10.5px/1.1 Montserrat,system-ui,sans-serif;padding:4px 7px;cursor:pointer}
+.shortcut-row button:first-of-type{min-width:105px}
+.shortcut-row button[aria-pressed=true]{background:#8050c194;outline:1px solid #edc5ff}
+.shortcut-row button:focus-visible,#shortcutReset:focus-visible{outline:2px solid #e6befc;outline-offset:1px}
+.shortcut-row button:disabled{opacity:.48;cursor:default}
+#shortcutReset{width:100%;min-height:37px}
+@media (max-width:750px),(max-width:960px) and (pointer:coarse){
+ #fnsQuickNote{padding:10px 12px;max-height:calc(var(--fns-view-height,100dvh) - 14px)}
+ #fnsQuickNote h2{font-size:17px}
+ #fnsQuickNote form{gap:4px}
+ #quickText{font-size:16px;height:118px}
+ #quickDestination{font-size:16px}
+ .shortcut-row button{min-height:39px}
+ #quickToast .btn{min-height:41px}
+}
+@media (max-width:960px) and (max-height:460px){
+ #quickText{min-height:59px;height:81px}
+}
+
 
 </style>
 </head>
@@ -1369,6 +1411,8 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
       platform,
       openFontCatalog: () => post('fontCatalog'),
       openCreatorTwitch: () => post('openCreatorTwitch'),
+      openBrowser: () => post('openBrowser'),
+      readBrowserPhoto: () => platform==='android'&&transport ? post('readBrowserPhoto') : Promise.resolve(null),
       getAutostart: () => ['windows','linux'].includes(platform)
         ? post('getAutostart') : Promise.resolve({supported:false,enabled:false}),
       setAutostart: enabled => ['windows','linux'].includes(platform)
@@ -1626,6 +1670,33 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
     return result;
   }
+  // Main-app shortcuts only; the focused browser does not see this config.
+  // A sparse object stores overrides, null explicitly disables one binding.
+  const hotkeyDefaults = Object.freeze({
+    quickNote:'Ctrl+Alt+KeyN', today:'Ctrl+Alt+KeyT', search:'Ctrl+Alt+KeyF',
+    newBoard:'Ctrl+Alt+KeyB', browser:'Ctrl+Alt+KeyO'
+  });
+  const hotkeyCode = /^(?:Ctrl\+Alt\+(?:Key[A-Y]|Digit[0-9])|Ctrl\+Shift\+Digit[1-9]|Ctrl\+Alt\+Shift\+(?:Key[A-Z]|Digit[0-9]))(?![\s\S])/u;
+  const isHotkeyBinding = value => typeof value === 'string' && hotkeyCode.test(value);
+  function hotkeys(raw) {
+    if (raw == null) return {};
+    object(raw);
+    const safe = {};
+    for (const [action,binding] of Object.entries(raw)) {
+      if (!Object.hasOwn(hotkeyDefaults,action) ||
+        (binding !== null && !isHotkeyBinding(binding))) fail();
+      safe[action] = binding;
+    }
+    const seen = new Set();
+    for (const key of Object.keys(hotkeyDefaults)) {
+      const value = Object.hasOwn(safe,key) ? safe[key] : hotkeyDefaults[key];
+      if (value === null) continue;
+      if (seen.has(value)) fail();
+      seen.add(value);
+    }
+    return safe;
+  }
+
   function db(raw) {
     const source = object(raw), settings = {}, theme = {};
     let count = 0;
@@ -1663,6 +1734,10 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
       settings.assistantProfile = window.fnsAssistantProfile.clean(s.assistantProfile);
     }
     if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
+    if (s.hotkeys != null) settings.hotkeys = hotkeys(s.hotkeys);
+    if (typeof s.quickBoardId === 'string' && boards.some(b => b.id === s.quickBoardId)) {
+      settings.quickBoardId = s.quickBoardId;
+    }
     const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
     if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
     const font = s.customFont;
@@ -1694,7 +1769,7 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();
 
 </script>
@@ -2358,7 +2433,7 @@ const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
-  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode'
+  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId'
 ]);
 
 function portableSettings(settings) {
@@ -2435,6 +2510,11 @@ function browserBoards(raw, full) {
       b.id = id;
     }
     source.boardLinks = source.boardLinks.map(([a, b]) => [idMap.get(a), idMap.get(b)]);
+    if (source.settings.quickBoardId) {
+      const mapped = idMap.get(source.settings.quickBoardId);
+      if (mapped) source.settings.quickBoardId = mapped;
+      else delete source.settings.quickBoardId;
+    }
     source.planner = {items: full ? (source.planner?.items ?? []).map(item => {
       const boardId = idMap.get(item.boardId) ?? null;
       return {...item, id: freshId('p'), boardId, noteId: boardId ? item.noteId : null, enabled: false};
@@ -2481,11 +2561,14 @@ async function importBoards(file) {
     const result = await window.fnsWin.import({
       current: db, incoming, name: T('imported'), ...hubPlacement(db.boards)()
     });
+    const importedBoards = result.boards.slice(currentCount);
+    const candidate = result.settings?.quickBoardId;
     incomingDb = window.fnsClean.db({
-      boards: result.boards.slice(currentCount),
+      boards: importedBoards,
       boardLinks: result.boardLinks.slice(linkCount),
       planner: {items: (result.planner?.items ?? []).slice(plannerCount)},
-      settings: full && initiallyEmpty ? portableSettings(result.settings) : {},
+      settings: full && initiallyEmpty ? portableSettings(result.settings) :
+        full && importedBoards.some(b => b.id === candidate) ? {quickBoardId:candidate} : {},
       theme: full && initiallyEmpty ? result.theme : {}
     });
   } else {
@@ -2523,6 +2606,11 @@ async function importBoards(file) {
   if (restore) {
     combined.settings = restoredSettings(db.settings,incomingDb.settings);
     combined.theme = incomingDb.theme;
+  } else if (full && incomingDb.settings?.quickBoardId &&
+             !db.boards.some(b => b.id === db.settings?.quickBoardId)) {
+    // The existing profile continues to own its shortcut bindings. Only
+    // adopt an imported inbox if it doesn't already have a valid target.
+    combined.settings = {...db.settings,quickBoardId:incomingDb.settings.quickBoardId};
   }
   if (combined.boards.reduce((sum,b)=>sum+b.notes.length,0)>50000 || combined.boardLinks.length>100000
       || combined.planner.items.length > 2048) throw new Error('Workspace limit');
@@ -2538,6 +2626,7 @@ async function importBoards(file) {
     if (db.settings.lang) langPick.classList.remove('show');
     window.fnsFont?.refresh();
     window.fnsNavigator?.sync();
+    window.fnsShortcuts?.sync();
   }
   persistDb();
   const first = incomingDb.boards[0];
@@ -2576,8 +2665,10 @@ function makeWorkspace() {
   save();
   const days = portableDays(db.days);
   const withDays = Object.keys(days).length > 0;
+  const settings = portableSettings(db.settings);
+  if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
   const content = {app:'FNS', format:WORKSPACE_FORMAT, version:withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
-    boards: db.boards, boardLinks: db.boardLinks, settings: portableSettings(db.settings),
+    boards: db.boards, boardLinks: db.boardLinks, settings,
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
   if (withDays) content.days = days;
   return content;
@@ -2793,6 +2884,7 @@ function buildNfToolbar(){
     mkBtn('☑',T('todoT'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<div class="todo-line"><span class="todo-chk" contenteditable="false">☐</span>&nbsp;</div>'))),
     mkBtn('📅',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><p><br></p>');}),true),
     mkBtn('📷',T('photo'),()=>{pendingPhotoTarget='focus';fileInput.click();},true),
+    mkBtn('📋',window.fnsPhotoTransfer?.label()||'Вставить фото',()=>window.fnsPhotoTransfer?.fromClipboard(),true),
     mkBtn('📓',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}),true),
     mkBtn('—',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
     mkBtn('❝',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
@@ -2896,6 +2988,7 @@ document.addEventListener('paste',e=>{
   e.preventDefault();
   const data=e.clipboardData||window.clipboardData;
   if(!data)return;
+  if(e.target.closest('#nfEditor')&&window.fnsPhotoTransfer?.accept(data, null))return;
   let text=data.getData('text/plain')||data.getData('text');
   if(!e.target.closest('#nfEditor'))text=text.replace(/[\r\n]+/g,' ');
   if(text)document.execCommand('insertText',false,text);
@@ -3140,13 +3233,16 @@ fileInput.addEventListener('change',()=>{
   if(!file||!target)return;
   progress(attachPhoto(file,target,insert)).catch(err=>alert(err instanceof RangeError?err.message:T('importErr')));
 });
-async function attachPhoto(file,target,insert){
+async function attachPhoto(file,target,insert,range=null){
   const src=await shrink(file);
   const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});
   const parent=db.boards.find(b=>b.notes.includes(target));
   if(!parent||!figure)return;
   if(focusNote===target){
     nfEditor.focus();
+    if(range&&nfEditor.contains(range.startContainer)&&nfEditor.contains(range.endContainer)){
+      const selected=getSelection();selected.removeAllRanges();selected.addRange(range);
+    }
     if(!insert||!document.execCommand('insertHTML',false,figure))nfEditor.insertAdjacentHTML('beforeend',figure);
     saveFocusNote();
   }else{
@@ -3156,12 +3252,14 @@ async function attachPhoto(file,target,insert){
 }
 function shrink(file,max=700){
   if(file.size>FNS_MAX_BYTES)throw new RangeError(issueLabel('large'));
+  if(file.size>16*1024*1024)throw new RangeError('16 MiB');
   if(!/^image\/(jpeg|jpg|gif|webp|png|bmp|avif)$/i.test(file.type))throw new Error('Unsupported image');
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file),im=new Image();
     im.onload=()=>{
       URL.revokeObjectURL(url);
       try{
+        if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>24_000_000)throw new Error('Unsupported image dimensions');
         const k=Math.min(1,max/Math.max(im.width,im.height));
         const c=document.createElement('canvas');
         c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
@@ -6038,6 +6136,485 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
   setup();
   addEventListener('fns:assistant-profile',sync);
   Object.defineProperty(window,'fnsOnboarding',{value:Object.freeze({ready(){setup();sync();ready();},enabled})});
+})();
+
+/* Launch a separate native web surface. Website content is never loaded into
+ * the FNS renderer and no URL or note content is passed to the launcher. */
+(() => {
+  'use strict';
+  const labels={
+    ru:['Браузер','Открыть отдельное окно браузера','Не удалось открыть встроенный браузер.'],
+    en:['Browser','Open a separate browser window','Could not open the built-in browser.'],
+    be:['Браўзер','Адкрыць асобнае акно браўзера','Не ўдалося адкрыць браўзер.'],
+    de:['Browser','Separates Browserfenster öffnen','Browser konnte nicht geöffnet werden.'],
+    fr:['Navigateur','Ouvrir une fenêtre de navigation séparée','Impossible d’ouvrir le navigateur.'],
+    zh:['浏览器','打开独立浏览器窗口','无法打开浏览器。'],
+    hi:['ब्राउज़र','अलग ब्राउज़र विंडो खोलें','ब्राउज़र नहीं खुल सका।'],
+    ja:['ブラウザー','別のブラウザーウィンドウを開く','ブラウザーを開けませんでした。']
+  };
+  const supported=()=>window.fnsWin?.native===true&&typeof window.fnsWin.openBrowser==='function';
+  const local=()=>labels[document.documentElement.lang]||labels.en;
+  let button,busy=false;
+  async function open(){
+    if(!started||closing||!supported()||busy)return false;
+    busy=true;
+    if(button)button.disabled=true;
+    try{await window.fnsWin.openBrowser();return true;}
+    catch(_){window.alert(local()[2]);return false;}
+    finally{
+      setTimeout(()=>{busy=false;if(button)button.disabled=false;},450);
+    }
+  }
+  function update(){
+    if(!button)return;
+    const t=local();button.lastElementChild.textContent=t[0];button.title=t[1];
+  }
+  if(supported()){
+    const menu=document.getElementById('navItems');
+    if(menu){
+      button=document.createElement('button');button.id='fnsOpenBrowser';button.type='button';
+      const glyph=document.createElement('span');glyph.className='nav-icon';glyph.textContent='↗';glyph.setAttribute('aria-hidden','true');
+      button.append(glyph,document.createElement('span'));
+      button.addEventListener('click',e=>{e.stopPropagation();open();});
+      menu.insertBefore(button,document.getElementById('navSettings'));
+      update();
+      new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    }
+  }
+  window.fnsBrowser=Object.freeze({open,supported});
+})();
+
+/* Photos are kept as actual locally decoded raster bytes. External clipboard
+ * HTML and URLs are never used as image sources or fetched in the notes view. */
+(() => {
+  'use strict';
+  const MAX=16*1024*1024;
+  const supported=/^image\/(?:png|jpeg|jpg|gif|webp|bmp|avif)$/i;
+  const translations={
+    ru:['Вставить фото','Фото должно быть в буфере обмена. В браузере выбери «Копировать изображение», а не «Копировать ссылку», затем нажми «Вставить». Можно также выбрать сохранённый файл.','Не удалось вставить фото. Нужен файл изображения размером до 16 МиБ.'],
+    en:['Paste image','Copy the image itself in your browser, not its link, then paste or choose an image file.','Could not insert the image. Use an image under 16 MiB.'],
+    be:['Уставіць фота','Скапіруй малюнак, а не спасылку, або абяры файл.','Патрэбны файл малюнка да 16 МіБ.'],
+    de:['Bild einfügen','Kopiere das Bild, nicht den Link, oder wähle eine Bilddatei.','Die Bilddatei darf höchstens 16 MiB groß sein.'],
+    fr:['Coller une image','Copiez l’image, pas son lien, ou choisissez un fichier image.','Choisissez une image de moins de 16 Mio.'],
+    zh:['粘贴图片','请复制图片本身而不是链接，或选择图片文件。','请选择小于 16 MiB 的图片。'],
+    hi:['चित्र चिपकाएँ','चित्र कॉपी करें, उसका लिंक नहीं, या चित्र फ़ाइल चुनें।','16 MiB से छोटी चित्र फ़ाइल चुनें।'],
+    ja:['画像を貼り付け','リンクではなく画像をコピーするか、画像ファイルを選択してください。','16 MiB 未満の画像を選択してください。']
+  };
+  const labels=()=>translations[document.documentElement.lang]||translations.en;
+  let busy=false;
+  function files(data){
+    const fromItems=Array.from(data?.items||[])
+      .filter(i=>i.kind==='file'&&supported.test(i.type))
+      .map(i=>i.getAsFile()).filter(Boolean);
+    return (fromItems.length?fromItems:Array.from(data?.files||[]).filter(f=>supported.test(f.type))).slice(0,4);
+  }
+  function status(text){
+    let el=document.querySelector('#fnsPhotoStatus');
+    if(!el){
+      el=document.createElement('span');el.id='fnsPhotoStatus';el.setAttribute('role','status');
+      el.style.cssText='position:absolute;inset:auto 12px 12px;max-width:38rem;margin:auto;background:#261944;color:#f9f3ff;border:1px solid #9777cb;border-radius:10px;font-size:13px;padding:.55rem .7rem;z-index:11;pointer-events:none;';
+      noteFocus.append(el);
+    }
+    el.textContent=text;el.hidden=false;
+    setTimeout(()=>{if(el.textContent===text){el.textContent='';el.hidden=true;}},7000);
+  }
+  function ownRange(r){
+    if(!r||!nfEditor.contains(r.commonAncestorContainer))return null;
+    const node=r.startContainer.nodeType===Node.ELEMENT_NODE?r.startContainer:r.startContainer.parentElement;
+    const figure=node?.closest('.doc-img');
+    if(figure&&nfEditor.contains(figure)){
+      const corrected=document.createRange();corrected.setStartAfter(figure);corrected.collapse(true);return corrected;
+    }
+    return r.cloneRange();
+  }
+  function caret(e){
+    if(e&&document.caretRangeFromPoint)return ownRange(document.caretRangeFromPoint(e.clientX,e.clientY));
+    if(e&&document.caretPositionFromPoint){
+      const p=document.caretPositionFromPoint(e.clientX,e.clientY);
+      if(!p||!nfEditor.contains(p.offsetNode))return null;
+      const r=document.createRange();r.setStart(p.offsetNode,p.offset);r.collapse(true);
+      return ownRange(r);
+    }
+    const sel=getSelection();
+    return sel?.rangeCount?ownRange(sel.getRangeAt(0)):null;
+  }
+  async function insert(local,target,range){
+    if(busy||!target||!local.length)return false;
+    busy=true;
+    let inserted=0;
+    try{
+      for(const file of local){
+        if(!supported.test(file.type)||file.size>MAX)continue;
+        try{
+          await progress(attachPhoto(file,target,Boolean(range),range));
+          inserted++;
+          range=focusNote===target?caret(null):null;
+        }catch(_){}
+      }
+      if(!inserted&&focusNote===target)status(labels()[2]);
+    }finally{busy=false;}
+    return inserted>0;
+  }
+  function accept(data,e){
+    const items=files(data);
+    if(!focusNote||!items.length)return false;
+    insert(items,focusNote,caret(e));
+    return true;
+  }
+  async function fromClipboard(){
+    if(!focusNote||busy)return false;
+    const target=focusNote,range=caret(null);
+    try{
+      if(window.fnsWin.platform==='android'&&window.fnsWin.readBrowserPhoto){
+        const uri=await window.fnsWin.readBrowserPhoto();
+        const header='data:image/jpeg;base64,';
+        if(typeof uri==='string'&&uri.length<=3*1024*1024&&uri.startsWith(header)&&
+           /^[A-Za-z0-9+/]+={0,2}$/.test(uri.slice(header.length))){
+          const binary=atob(uri.slice(header.length));
+          if(binary.charCodeAt(0)===255&&binary.charCodeAt(1)===216&&binary.charCodeAt(2)===255){
+            const data=Uint8Array.from(binary,c=>c.charCodeAt(0));
+            const photo=new File([data],'browser.jpg',{type:'image/jpeg'});
+            if(await insert([photo],target,range))return true;
+          }
+        }
+      }
+      const data=await navigator.clipboard?.read?.();
+      const f=[];
+      for(const item of data||[]){
+        const mime=item.types.find(t=>supported.test(t));
+        if(mime){const blob=await item.getType(mime);if(blob.size<=MAX)f.push(new File([blob],'pasted-photo',{type:mime}));}
+        if(f.length===4)break;
+      }
+      if(f.length&&await insert(f,target,range))return true;
+    }catch(_){}
+    if(focusNote===target)status(labels()[1]);
+    return false;
+  }
+  nfEditor.addEventListener('dragover',e=>{
+    if(Array.from(e.dataTransfer?.types||[]).includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy';}
+  });
+  nfEditor.addEventListener('drop',e=>{
+    e.preventDefault();
+    if(!accept(e.dataTransfer,e)&&/text\/uri-list|text\/html/.test(Array.from(e.dataTransfer?.types||[]).join(' ')))status(labels()[1]);
+  });
+  window.fnsPhotoTransfer=Object.freeze({accept,fromClipboard,label:()=>labels()[0]});
+})();
+
+/* Offline note capture. Runtime shortcuts are confined to FNS and never
+   intercept an editor, IME session, native dialog, or AltGraph text input. */
+(() => {
+  'use strict';
+  const actions=['quickNote','today','search','newBoard','browser'];
+  const words={
+    ru:['Быстрая заметка','На сегодня','Поиск','Новая доска','Открыть браузер','Сочетания клавиш','Только внутри FNS. Нажми Ctrl + Alt (можно с Shift) и латинскую букву или цифру, либо Ctrl + Shift и цифру 1–9.','Нажми сочетание…','Это сочетание уже назначено другому действию.','Системная или неподдерживаемая комбинация. Список доступных выше.','Отключить','Отключено','Сбросить сочетания','Текст заметки','Сохранить в','Быстрые заметки','Сохранить','Закрыть','Записано в','Открыть заметку','Запись осталась в памяти. Повтори сохранение.','Нет места для новой заметки в этой доске.'],
+    be:['Хуткая нататка','На сёння','Пошук','Новая дошка','Адкрыць браўзер','Спалучэнні клавіш','Толькі ў FNS: Ctrl + Alt (можна з Shift) і лацінская літара або лічба, ці Ctrl + Shift і лічба 1–9.','Націсні спалучэнне…','Спалучэнне ўжо прызначана.','Сістэмнае або непадтрыманае спалучэнне.','Выключыць','Выключана','Скінуць спалучэнні','Тэкст нататкі','Захаваць у','Хуткія нататкі','Захаваць','Закрыць','Захавана ў','Адкрыць нататку','Нататка ў памяці. Паўтары захаванне.','На гэтай дошцы няма месца.'],
+    en:['Quick note','Today','Search','New board','Open browser','Keyboard shortcuts','FNS only: use Ctrl + Alt (optionally with Shift) and a letter or digit, or Ctrl + Shift and a digit from 1 to 9.','Press a shortcut…','This shortcut belongs to another action.','This shortcut is reserved or not supported.','Disable','Disabled','Reset shortcuts','Note text','Save to','Quick notes','Save','Close','Saved to','Open note','The note is still in memory. Retry saving.','This board has no room for another note.'],
+    de:['Schnellnotiz','Heute','Suchen','Neues Board','Browser öffnen','Tastenkürzel','Nur in FNS: Strg + Alt (optional Umschalt) und Taste A–Z oder 0–9, oder Strg + Umschalt und 1–9.','Tastenkürzel drücken…','Dieses Kürzel ist bereits belegt.','Dieses Tastenkürzel ist reserviert oder nicht verfügbar.','Deaktivieren','Deaktiviert','Kürzel zurücksetzen','Notiztext','Speichern in','Schnellnotizen','Speichern','Schließen','Gespeichert in','Notiz öffnen','Notiz im Speicher. Bitte erneut speichern.','Kein Platz für eine weitere Notiz.'],
+    fr:['Note rapide','Aujourd’hui','Rechercher','Nouveau tableau','Ouvrir le navigateur','Raccourcis clavier','Dans FNS : Ctrl + Alt (Maj facultative) et une lettre ou un chiffre, ou Ctrl + Maj et un chiffre de 1 à 9.','Appuyez sur un raccourci…','Ce raccourci est déjà utilisé.','Ce raccourci est réservé ou incompatible.','Désactiver','Désactivé','Réinitialiser les raccourcis','Texte de la note','Enregistrer dans','Notes rapides','Enregistrer','Fermer','Enregistré dans','Ouvrir la note','Note en mémoire. Réessayez de l’enregistrer.','Ce tableau ne peut plus recevoir de note.'],
+    zh:['快速便签','今天','搜索','新看板','打开浏览器','键盘快捷键','仅在 FNS 内有效：Ctrl + Alt（可另加 Shift）加字母或数字，或 Ctrl + Shift 加 1 至 9。','请按下快捷键…','此快捷键已用于其他操作。','此快捷键已保留或不受支持。','禁用','已禁用','重置快捷键','便签内容','保存到','快速便签','保存','关闭','已保存到','打开便签','便签仍在内存中，请重试保存。','该看板已无法添加便签。'],
+    hi:['त्वरित नोट','आज','खोजें','नया बोर्ड','ब्राउज़र खोलें','कीबोर्ड शॉर्टकट','सिर्फ FNS में: Ctrl + Alt (चाहें तो Shift भी) और अक्षर या अंक, या Ctrl + Shift और 1 से 9 दबाएँ।','शॉर्टकट दबाएँ…','यह शॉर्टकट पहले से उपयोग में है।','यह शॉर्टकट सिस्टम के लिए आरक्षित है या समर्थित नहीं है।','बंद करें','बंद','शॉर्टकट रीसेट करें','नोट का टेक्स्ट','इसमें सहेजें','त्वरित नोट','सहेजें','बंद करें','इसमें सहेजा गया','नोट खोलें','नोट मेमोरी में है। फिर सहेजें।','बोर्ड पर एक और नोट के लिए जगह नहीं है।'],
+    ja:['クイックメモ','今日','検索','新しいボード','ブラウザを開く','キーボードショートカット','FNS 内のみ有効：Ctrl + Alt（Shift も可）と英数字、または Ctrl + Shift と 1〜9。','ショートカットを入力…','このキーは別の操作に使用されています。','このショートカットは予約されているか、利用できません。','無効にする','無効','ショートカットを初期化','メモ本文','保存先','クイックメモ','保存','閉じる','保存先','メモを開く','メモはメモリにあります。保存し直してください。','このボードにはメモを追加できません。']
+  };
+  const labels=()=>words[lang()]||words.en;
+  const make=(tag,id=null,cls=null)=>{const n=document.createElement(tag);if(id)n.id=id;if(cls)n.className=cls;return n;};
+  const btn=(id,fn,cls)=>{const n=make('button',id,cls);n.type='button';n.addEventListener('click',fn);return n;};
+  const ready=()=>started&&!!db&&!closing;
+  const defaults=()=>window.fnsClean.hotkeyDefaults||{
+    quickNote:'Ctrl+Alt+KeyN',today:'Ctrl+Alt+KeyT',search:'Ctrl+Alt+KeyF',newBoard:'Ctrl+Alt+KeyB',browser:'Ctrl+Alt+KeyO'
+  };
+  const options=()=>db?.settings?.hotkeys||{};
+  const effective=(spec=options())=>({...defaults(),...spec});
+  const readable=key=>key?.replace(/\b(?:Key|Digit)(?=[A-Z0-9])/g,'').split('+').join(' + ')||labels()[11];
+  const code=e=>{
+    if(!e.ctrlKey||e.metaKey||e.getModifierState?.('AltGraph')||
+      !/^(?:Key[A-Z]|Digit[0-9])$/.test(e.code))return null;
+    if(e.altKey&&e.shiftKey)return 'Ctrl+Alt+Shift+'+e.code;
+    if(e.altKey&&!e.shiftKey&&e.code!=='KeyZ')return 'Ctrl+Alt+'+e.code;
+    if(!e.altKey&&e.shiftKey&&/^Digit[1-9]$/.test(e.code))return 'Ctrl+Shift+'+e.code;
+    return null;
+  };
+  let awaiting=null,preferenceStatus=null,newBoardPending=false;
+
+  const section=make('section','shortcutPrefs'),heading=make('div',null,'tp-sec');
+  const help=make('p','shortcutHelp'),status=make('p','shortcutStatus');status.setAttribute('role','status');
+  section.append(heading,help);
+  const rows=Object.fromEntries(actions.map((id,i)=>{
+    const row=make('div',null,'shortcut-row'), label=make('label');
+    const capture=btn('shortcut-'+id,()=>{
+      awaiting=awaiting===id?null:id;preferenceStatus=null;sync();capture.focus();
+    });
+    const off=btn('shortcutOff-'+id,()=>setBinding(id,null));
+    label.htmlFor=capture.id;
+    capture.addEventListener('blur',()=>{if(awaiting===id){awaiting=null;sync();}});
+    row.append(label,capture,off);section.append(row);
+    return [id,{label,capture,off,i}];
+  }));
+  const reset=btn('shortcutReset',()=>{
+    if(!ready())return;
+    delete db.settings.hotkeys;awaiting=null;preferenceStatus=null;persistDb();sync();
+  });
+  section.append(status,reset);themePanel.append(section);
+
+  function setBinding(id,binding){
+    if(!ready()||!actions.includes(id))return false;
+    const candidate={...options(),[id]:binding};
+    if(binding&&Object.entries(effective(candidate)).some(([other,key])=>other!==id&&key===binding)){
+      preferenceStatus=8;sync();return false;
+    }
+    try{db.settings.hotkeys=window.fnsClean.hotkeys?.(candidate)??candidate;}
+    catch(_){preferenceStatus=9;sync();return false;}
+    awaiting=null;preferenceStatus=null;persistDb();sync();return true;
+  }
+
+  const modal=make('dialog','fnsQuickNote');
+  modal.setAttribute('aria-labelledby','quickTitle');
+  const title=make('h2','quickTitle'),form=make('form');
+  const textLabel=make('label'),destinationLabel=make('label');
+  const area=make('textarea','quickText');area.maxLength=8000;area.required=true;area.rows=4;
+  const destination=make('select','quickDestination');
+  textLabel.htmlFor=area.id;destinationLabel.htmlFor=destination.id;
+  const quickStatus=make('p','quickStatus');quickStatus.setAttribute('role','status');
+  const actionsRow=make('div',null,'quick-actions');
+  const cancel=btn('quickCancel',()=>dismiss(),'btn dim2');
+  const saveButton=make('button','quickSave','btn');saveButton.type='submit';
+  actionsRow.append(cancel,saveButton);
+  form.append(textLabel,area,destinationLabel,destination,quickStatus,actionsRow);
+  form.addEventListener('submit',e=>{e.preventDefault();void captureNote();});
+  modal.append(title,form);document.body.append(modal);
+  const toast=make('div','quickToast'),summary=make('span');
+  toast.setAttribute('role','status');toast.hidden=true;
+  const showNote=btn('quickOpen',()=>{
+    if(!completed)return;
+    const board=db.boards.find(b=>b.id===completed.boardId);
+    const note=board?.notes.find(n=>n.id===completed.noteId);
+    if(!note){toast.hidden=true;return;}
+    if(focusNote)closeNoteFocus(true);
+    save();
+    if(state.id!==board.id)enterBoard(board);
+    toast.hidden=true;
+    openNoteFocus(note,true);
+  },'btn dim2');
+  toast.append(summary,showNote);document.body.append(toast);
+
+  let busy=false,pending=null,draft='',savedTarget=null,completed=null,from=null,toastTimer=null;
+  const hubButton=btn('quickNoteHub',e=>open(e.currentTarget),'btn blue');
+  const boardButton=btn('quickNoteBoard',e=>open(e.currentTarget),'btn blue');
+  const navButton=btn('quickNoteNav',e=>{e.stopPropagation();open(e.currentTarget);});
+  document.getElementById('newBoard')?.after(hubButton);
+  (document.getElementById('mobileActions')||document.getElementById('toolbar'))?.append(boardButton);
+  document.getElementById('navItems')?.append(navButton);
+  const special='@quick';
+  function boardById(id){return db.boards.find(b=>b.id===id);}
+  function open(origin=document.activeElement){
+    if(!ready()||modal.open||document.querySelector('dialog[open]'))return false;
+    from=origin;
+    if(pending&&persisted>=pending.revision&&draft===pending.draft){pending=null;draft='';}
+    if(pending&&!boardById(pending.boardId)?.notes.some(n=>n.id===pending.noteId))pending=null;
+    const L=labels();
+    const activeBoard=window.fnsNavigator?.current()!=='notes'&&hub.style.display==='none'?state.id:null;
+    const quick=boardById(db.settings.quickBoardId);
+    destination.replaceChildren(new Option(L[15]+(quick&&quick.name!==L[15]?' · '+quick.name:''),special));
+    for(const b of db.boards){
+      if(b.id===quick?.id)continue;
+      destination.append(new Option(b.name.trim()||T('noname'),b.id));
+    }
+    const optionFor=id=>id===quick?.id?special:id;
+    destination.value=pending?optionFor(pending.boardId):(draft&&savedTarget?savedTarget:optionFor(activeBoard)||special);
+    if(!destination.value)destination.value=special;
+    area.value=draft;quickStatus.textContent='';busy=false;
+    destination.disabled=!!pending;saveButton.disabled=!area.value.trim();
+    if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');
+    area.focus();return true;
+  }
+  function dismiss(saved=false){
+    if(busy||!modal.open)return false;
+    draft=saved?'':area.value;
+    savedTarget=saved?null:destination.value;
+    if(typeof modal.close==='function')modal.close();else modal.removeAttribute('open');
+    if(from?.isConnected&&from.getClientRects().length)from.focus({preventScroll:true});
+    from=null;
+    return true;
+  }
+  modal.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+  modal.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismiss();}
+    if(e.key==='Enter'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing){
+      e.preventDefault();e.stopPropagation();void captureNote();
+    }
+  });
+  window.fnsWin.onBack(()=>{
+    if(!modal.open)return false;
+    dismiss();return true;
+  });
+  area.addEventListener('input',()=>{draft=area.value;saveButton.disabled=busy||!area.value.trim();});
+
+  // Keep notes visible as separate cards. Allocate a row near the board origin
+  // (or a neighbouring column for an unusually tall/full board).
+  function notePosition(b){
+    const tiles=b.notes.map(n=>[n.x,n.y,n.x+(n.w||240),n.y+(n.h||162)]);
+    for(let i=0;i<24;i++){
+      const delta=i%2?-(i+1)/2:i/2;
+      const x=BOARD_CENTER-120+272*delta;
+      let y=BOARD_CENTER-70;
+      const blocked=tiles.filter(([l,t,r,bot])=>l<x+256&&r>x-16&&bot>=y)
+        .sort((a,b)=>a[1]-b[1]);
+      for(const [,top,,bottom] of blocked){
+        if(top>y+185)break;
+        y=Math.max(y,bottom+24);
+      }
+      if(y<9999700)return {x,y};
+    }
+    throw new RangeError(labels()[21]);
+  }
+  function captureTarget(selected){
+    if(pending)return boardById(pending.boardId);
+    if(selected!==special)return boardById(selected);
+    let b=boardById(db.settings.quickBoardId);
+    if(b)return b;
+    if(db.boards.length>=4096)throw new RangeError(labels()[21]);
+    const now=Date.now();
+    b={id:freshId('b'),name:labels()[15],notes:[],links:[],created:now,updated:now,...hubPlacement(db.boards)()};
+    db.boards.push(b);
+    db.settings.quickBoardId=b.id;
+    return b;
+  }
+  function toastSaved(b,n){
+    completed={boardId:b.id,noteId:n.id};
+    summary.textContent=labels()[18]+' «'+b.name+'»';
+    toast.hidden=false;clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{toast.hidden=true;},11000);
+  }
+  async function captureNote(){
+    if(!ready()||busy||!modal.open||!area.value.trim())return;
+    busy=true;area.disabled=true;cancel.disabled=true;saveButton.disabled=true;destination.disabled=true;quickStatus.textContent='';
+    let success=false;
+    try{
+      const data=area.value.slice(0,8000).replace(/[\uD800-\uDFFF]/gu,'\uFFFD').replace(/\r\n?/g,'\n');
+      if(!pending){
+        const full=db.boards.reduce((sum,b)=>sum+b.notes.length,0)>=50000;
+        const chosen=destination.value===special?boardById(db.settings.quickBoardId):boardById(destination.value);
+        if(full||chosen?.notes.length>=10000)throw new RangeError(labels()[21]);
+      }
+      const b=captureTarget(destination.value);
+      if(!b)throw new RangeError(labels()[21]);
+      let n=pending?b.notes.find(n=>n.id===pending.noteId):null;
+      const now=Date.now();
+      if(!n){
+        n={id:freshId('n'),...notePosition(b),w:240,rot:0,created:now,
+          imgs:[],marks:[],markLinks:[],tpl:'purple',paperLines:true};
+        b.notes.push(n);
+      }
+      n.text=data;
+      n.html=data.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+      n.updated=b.updated=now;
+      persistDb();pending={boardId:b.id,noteId:n.id,revision,draft:area.value};
+      if(hub.style.display!=='none')renderHub();
+      else if(state.id===b.id&&!focusNote)render();
+      await progress(flushDb());
+      pending=null;success=true;toastSaved(b,n);
+    }catch(error){
+      if(error instanceof RangeError)quickStatus.textContent=error.message;
+      else {
+        quickStatus.textContent=labels()[20];
+        if(pending)showStorageError(error);
+      }
+    }finally{
+      busy=false;area.disabled=false;cancel.disabled=false;destination.disabled=!!pending;
+      saveButton.disabled=!area.value.trim();
+      if(success)dismiss(true);
+      else area.focus();
+    }
+  }
+
+  function run(action){
+    if(action==='quickNote')return open();
+    if(action==='today')return window.fnsNavigator?.open('today')===true;
+    if(action==='browser'&&typeof window.fnsBrowser?.open==='function'){window.fnsBrowser.open();return true;}
+    if(action==='search'){
+      if(window.fnsNavigator?.current()==='notes'){document.getElementById('fnsNoteSearch')?.focus();return true;}
+      if(hub.style.display==='none'&&state.id){searchInput.focus();return true;}
+      if(window.fnsNavigator?.open('notes')){document.getElementById('fnsNoteSearch')?.focus();return true;}
+      return false;
+    }
+    if(action==='newBoard'){
+      if(newBoardPending)return true;
+      if(hub.style.display!=='none'&&window.fnsNavigator?.current()!=='notes'&&!transitioning){
+        document.getElementById('newBoard').click();return true;
+      }
+      newBoardPending=true;
+      window.fnsNavigator?.open('boards');
+      const startedAt=Date.now();
+      const mounted=()=>{
+        if(!ready()||Date.now()-startedAt>2600){newBoardPending=false;return;}
+        if(hub.style.display!=='none'&&!transitioning){
+          newBoardPending=false;document.getElementById('newBoard').click();
+        }else setTimeout(mounted,65);
+      };
+      mounted();return true;
+    }
+    return false;
+  }
+  window.addEventListener('keydown',e=>{
+    if(!ready()||e.repeat||e.isComposing||e.keyCode===229||e.defaultPrevented)return;
+    if(awaiting&&themePanel.classList.contains('show')){
+      if(e.key==='Escape'){
+        awaiting=null;preferenceStatus=null;sync();e.preventDefault();e.stopImmediatePropagation();return;
+      }
+      if(e.key==='Tab'||['Alt','Control','Meta','Shift','AltGraph'].includes(e.key))return;
+      const k=code(e);
+      if(k){e.preventDefault();e.stopImmediatePropagation();setBinding(awaiting,k);}
+      else {
+        preferenceStatus=9;sync();
+        // Keep button keyboard activation from cancelling capture, but never
+        // swallow a system/browser chord that wasn't accepted.
+        if(!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();e.stopImmediatePropagation();}
+      }
+      return;
+    }
+    const editing=e.target?.closest?.('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"]');
+    if((editing&&editing.getClientRects().length>0)||noteFocus.classList.contains('show')||
+      document.querySelector('dialog[open]')||themePanel.classList.contains('show')||
+      langPick.classList.contains('show')||trainAskEl.classList.contains('show')||
+      cpick.classList.contains('show')||guide.classList.contains('show')||transitioning)return;
+    const k=code(e);
+    if(!k)return;
+    const action=actions.find(a=>effective()[a]===k);
+    if(action&&run(action)){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+
+  function sync(){
+    if(!ready())return;
+    const L=labels(),keys=effective();
+    heading.textContent=L[5];help.textContent=L[6];reset.textContent=L[12];
+    status.textContent=preferenceStatus!=null?L[preferenceStatus]:awaiting?L[7]:'';
+    for(const [id,{label,capture,off,i}] of Object.entries(rows)){
+      label.textContent=L[i];capture.textContent=awaiting===id?L[7]:readable(keys[id]);
+      capture.setAttribute('aria-pressed',String(awaiting===id));
+      off.textContent=L[10];off.disabled=keys[id]===null;
+      off.setAttribute('aria-label',L[10]+' · '+L[i]);
+    }
+    for(const trigger of [hubButton,boardButton,navButton]){
+      trigger.textContent='✎ '+L[0];
+      trigger.title=L[0]+(keys.quickNote?' · '+readable(keys.quickNote):'');
+      if(keys.quickNote)trigger.setAttribute('aria-keyshortcuts',keys.quickNote.replace(/^Ctrl\b/,'Control').replace(/\b(?:Key|Digit)(?=[A-Z0-9])/g,''));
+      else trigger.removeAttribute('aria-keyshortcuts');
+      labelTrigger(trigger);
+    }
+    title.textContent=L[0];textLabel.textContent=L[13];destinationLabel.textContent=L[14];
+    saveButton.textContent=L[16];cancel.textContent=L[17];showNote.textContent=L[19];
+    area.setAttribute('aria-describedby','quickStatus');
+  }
+  function labelTrigger(trigger){
+    trigger.setAttribute('aria-haspopup','dialog');
+    trigger.setAttribute('aria-controls',modal.id);
+  }
+  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['inert']});
+  new MutationObserver(()=>{
+    if(!themePanel.classList.contains('show')){awaiting=null;preferenceStatus=null;}
+    sync();
+  }).observe(themePanel,{attributes:true,attributeFilter:['class']});
+  Object.defineProperty(window,'fnsShortcuts',{value:Object.freeze({sync,openQuickNote:open})});
 })();
 
 </script>

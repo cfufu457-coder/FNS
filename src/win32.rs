@@ -318,6 +318,16 @@ impl Host {
                         .borrow_mut()
                         .platform_result(id, Ok(serde_json::Value::Bool(false)));
                 }
+                Some(Action::OpenBrowser) => {
+                    if let Err(e) = crate::launch_browser() {
+                        alert(&format!("Не удалось открыть браузер FNS: {e}"));
+                    }
+                }
+                Some(Action::ReadBrowserPhoto { id }) => {
+                    self.app
+                        .borrow_mut()
+                        .platform_result(id, Ok(serde_json::Value::Null));
+                }
                 Some(Action::OpenExactAlarmSettings) => {}
                 Some(Action::Reminders { id, alarms }) => {
                     drop(alarms); // Desktop reminders are delivered by the open window.

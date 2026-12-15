@@ -18,6 +18,17 @@ fn wide(path: &Path) -> Result<Vec<u16>> {
 
 /// Call on the FNS UI thread after COM apartment initialization.
 pub fn create_environment(profile: &Path, handler: &Created) -> Result<()> {
+    create_environment_with_loader(profile, profile, handler)
+}
+
+/// Standalone private browsers keep the immutable loader outside their
+/// temporary profile: the process can release profile files while the DLL
+/// itself remains mapped until the child process exits.
+pub fn create_environment_with_loader(
+    profile: &Path,
+    _loader_dir: &Path,
+    handler: &Created,
+) -> Result<()> {
     let folder = wide(profile)?;
     #[cfg(target_env = "msvc")]
     {
@@ -35,7 +46,7 @@ pub fn create_environment(profile: &Path, handler: &Created) -> Result<()> {
     #[cfg(not(target_env = "msvc"))]
     {
         use windows::core::Interface;
-        let function = gnu::entry_point(profile)?;
+        let function = gnu::entry_point(_loader_dir)?;
         // The Windows ABI borrows the UTF-16 strings and the handler. WebView2
         // takes its own reference to the handler during asynchronous creation.
         unsafe {

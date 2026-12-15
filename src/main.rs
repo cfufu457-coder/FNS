@@ -15,6 +15,11 @@ mod linux;
 #[cfg(target_os = "linux")]
 use linux as desktop;
 
+#[cfg(target_os = "linux")]
+mod linux_browser;
+
+#[cfg(windows)]
+mod browser_win;
 #[cfg(windows)]
 mod loader;
 #[cfg(windows)]
@@ -49,8 +54,38 @@ fn start() -> Result<(), String> {
     desktop::run(App::new(storage)?)
 }
 
+// Only a fixed, explicit flag is sent by the trusted notes window.
+// The child branches before loading or locking the workspace.
+fn launch_browser() -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    // Starting the native window is occasional. A reaper thread owns the
+    // child handle so exiting the window does not leak zombie processes.
+    let mut child = Command::new(env::current_exe().map_err(|e| e.to_string())?)
+        .arg("--browser")
+        .stdin(Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    std::thread::Builder::new()
+        .name("fns-browser-wait".into())
+        .spawn(move || {
+            let _ = child.wait();
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn start_browser() -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    return linux_browser::run_browser(None);
+    #[cfg(windows)]
+    return browser_win::run();
+}
+
 fn main() -> ExitCode {
-    if let Err(message) = start() {
+    let mut args = env::args_os().skip(1);
+    let browser = args.next().is_some_and(|arg| arg == "--browser") && args.next().is_none();
+    let result = if browser { start_browser() } else { start() };
+    if let Err(message) = result {
         desktop::alert(&message);
         ExitCode::FAILURE
     } else {

@@ -42,19 +42,29 @@ def main():
 
     badging = run([tools / "aapt2", "dump", "badging", args.apk])
     pkg = "org.fnsvault.fns" + (".preview" if args.preview else "")
-    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='22000'.*versionName='2\.2\.0'", badging)
+    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='23000'.*versionName='2\.3\.0'", badging)
     if args.preview:
         assert "application-label:'FNS Preview'" in badging
     assert re.search(r"(?m)^(?:minSdkVersion|sdkVersion):'24'$", badging) and "targetSdkVersion:'35'" in badging
     assert "launchable-activity: name='org.fnsvault.fns.MainActivity'" in badging
-    assert "android.permission.INTERNET" not in badging
+    assert "android.permission.INTERNET" in badging
     assert "android.permission.MANAGE_EXTERNAL_STORAGE" not in badging
+    assert "android.permission.CAMERA" not in badging
+    assert "android.permission.RECORD_AUDIO" not in badging
+    assert "android.permission.ACCESS_FINE_LOCATION" not in badging
     assert "android.permission.POST_NOTIFICATIONS" in badging
     assert "android.permission.SCHEDULE_EXACT_ALARM" in badging
+    manifest = run([tools / "aapt2", "dump", "xmltree", "--file", "AndroidManifest.xml", args.apk])
+    assert re.search(r":usesCleartextTraffic\([^)]*\)=false", manifest)
+    browser = next(section for section in manifest.split("E: activity") if '="org.fnsvault.fns.BrowserActivity"' in section)
+    assert re.search(r":exported\([^)]*\)=false", browser)
+    assert f'="{pkg}:browser"' in browser or '=":browser"' in browser
     with zipfile.ZipFile(args.apk) as z:
         assert z.testzip() is None
         assert z.read("assets/index.html") == ui.read_bytes()
-        assert z.read("classes.dex").startswith(b"dex\n")
+        dex = z.read("classes.dex")
+        assert dex.startswith(b"dex\n")
+        assert b"Lorg/fnsvault/fns/BrowserActivity;" in dex
         for abi, machine in [("arm64-v8a", 183), ("x86_64", 62)]:
             p = f"lib/{abi}/libfns_native.so"
             assert z.getinfo(p).compress_type == zipfile.ZIP_STORED

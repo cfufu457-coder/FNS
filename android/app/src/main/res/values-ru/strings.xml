@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="opening">Открываем FNS…</string>
+    <string name="browser_title">Браузер FNS</string>
+    <string name="browser_unavailable">Для встроенного браузера нужны Android 9+ и актуальный Android System WebView. Твои заметки не изменены.</string>
+    <string name="browser_older_android">Отдельный профиль встроенного браузера доступен с Android 9. Можно воспользоваться системным браузером.</string>
+    <string name="browser_open_system">Системный браузер</string>
+    <string name="browser_address">Адрес сайта</string>
+    <string name="browser_address_hint">https://example.com</string>
+    <string name="browser_close">Закрыть браузер и вернуться в FNS</string>
+    <string name="browser_go">Перейти по адресу</string>
+    <string name="browser_back">Предыдущая страница</string>
+    <string name="browser_forward">Следующая страница</string>
+    <string name="browser_reload">Перезагрузить страницу</string>
+    <string name="browser_bad_address">Введи адрес сайта с HTTPS.</string>
+    <string name="browser_empty">Введи HTTPS-адрес сайта сверху.\n\nУ страниц нет доступа к твоим заметкам FNS.</string>
+    <string name="browser_page_idle">Отдельный сеанс браузера</string>
+    <string name="browser_https">HTTPS • %1$s</string>
+    <string name="browser_no_downloads">Во встроенном браузере загрузка файлов отключена.</string>
+    <string name="browser_load_error">Не удалось загрузить страницу.</string>
+    <string name="browser_cert_error">Сертификат недействителен. Подключение заблокировано.</string>
+    <string name="browser_photo">Картинка с сайта</string>
+    <string name="browser_photo_copy">Копировать фото в FNS</string>
+    <string name="browser_photo_done">Фото готово. Нажми «Вставить фото» в заметке FNS.</string>
+    <string name="browser_photo_unavailable">Эту картинку нельзя скопировать здесь. Сохрани её в обычном браузере и добавь в FNS как файл.</string>
     <string name="webview_problem">Не удалось открыть интерфейс. Обнови Android System WebView или Chrome и открой FNS снова.</string>
     <string name="renderer_problem">Экран FNS перестал отвечать. Открой приложение снова. Последние несохранённые правки могли потеряться.</string>
     <string name="picker_problem">Не удалось открыть системный выбор файлов.</string>

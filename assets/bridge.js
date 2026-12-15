@@ -104,6 +104,8 @@
       platform,
       openFontCatalog: () => post('fontCatalog'),
       openCreatorTwitch: () => post('openCreatorTwitch'),
+      openBrowser: () => post('openBrowser'),
+      readBrowserPhoto: () => platform==='android'&&transport ? post('readBrowserPhoto') : Promise.resolve(null),
       getAutostart: () => ['windows','linux'].includes(platform)
         ? post('getAutostart') : Promise.resolve({supported:false,enabled:false}),
       setAutostart: enabled => ['windows','linux'].includes(platform)

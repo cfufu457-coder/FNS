@@ -228,6 +228,33 @@
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
     return result;
   }
+  // Main-app shortcuts only; the focused browser does not see this config.
+  // A sparse object stores overrides, null explicitly disables one binding.
+  const hotkeyDefaults = Object.freeze({
+    quickNote:'Ctrl+Alt+KeyN', today:'Ctrl+Alt+KeyT', search:'Ctrl+Alt+KeyF',
+    newBoard:'Ctrl+Alt+KeyB', browser:'Ctrl+Alt+KeyO'
+  });
+  const hotkeyCode = /^(?:Ctrl\+Alt\+(?:Key[A-Y]|Digit[0-9])|Ctrl\+Shift\+Digit[1-9]|Ctrl\+Alt\+Shift\+(?:Key[A-Z]|Digit[0-9]))(?![\s\S])/u;
+  const isHotkeyBinding = value => typeof value === 'string' && hotkeyCode.test(value);
+  function hotkeys(raw) {
+    if (raw == null) return {};
+    object(raw);
+    const safe = {};
+    for (const [action,binding] of Object.entries(raw)) {
+      if (!Object.hasOwn(hotkeyDefaults,action) ||
+        (binding !== null && !isHotkeyBinding(binding))) fail();
+      safe[action] = binding;
+    }
+    const seen = new Set();
+    for (const key of Object.keys(hotkeyDefaults)) {
+      const value = Object.hasOwn(safe,key) ? safe[key] : hotkeyDefaults[key];
+      if (value === null) continue;
+      if (seen.has(value)) fail();
+      seen.add(value);
+    }
+    return safe;
+  }
+
   function db(raw) {
     const source = object(raw), settings = {}, theme = {};
     let count = 0;
@@ -265,6 +292,10 @@
       settings.assistantProfile = window.fnsAssistantProfile.clean(s.assistantProfile);
     }
     if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
+    if (s.hotkeys != null) settings.hotkeys = hotkeys(s.hotkeys);
+    if (typeof s.quickBoardId === 'string' && boards.some(b => b.id === s.quickBoardId)) {
+      settings.quickBoardId = s.quickBoardId;
+    }
     const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
     if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
     const font = s.customFont;
@@ -296,5 +327,5 @@
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();
