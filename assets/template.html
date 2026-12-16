@@ -1154,14 +1154,32 @@ const NOTE_TEMPLATES={
 
 function mkGrp(lbl,btns){const g=document.createElement('div');g.className='nf-grp';const l=document.createElement('span');l.className='nf-grp-lbl';l.textContent=lbl;g.append(l,...btns);return g;}
 function mkBtn(icon,title,fn,wide){const b=document.createElement('button');b.type='button';b.className='nfb'+(wide?' wide':'');window.fnsIcons.set(b,icon);b.title=title;b.setAttribute('aria-label',title);b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',fn);return b;}
-function nfCmd(fn){nfEditor.focus();fn();saveFocusNote();}
+const useNfMobileTools=()=>!!window.fnsMobileEditor||document.body.classList.contains('fns-phone');
+function nfCmd(fn){
+  if(useNfMobileTools())nfEditor.focus();
+  else focusNfToolSelection();
+  fn();saveFocusNote();
+}
 
 // One source of truth: the selection or the browser's pending typing style.
 // A stored boolean would outlive caret moves, Undo and switches between notes.
 const markerColor='#fbbf24';
 const isNfMarker=color=>color==='rgb(251, 191, 36)'||color===markerColor;
 const editorSelection=s=>s?.rangeCount&&nfEditor.contains(s.anchorNode)&&nfEditor.contains(s.focusNode);
-let markerRange=null,markerExitPending=false,markerCommand=false;
+let nfToolRange=null,markerExitPending=false,markerCommand=false;
+function rememberNfToolSelection(){
+  const s=getSelection();
+  if(editorSelection(s))nfToolRange=s.getRangeAt(0).cloneRange();
+}
+function focusNfToolSelection(){
+  const s=getSelection();
+  // Some WebViews clear the active range when a keyboard user tabs to a tool.
+  const range=!editorSelection(s)&&nfToolRange;
+  nfEditor.focus({preventScroll:true});
+  if(range&&nfEditor.contains(range.startContainer)&&nfEditor.contains(range.endContainer)){
+    s.removeAllRanges();s.addRange(range);
+  }
+}
 // WebKit emits synchronous input even for a typing style with no text change.
 // A range is saved once by toggleNfMarker; a bare caret is never saved.
 function applyNfMarker(color){
@@ -1195,7 +1213,7 @@ function syncNfMarker(){
   if(!btn)return;
   const s=getSelection();
   // WebKit drops its selection as soon as the keyboard focuses the toolbar.
-  if(editorSelection(s))markerRange=s.getRangeAt(0).cloneRange();
+  if(editorSelection(s))rememberNfToolSelection();
   else if(nfTools.contains(document.activeElement))return;
   const value=nfMarkerState();
   if(btn.getAttribute('aria-pressed')!==value)btn.setAttribute('aria-pressed',value);
@@ -1214,10 +1232,10 @@ function clearNfMarker(){
 function toggleNfMarker(){
   if(!focusNote)return;
   const s=getSelection();
-  const restore=!editorSelection(s)&&markerRange&&nfEditor.contains(markerRange.commonAncestorContainer);
+  const restore=!editorSelection(s)&&nfToolRange&&nfEditor.contains(nfToolRange.commonAncestorContainer);
   const previous=restore&&nfTools.querySelector('[data-nf-marker]')?.getAttribute('aria-pressed');
   nfEditor.focus();
-  if(restore){s.removeAllRanges();s.addRange(markerRange);}
+  if(restore){s.removeAllRanges();s.addRange(nfToolRange);}
   if(!editorSelection(s))return;
   const selected=!s.isCollapsed;
   markerExitPending=false;
@@ -1252,8 +1270,76 @@ nfEditor.addEventListener('click',e=>{
   if(!tail.toString())resetNfTypingMarker();
 });
 
+const NF_MORE_TOOLS={
+  ru:'Ещё',be:'Яшчэ',en:'More',de:'Mehr',fr:'Plus',zh:'更多',hi:'और',ja:'その他'
+};
+let nfMoreToggle=null,nfToolOverflow=null;
+function closeNfMore(restoreFocus=false){
+  if(!nfToolOverflow||nfToolOverflow.hidden)return false;
+  const returnFocus=restoreFocus&&nfToolOverflow.contains(document.activeElement);
+  nfToolOverflow.hidden=true;
+  nfMoreToggle.setAttribute('aria-expanded','false');
+  if(returnFocus)nfMoreToggle.focus({preventScroll:true});
+  return true;
+}
+function nfOverflowGroup(label,buttons){
+  const group=document.createElement('div'),heading=document.createElement('span'),actions=document.createElement('div');
+  group.className='nf-overflow-group';
+  heading.className='nf-overflow-label';heading.textContent=label;
+  actions.className='nf-overflow-actions';actions.append(...buttons);
+  group.append(heading,actions);
+  return group;
+}
+function buildDesktopNfTools(text,insert,style){
+  const [bold,italic,underline,strike,h1,h2,...textRest]=text;
+  const [check,date,photo,paste,diary,divider,quote]=insert;
+  const [marker,bullets,numbered,mood,...stickers]=style;
+  const primary=document.createElement('div');
+  primary.id='nfPrimaryTools';
+  const label=NF_MORE_TOOLS[lang()]||NF_MORE_TOOLS.en;
+  nfMoreToggle=mkBtn('dots',label,e=>{
+    if(closeNfMore())return;
+    rememberNfToolSelection();
+    // Do not cover tools with the paper palette in narrow editor windows.
+    window.fnsNavigator?.collapsePaper();
+    nfToolOverflow.hidden=false;
+    nfToolOverflow.scrollTop=0;
+    nfMoreToggle.setAttribute('aria-expanded','true');
+    if(!e.detail)nfToolOverflow.querySelector('button').focus({preventScroll:true});
+  });
+  nfMoreToggle.id='nfMoreTools';nfMoreToggle.textContent=label;
+  nfMoreToggle.setAttribute('aria-expanded','false');
+  nfMoreToggle.setAttribute('aria-controls','nfToolOverflow');
+  primary.append(bold,italic,underline,h1,marker,check,bullets,paste,nfMoreToggle);
+
+  nfToolOverflow=document.createElement('section');
+  nfToolOverflow.id='nfToolOverflow';nfToolOverflow.hidden=true;
+  nfToolOverflow.setAttribute('role','group');
+  nfToolOverflow.setAttribute('aria-labelledby',nfMoreToggle.id);
+  nfToolOverflow.append(
+    nfOverflowGroup(T('grpText'),[strike,h2,...textRest]),
+    nfOverflowGroup(T('grpInsert'),[numbered,quote,date,photo,diary,divider,mood]),
+    nfOverflowGroup(T('stickers'),stickers)
+  );
+  // A command runs against the original editor selection before the popup
+  // goes away. The nonmodal disclosure need not trap Tab or simulate a menu.
+  nfToolOverflow.addEventListener('click',e=>{if(e.target.closest('button'))closeNfMore(true);});
+  nfTools.append(primary,nfToolOverflow);
+}
+const isNfMoreControl=node=>nfMoreToggle?.contains(node)||nfToolOverflow?.contains(node);
+document.addEventListener('pointerdown',e=>{if(!isNfMoreControl(e.target))closeNfMore();},true);
+document.addEventListener('focusin',e=>{if(!isNfMoreControl(e.target))closeNfMore();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!e.isComposing&&!document.querySelector('dialog[open],#cpick.show')&&closeNfMore(true)){
+    e.preventDefault();e.stopImmediatePropagation();
+  }
+},true);
+window.fnsWin.onBack(()=>closeNfMore(true));
+
 function buildNfToolbar(){
-  nfTools.innerHTML='';
+  closeNfMore();
+  nfMoreToggle=nfToolOverflow=null;
+  nfTools.replaceChildren();
   const textBtns=[
     mkBtn('bold',T('bold'),()=>nfCmd(()=>document.execCommand('bold'))),
     mkBtn('italic',T('italic'),()=>nfCmd(()=>document.execCommand('italic'))),
@@ -1266,13 +1352,19 @@ function buildNfToolbar(){
     mkBtn('align-right',T('alignR'),()=>nfCmd(()=>document.execCommand('justifyRight'))),
     mkBtn('larger',T('fontUp'),()=>nfCmd(()=>document.execCommand('fontSize',false,'5')),true),
     mkBtn('smaller',T('fontDn'),()=>nfCmd(()=>document.execCommand('fontSize',false,'3')),true),
-    mkBtn('ink',T('colorT'),()=>{nfEditor.focus();openPicker(lastTextColor,hex=>{lastTextColor=hex;document.execCommand('foreColor',false,hex);saveFocusNote();});})
+    mkBtn('ink',T('colorT'),()=>{if(useNfMobileTools())nfEditor.focus();else focusNfToolSelection();openPicker(lastTextColor,hex=>{lastTextColor=hex;document.execCommand('foreColor',false,hex);saveFocusNote();});})
   ];
   const insertBtns=[
     mkBtn('todo',T('todoT'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<div class="todo-line"><span class="todo-chk" contenteditable="false">☐</span>&nbsp;</div>'))),
     mkBtn('calendar',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><p><br></p>');}),true),
-    mkBtn('photo',T('photo'),()=>{pendingPhotoTarget='focus';fileInput.click();},true),
-    mkBtn('paste',window.fnsPhotoTransfer?.label()||'Вставить фото',()=>window.fnsPhotoTransfer?.fromClipboard(),true),
+    mkBtn('photo',T('photo'),()=>{
+      if(!useNfMobileTools())focusNfToolSelection();
+      pendingPhotoTarget='focus';fileInput.click();
+    },true),
+    mkBtn('paste',window.fnsPhotoTransfer?.label()||'Вставить фото',e=>{
+      if(!useNfMobileTools())focusNfToolSelection();
+      void window.fnsPhotoTransfer?.fromClipboard(e);
+    },true),
     mkBtn('diary',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}),true),
     mkBtn('divider',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
     mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
@@ -1288,7 +1380,8 @@ function buildNfToolbar(){
   styleBtns[0].dataset.nfMarker='';
   styleBtns[0].setAttribute('aria-label',T('highlight'));
   styleBtns[0].setAttribute('aria-pressed',nfMarkerState());
-  nfTools.append(mkGrp(T('grpText'),textBtns),mkGrp(T('grpInsert'),insertBtns),mkGrp(T('grpStyle'),styleBtns));
+  if(useNfMobileTools())nfTools.append(mkGrp(T('grpText'),textBtns),mkGrp(T('grpInsert'),insertBtns),mkGrp(T('grpStyle'),styleBtns));
+  else buildDesktopNfTools(textBtns,insertBtns,styleBtns);
 }
 
 function buildTplGrid(){
@@ -1351,10 +1444,11 @@ function openNoteFocus(n,skipFade){
 function closeNoteFocus(skipFade){
   if(!focusNote)return;
   const close=()=>{
+    closeNfMore();
     nfEditor.blur();
     snapshotEditor();
     focusNote=null;
-    markerRange=null;markerExitPending=false;
+    nfToolRange=null;markerExitPending=false;
     nfEditor.replaceChildren();
     noteFocus.classList.remove('show');
     document.body.classList.remove('focus-note');
@@ -1506,6 +1600,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  mins.append(photoB,mmB,expB,delB);head.append(mins);
  const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
  const t=n.text!=null?n.text:stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
+ if(!t.trim())window.fnsPhotoTransfer?.thumbnail(ed,n.html);
  el.append(head,ed);
  const stamp=document.createElement('div');stamp.className='stamp';window.fnsIcons.set(stamp,'edit');if(n.updated)stamp.textContent=fmtTs(n.updated);el.append(stamp);
 
@@ -1678,10 +1773,10 @@ function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0
 wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
 // The Add button should never bury the previous note under the new one.
 // Double click deliberately bypasses placement and uses the exact point.
-function nextNoteSlot(cx,cy){
-  const heights=new Map(Array.from(board.querySelectorAll('.note'),el=>[el.dataset.id,el.offsetHeight]));
-  const boxes=state.notes.map(n=>[n.x,n.y,n.x+(n.w||240),n.y+(heights.get(n.id)||n.h||162)]);
-  const free=(x,y)=>x>=0&&y>=0&&!boxes.some(([l,t,r,b])=>x<r+18&&x+258>l&&y<b+18&&y+184>t);
+function nextNoteSlot(cx,cy,notes=state.notes,height=162){
+  const heights=new Map(notes===state.notes?Array.from(board.querySelectorAll('.note'),el=>[el.dataset.id,el.offsetHeight]):[]);
+  const boxes=notes.map(n=>[n.x,n.y,n.x+(n.w||240),n.y+(heights.get(n.id)||n.h||220)]);
+  const free=(x,y)=>x>=0&&y>=0&&!boxes.some(([l,t,r,b])=>x<r+18&&x+258>l&&y<b+18&&y+height+22>t);
   if(free(cx,cy))return [cx,cy];
   for(let ring=1;ring<=8;ring++){
     for(let i=0;i<ring*2;i++){
@@ -1713,7 +1808,7 @@ async function attachPhoto(file,target,insert,range=null){
   const src=await shrink(file);
   const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});
   const parent=db.boards.find(b=>b.notes.includes(target));
-  if(!parent||!figure)return;
+  if(!parent||!figure)return false;
   if(focusNote===target){
     nfEditor.focus();
     if(range&&nfEditor.contains(range.startContainer)&&nfEditor.contains(range.endContainer)){
@@ -1724,8 +1819,9 @@ async function attachPhoto(file,target,insert,range=null){
     saveFocusNote();
   }else{
     target.html=(target.html||'')+figure;target.updated=Date.now();parent.updated=target.updated;persistDb();
-    if(state.id===parent.id)render();
+    if(state.id===parent.id&&!focusNote)render();
   }
+  return true;
 }
 function shrink(file,max=700){
   if(file.size>FNS_MAX_BYTES)throw new RangeError(issueLabel('large'));

@@ -21,12 +21,16 @@ mod linux_browser;
 #[cfg(target_os = "linux")]
 mod linux_palette;
 
+#[cfg(any(windows, test))]
+mod browser_photo_codec;
 #[cfg(windows)]
 mod browser_win;
 #[cfg(windows)]
 mod loader;
 #[cfg(windows)]
 mod win32;
+#[cfg(windows)]
+mod win_clipboard;
 #[cfg(windows)]
 use win32 as desktop;
 

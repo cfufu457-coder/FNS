@@ -102,11 +102,20 @@ def check_launch(page, legacy):
     vis("#appOp").press("Home")
     assert vis("#bgGrad").evaluate("e => e.style.opacity") == "0"
     vis("#appOp").press("End")
-    vis("#swThread").click()
-    vis("#cpH").press("Home")
-    vis("#cpOk").click()
-    page.mouse.click(15, 15)
-    log("8 languages, settings switches, color picker, transparency")
+    if legacy:
+        vis("#swThread").click()
+        vis("#cpH").press("Home")
+        vis("#cpOk").click()
+        page.mouse.click(15, 15)
+    else:
+        vis("#fnsThemeLaunch").click()
+        expect(vis("#fnsThemeDialog")).to_be_visible()
+        vis('[data-theme-color="thread"]').fill("#6a7cd2")
+        assert page.evaluate("window.fnsDesign.thread()") == "#6a7cd2"
+        page.keyboard.press("Escape")
+        expect(vis("#fnsThemeDialog")).to_be_hidden()
+        assert page.evaluate("window.fnsDesign.thread()") is None
+    log("8 languages, settings switches, theme palette, transparency")
     page.set_viewport_size({"width": 900, "height": 600})
     open_settings(page)
     panel = vis("#themePanel").bounding_box()
@@ -127,7 +136,10 @@ def check_editor(page, legacy):
     def tool(key, legacy_text):
         if legacy:
             return vis("#nfTools").get_by_text(legacy_text, exact=True)
-        return vis(f"#nfTools [data-fns-icon={key}]")
+        control = vis(f"#nfTools [data-fns-icon={key}]")
+        if not control.is_visible() and vis("#nfMoreTools").count():
+            vis("#nfMoreTools").click()
+        return control
     vis("#newBoard").click()
     vis("#logo").fill("Дело «Север»")
     vis("#logo").press("Enter")

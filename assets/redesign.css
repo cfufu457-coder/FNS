@@ -449,6 +449,73 @@ body.atlas #noteFocus:not(.pocket) .nf-grp-lbl{min-width:0;font-size:10px;letter
 body.atlas #noteFocus:not(.pocket) .nfb{
  width:34px;height:33px;padding:0;font-size:14px;border-radius:min(8px,var(--at-radius));flex:none
 }
+/* Keep the usual actions on one quiet bar; advanced tools overlay the
+   document rather than shrinking it. The mobile palettes are independent. */
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTools:has(>#nfPrimaryTools){
+ padding:8px 12px;max-height:none;overflow:visible;z-index:4
+}
+body.atlas:not(.fns-phone) #nfPrimaryTools{
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:100%;
+ padding:4px;border:1px solid var(--at-border);border-radius:var(--at-radius);background:var(--at-panel)
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfPrimaryTools>.nfb:not(#nfMoreTools){
+ width:38px;height:38px;--fns-icon-size:18px
+}
+body.atlas:not(.fns-phone) #nfPrimaryTools>.nfb:not(:hover,.on,[aria-pressed=true],[aria-pressed=mixed]){
+ background:transparent
+}
+body.atlas:not(.fns-phone) #nfPrimaryTools>.nfb[data-fns-icon=marker]{margin-inline-start:4px}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfMoreTools{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;width:max-content;height:auto;min-width:40px;min-height:38px;
+ padding:5px 10px;margin-inline-start:3px;border:1px solid var(--at-border);border-radius:min(8px,var(--at-radius));
+ color:var(--at-ink);background:var(--at-raised);font:650 calc(12px * var(--des-scale,1))/1.25 var(--at-font);
+ --fns-icon-size:17px;--fns-icon-gap:5px;white-space:nowrap;cursor:pointer
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfMoreTools:is(:hover,[aria-expanded=true]){
+ background:var(--at-hover);border-color:var(--at-sun)
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfToolOverflow{
+ position:absolute;inset:calc(100% + 2px) auto auto 50%;transform:translateX(-50%);
+ display:grid;gap:10px;width:min(460px,calc(100vw - 24px));
+ max-height:calc(100vh - 158px);max-height:calc(100dvh - 158px);
+ overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;scrollbar-width:thin;
+ padding:11px 12px;border:1px solid var(--at-border);border-radius:var(--at-radius);
+ color:var(--at-ink);background:var(--at-panel);box-shadow:0 12px 40px #05080f60;
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfToolOverflow[hidden]{display:none!important}
+body.atlas:not(.fns-phone) #nfToolOverflow .nf-overflow-group{min-width:0}
+body.atlas:not(.fns-phone) #nfToolOverflow .nf-overflow-group+.nf-overflow-group{
+ border-top:1px solid var(--at-border);padding-top:8px
+}
+body.atlas:not(.fns-phone) #nfToolOverflow .nf-overflow-label{
+ display:block;margin:0 0 5px;color:var(--at-sub);font:650 calc(12px * var(--des-scale,1))/1.3 var(--at-font);
+ overflow-wrap:anywhere
+}
+body.atlas:not(.fns-phone) #nfToolOverflow .nf-overflow-actions{
+ display:flex;align-items:center;flex-wrap:wrap;gap:4px
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfToolOverflow .nfb{
+ width:36px;height:35px;background:var(--at-raised)
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfToolOverflow .nfb:hover{
+ background:var(--at-hover);border-color:var(--at-border)
+}
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTools button:focus-visible{
+ outline:2px solid var(--at-sun);outline-offset:-2px
+}
+@media(any-pointer:coarse){
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) :is(#nfPrimaryTools,#nfToolOverflow) .nfb:not(#nfMoreTools){
+  width:44px;height:44px
+ }
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfMoreTools{min-width:44px;min-height:44px}
+}
+@media(max-width:450px){
+ body.atlas:not(.fns-phone) #nfPrimaryTools{gap:2px}
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfMoreTools{font-size:0;--fns-icon-gap:0px;padding-inline:5px}
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfToolOverflow{
+  max-height:calc(100vh - 206px);max-height:calc(100dvh - 206px)
+ }
+}
 body.atlas #noteFocus:not(.pocket) #nfBody{min-height:0}
 body.atlas #noteFocus:not(.pocket) #nfTplPanel{
  position:absolute;inset:70px auto auto 8px;z-index:5;width:min(184px,calc(100vw - 20px));

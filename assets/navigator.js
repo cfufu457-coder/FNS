@@ -195,7 +195,7 @@
     return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
   }
   function obscured(){
-    return document.querySelector('dialog[open]')||langPick.classList.contains('show')||themePanel.classList.contains('show')||
+    return document.querySelector('dialog[open],#nfToolOverflow:not([hidden])')||langPick.classList.contains('show')||themePanel.classList.contains('show')||
       cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
   }
   const main=sidePanel(rail,burger,panel,firstItem,pinned,true);
@@ -378,5 +378,5 @@
     if(themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
   }).observe(themePanel,{attributes:true,attributeFilter:['class']});
   fine.addEventListener('change',sync);
-  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,collapse:main.close,current:()=>route})});
+  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,collapse:main.close,collapsePaper:()=>paper?.close(true),current:()=>route})});
 })();

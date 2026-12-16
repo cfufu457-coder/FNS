@@ -1,7 +1,7 @@
 //! Windows x64 desktop host. COM objects and window state stay on the single
 //! apartment thread. No WebView callback opens a nested modal message pump.
 use crate::desktop_window::{Close, WindowsSurface, attempt, fit, glass_status};
-use crate::{Action, App, HTML, browser_win, data_root, event, loader};
+use crate::{Action, App, HTML, browser_win, data_root, event, loader, win_clipboard};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -64,6 +64,7 @@ struct Host {
     surface: Cell<WindowsSurface>,
     dialog: Cell<bool>,
     alive: Cell<bool>,
+    clipboard: RefCell<win_clipboard::Reader>,
 }
 
 fn init_browser(hwnd: HWND, profile: PathBuf) -> webview2_com::Result<ICoreWebView2Controller> {
@@ -383,6 +384,12 @@ impl Host {
     }
 
     fn handle(&self) {
+        if let Some((id, photo)) = self.clipboard.borrow_mut().completion() {
+            self.app.borrow_mut().platform_result(
+                id,
+                Ok(photo.map_or(serde_json::Value::Null, serde_json::Value::String)),
+            );
+        }
         for _ in 0..32 {
             if !self.alive.get() {
                 return;
@@ -487,9 +494,18 @@ impl Host {
                     }
                 }
                 Some(Action::ReadBrowserPhoto { id }) => {
-                    self.app
-                        .borrow_mut()
-                        .platform_result(id, Ok(serde_json::Value::Null));
+                    // This command can only come from the trusted workspace
+                    // WebView. The foreground check also prevents reads
+                    // from an inactive note window. Websites get neither a
+                    // host-object channel nor a clipboard permission grant.
+                    if self.closing.get().is_some()
+                        || unsafe { GetForegroundWindow() } != self.hwnd
+                        || self.clipboard.borrow_mut().request(id).is_err()
+                    {
+                        self.app
+                            .borrow_mut()
+                            .platform_result(id, Ok(serde_json::Value::Null));
+                    }
                 }
                 Some(Action::OpenExactAlarmSettings) => {}
                 Some(Action::Reminders { id, alarms }) => {
@@ -909,6 +925,7 @@ fn desktop(app: App) -> Result<(), String> {
         surface: Cell::new(WindowsSurface::OPAQUE),
         dialog: Cell::new(false),
         alive: Cell::new(true),
+        clipboard: RefCell::new(win_clipboard::Reader::default()),
     });
     HOST.with(|slot| slot.replace(Some(Rc::clone(&host))));
     let result = (|| -> WinResult<()> {
