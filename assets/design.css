@@ -213,7 +213,7 @@ html[data-fns-design] #themePanel .dt-classic-only,html:is([data-fns-clear],[dat
 
 /* The glass controls are opaque even when the canvas has zero fill. */
 html[data-fns-low-contrast] body.atlas :is(#hub #themeBtnHub,#toolbar #themeBtn,#fnsNavigator #navToggle,
- #fnsNavigator #navSettings,#fnsNavigator #atlasRailSettings,#themePanel #fnsThemeLaunch){
+ #fnsNavigator #navSettings,#noteFocus #atlasPaperToggle,#themePanel #fnsThemeLaunch){
  background:#232732;color:#f5f6f9;border-color:#67758c;text-shadow:none
 }
 #fnsThemeDialog{scroll-padding-block:82px 100px}
@@ -338,7 +338,7 @@ html[data-fns-clear] body.atlas :is(#hubTitle,#atlasTitle,#fmTitle,#fmBlank,#atl
  text-shadow:var(--dt-outline)
 }
 html[data-fns-clear] body.atlas :is(#fmFilterInput,#atlasSearch)::placeholder{text-shadow:var(--dt-outline)}
-html[data-fns-clear] body.atlas :is(#atlasRail button,#atlasModes button,#linkBoards:not(.active),
+html[data-fns-clear] body.atlas :is(#atlasPaperToggle,#atlasModes button,#linkBoards:not(.active),
  #fnsNavigator .fm-tab:not([aria-current=page]),#navToggle:not([aria-expanded=true]),#themeBtnHub,
  #fnsSketchTools button:not([aria-pressed=true]),#zoomer button:not(#phoneFit)),
 html[data-fns-clear] body.atlas :is(#fmFind,#atlasField)::before{

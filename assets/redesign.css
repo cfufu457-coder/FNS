@@ -6,7 +6,7 @@ body.atlas{
   --at-sub:var(--des-muted,#adb6ca);--at-border:var(--des-border,#373d4a);
   --at-sun:var(--des-accent,#ffd27e);--at-on:var(--des-on,#271d0b);
   --at-radius:var(--des-r,13px);--at-font:var(--des-font,Montserrat,system-ui,sans-serif);
-  --at-gap:var(--des-gap,18px);--at-pad:clamp(22px,4.2vw,72px);--at-nav:72px;
+  --at-gap:var(--des-gap,18px);--at-pad:clamp(22px,4.2vw,72px);--at-nav:0px;
   --at-faint:color-mix(in srgb,var(--at-ink) 6%,transparent);
   --at-hover:color-mix(in srgb,var(--at-ink) 10%,var(--at-raised));
   --at-soft:color-mix(in srgb,var(--at-sun) 14%,transparent);
@@ -47,7 +47,7 @@ body.atlas :is(#hubBtns,#atlasBlank,#toolbar,#nfTop) .btn{
  font-weight:600;min-height:42px;padding:9px 14px;max-width:100%;
  font-family:var(--at-font);width:auto!important
 }
-html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel,#atlasExtras,#atlasRail)
+html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel,#atlasExtras)
  :is(.btn,.atlas-button,.nfb,#navItems button,#atlasBoardItems button):hover{
  background:var(--at-hover);color:var(--at-ink);box-shadow:none
 }
@@ -90,6 +90,10 @@ body.atlas:not(.fns-phone) #hubTop{
  display:flex;align-items:center;gap:10px;flex-shrink:0;text-align:start;padding:12px var(--at-pad);
  min-height:69px;border-bottom:1px solid var(--at-faint)
 }
+body.atlas:not(.fns-phone):not(.fns-nav-pinned) #hubTop{padding-inline-start:max(64px,var(--at-pad))}
+body.atlas:not(.fns-phone) #fnsNotesTitle{width:fit-content;border-radius:4px}
+body.atlas:not(.fns-phone) #fnsNotesTitle:focus-visible{outline:2px solid var(--at-sun);outline-offset:3px}
+body.atlas:not(.fns-phone):not(.fns-nav-pinned) #fnsNotesTitle{margin-inline-start:max(0px,64px - var(--at-pad))}
 body.atlas:not(.fns-phone) #hubTop #themeBtnHub,
 body.atlas:not(.fns-phone) #toolbar :is(#themeBtn,#shareBtn,#fnsDocBoard,#wipe:not([data-arm="1"]),#home){
  font-size:0;--fns-icon-size:19px;--fns-icon-gap:0px;min-width:42px;height:42px;
@@ -212,31 +216,49 @@ body.atlas #hub.fm-map .bcard h3{
 }
 body.atlas #hub.fm-map .bcard .meta{font-size:11px;color:var(--at-sub)}
 body.atlas #hub.fm-map .bcard .bopen{font-size:12px;color:var(--at-sun)}
-/* Thin floating rail, full navigation only on hover, keyboard or pin. */
+/* Only a pinned menu reserves space. Revealing a drawer does not reflow the
+   gallery, move the canvas, change the text selection or resize native views. */
 body.atlas:not(.fns-phone) #fnsNavigator{
- inset:0 auto 0 0;width:var(--at-nav);padding:13px 14px;max-height:100%;
- background:var(--at-surface);border-right:1px solid var(--at-border);backdrop-filter:blur(22px);
- z-index:42
+ inset:0 auto 0 0;width:64px;padding:13px 10px;max-height:100%;z-index:42
 }
-body.atlas:not(.fns-phone) #navRail{top:72px;width:6px}
-body.atlas:not(.fns-phone) #navToggle{border-radius:var(--at-radius);background:transparent;
- border-color:transparent;color:var(--at-ink);box-shadow:none}
-body.atlas:not(.fns-phone) #navToggle[aria-expanded=true]{background:var(--at-faint)}
-body.atlas #atlasRail{position:absolute;inset:89px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
-body.atlas #atlasRail .atlas-button{--fns-icon-size:21px;color:var(--at-sub)}
-body.atlas.inhub #atlasRail #atlasRailHome{background:var(--at-soft);color:var(--at-sun)}
-body.atlas #atlasRailSettings{margin-top:auto}
-body.atlas.fns-nav-pinned #atlasRail,body.atlas:not(.inhub) #atlasRail{display:none}
-body.atlas:not(.fns-phone):not(.inhub):not(.fns-nav-pinned) #fnsNavigator{
- bottom:auto;background:none;border-color:transparent;backdrop-filter:none
+html body.atlas:not(.fns-phone):not(.fns-nav-pinned) #fnsNavigator{
+ background:none!important;border:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body.atlas:not(.fns-phone).fns-nav-pinned #fnsNavigator{
+ width:var(--at-nav);background:var(--at-surface);border-right:1px solid var(--at-border);backdrop-filter:blur(22px)
+}
+body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){
+ position:absolute;inset:6px auto 0 0;width:8px;display:none
+}
+@media(any-hover:hover) and (any-pointer:fine){
+ body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){display:block}
+}
+body.atlas:not(.fns-phone) :is(#navToggle,#atlasPaperToggle){
+ border-radius:var(--at-radius);background:transparent;border-color:transparent;
+ color:var(--at-ink);box-shadow:none;width:44px;min-height:44px
+}
+body.atlas:not(.fns-phone) :is(#navToggle,#atlasPaperToggle):is([aria-expanded=true],:hover){
+ background:var(--at-faint)
+}
+body.atlas:not(.fns-phone) #navToggle:hover:not(:focus-visible){outline:none}
+body.atlas:not(.fns-phone) :is(#fnsNavigator,#nfTplPanel,#nfTop) button:focus-visible{
+ outline:2px solid var(--at-sun);outline-offset:1px
 }
 body.atlas:not(.fns-phone) #navPanel{
  position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:8px;
- padding:13px;width:216px;max-height:calc(100dvh - 76px);margin:0;
+ padding:13px;width:222px;max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
  overflow:auto;overscroll-behavior:contain;border:1px solid var(--at-border);border-radius:var(--at-radius);
  background:var(--at-panel);box-shadow:0 12px 44px #05080f60;
 }
+body.atlas:not(.fns-phone) #navPanel>*{flex-shrink:0}
 body.atlas.fns-nav-pinned #navPanel{border:0;box-shadow:none;background:transparent}
+@media(prefers-reduced-motion:no-preference){
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned) #navPanel,
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTplPanel{
+  animation:atlas-drawer-in .14s cubic-bezier(.2,.8,.2,1)
+ }
+}
+@keyframes atlas-drawer-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 body.atlas #navPanel [role=heading],body.atlas .atlas-kicker{
  text-transform:uppercase;letter-spacing:1.2px;font:650 10px/1.4 var(--at-font);color:var(--at-sub);padding:7px 10px
 }
@@ -383,8 +405,33 @@ body.atlas #noteFocus:not(.pocket) .nfb{
 }
 body.atlas #noteFocus:not(.pocket) #nfBody{min-height:0}
 body.atlas #noteFocus:not(.pocket) #nfTplPanel{
- border:1px solid var(--at-border);border-radius:var(--at-radius);margin:7px 0 18px 16px;
- max-height:calc(100% - 25px);height:fit-content
+ position:absolute;inset:70px auto auto 8px;z-index:5;width:min(184px,calc(100vw - 20px));
+ max-height:calc(100vh - 82px);max-height:calc(100dvh - 82px);height:fit-content;
+ border:1px solid var(--at-border);border-radius:var(--at-radius);box-shadow:var(--at-shadow);
+ margin:0;padding:13px;overflow:auto;overscroll-behavior:contain;background:var(--at-panel);
+ flex-direction:column;align-items:stretch;scrollbar-width:thin
+}
+body.atlas #noteFocus:not(.pocket) #nfTplPanel[hidden]{display:none}
+body.atlas #noteFocus:not(.pocket) #nfTplPanel>*{flex-shrink:0}
+body.atlas #noteFocus:not(.pocket) #nfTplGrid{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.atlas #noteFocus:not(.pocket) #nfTplGrid .nf-tpl{width:100%;aspect-ratio:1.32}
+body.atlas #noteFocus:not(.pocket) #nfTplGrid .nf-tpl span{
+ bottom:0;padding:3px 1px;border-radius:0 0 7px 7px;font:600 10.5px/1.35 var(--at-font);
+ background:#101321b0;overflow-wrap:anywhere;letter-spacing:0;text-shadow:none
+}
+body.atlas #noteFocus:not(.pocket) :is(#nfTplCustom,.nf-lines-lbl){
+ min-height:34px;font-size:12px;color:var(--at-ink)
+}
+body.atlas #noteFocus:not(.pocket) #nfTplCustom{background:var(--at-raised);border-color:var(--at-border)}
+@media(max-width:720px){
+ body.atlas #noteFocus:not(.pocket) #nfTop{padding-inline:10px;gap:6px;flex-wrap:nowrap}
+ body.atlas #noteFocus:not(.pocket) #nfTitle{display:none}
+ body.atlas #noteFocus:not(.pocket) #nfBack{margin-inline-end:auto;padding-inline:12px}
+ body.atlas #noteFocus:not(.pocket) #nfTop .btn{padding-inline:10px}
+}
+@media(max-width:530px){
+ body.atlas #noteFocus:not(.pocket) #nfStats{display:none}
+ body.atlas #noteFocus:not(.pocket) #nfTop{overflow-x:auto;scrollbar-width:thin}
 }
 body.atlas #noteFocus:not(.pocket) #nfScroll{padding:7px 20px 36px}
 body.atlas #noteFocus:not(.pocket) #nfPaper{
@@ -464,6 +511,53 @@ body.atlas #fnsNotes .fns-note-preview{
 }
 body.atlas #fnsNotes .fns-preview-copy{font:550 15px/1.5 var(--at-font);overflow-wrap:anywhere}
 body.atlas #fnsNotes .fns-note-preview:hover{outline-color:var(--at-sun)}
+/* Long board names wrap twice; focus still exposes the full editable name. */
+body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard{align-self:stretch}
+body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard h3:not(:focus){
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard .meta{margin-block-start:auto}
+/* Note previews: keep explicit line breaks and separate the lead from the excerpt. */
+html:not([data-fns-design]) body.atlas:not(.fns-phone) #board .note:not(.open) .editor{
+ white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6
+}
+html:not([data-fns-design]) body.atlas :is(#board .note .editor,#fnsNotes .fns-preview-copy)::first-line{font-weight:700}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-note-preview{
+ box-shadow:inset 0 1px #ffffff0f,0 6px 18px #05070f30;
+ background:radial-gradient(ellipse at 98% 118%,#859bbc36,transparent 58%),var(--at-raised)
+}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-preview-time{
+ font-size:11px;font-variant-numeric:tabular-nums;font-weight:500
+}
+/* Keep the user's gradient. A fixed light underlay bounds contrast even
+   for the palest flag; !important only overrides the inline background reset. */
+html:not([data-fns-design]) body.atlas :is(#board .note,#fnsNotes .fns-note-preview)[style*="background"]{
+ background-color:#a4a4a4!important;background-blend-mode:color;color:#121923;
+}
+html:not([data-fns-design]) body.atlas :is(#board .note,#fnsNotes .fns-note-preview)[style*="background"]
+ :is(.editor,.stamp,.fns-preview-time,.mini:not(.active,[data-arm="1"]),.phoneOptions:not(.markmode *)){
+ color:#121923;opacity:1;text-shadow:none
+}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-note-preview[style*="background"]{
+ box-shadow:inset 0 1px #fff4,0 7px 20px color-mix(in srgb,var(--note-mark) 14%,transparent)
+}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-note-preview[style*="background"]::after{
+ content:"";position:absolute;right:0;bottom:0;width:21px;height:21px;border-top-left-radius:9px;
+ background:linear-gradient(135deg,#fff9,#fff6 49%,#1017220c 52%,#10172225);pointer-events:none
+}
+/* Keep the drag area and tab order intact. No hover-only controls on touch or hybrids. */
+@media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)){
+ body.atlas:not(.fns-phone) #board .note:not(:hover,:focus-within,.markmode,:has(.flag-palette.show,.mini[data-arm="1"])){
+  --at-note-tools:0
+ }
+ body.atlas:not(.fns-phone) #board .note :is(.mins,.flag.empty){opacity:var(--at-note-tools,1)}
+ body.atlas:not(.fns-phone) #board .note .rs{opacity:var(--at-note-tools,.6)}
+ body.atlas:not(.fns-phone) #board .note .rs:hover{opacity:1}
+ body.atlas:not(.fns-phone) #board .note .head::before{
+  content:"";position:absolute;top:21px;left:calc(50% - 14px);width:28px;height:3px;
+  background:currentColor;border-radius:4px;pointer-events:none;opacity:calc((1 - var(--at-note-tools,1)) * .24)
+ }
+}
 body.atlas #fnsNoteSearch::placeholder{color:var(--at-sub)}
 /* One-handed Android gallery, toolbar and bottom navigation. */
 body.atlas.fns-phone #hubTop{
@@ -578,9 +672,7 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
  body.atlas:not(.fns-phone) #hub:not(.fm-map) #hubCards{grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr))}
 }
 @media(max-width:800px){
- body.atlas:not(.fns-phone){--at-nav:58px;--at-pad:18px}
- body.atlas:not(.fns-phone) #fnsNavigator{padding-inline:7px}
- body.atlas:not(.fns-phone) #atlasRail{inset-inline:7px}
+ body.atlas:not(.fns-phone){--at-pad:18px}
  body.atlas:not(.fns-phone) #atlasTitle{font-size:24px}
  body.atlas:not(.fns-phone) #atlasPanel #hubBtns #newBoard{
   font-size:0;--fns-icon-gap:0px;--fns-icon-size:22px;padding:0;width:42px!important;display:grid;place-items:center

@@ -371,7 +371,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 </div>
 <div id="wrap"><div id="board"><svg id="lines"></svg></div></div>
 
-<div id="themePanel">
+<div id="themePanel" role="region" aria-labelledby="setT">
   <h4 id="setT" data-fns-icon="settings"></h4>
   <div class="tp-sec" id="secBg"></div>
   <div class="tp-row"><span id="lb1"></span><button type="button" class="swatch" id="sw1"></button></div>
@@ -734,11 +734,34 @@ function bindSwatch(btn,key){btn.addEventListener('click',e=>{e.stopPropagation(
 bindSwatch(sw1,'b1');bindSwatch(sw2,'b2');bindSwatch(sw3,'b3');bindSwatch(swThread,'thread');
 function transEnabled(){return db.settings.transition!==false;}
 transToggle.addEventListener('change',()=>{db.settings.transition=transToggle.checked;persistDb();});
-function toggleTheme(){const open=!themePanel.classList.contains('show');if(open)syncSwatches();themePanel.classList.toggle('show',open);}
-document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagation();toggleTheme();});
-document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme();});
+let themeOpener=null;
+function closeTheme(restoreFocus=false){
+  if(!themePanel.classList.contains('show'))return;
+  const opener=themeOpener;
+  themeOpener=null;
+  themePanel.classList.remove('show');
+  if(!restoreFocus||document.body.classList.contains('fns-phone'))return;
+  // A menu that led here may already have collapsed. Use the visible
+  // Settings entry point for the current view instead of focusing a hidden button.
+  const scene=document.getElementById(state.id?'themeBtn':'themeBtnHub');
+  const target=[opener,scene,document.getElementById('navToggle')].find(el=>
+    el?.isConnected&&!el.disabled&&!el.closest('[inert]')&&el.getClientRects().length&&
+    getComputedStyle(el).visibility==='visible');
+  target?.focus({preventScroll:true});
+}
+function toggleTheme(opener=document.activeElement){
+  if(themePanel.classList.contains('show')){closeTheme(true);return;}
+  syncSwatches();
+  themePanel.classList.add('show');
+  if(document.body.classList.contains('fns-phone'))return;
+  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
+  themePanel.scrollTop=0;
+  document.getElementById('atlasSettingsClose')?.focus({preventScroll:true});
+}
+document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagation();toggleTheme(e.currentTarget);});
+document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme(e.currentTarget);});
 themePanel.addEventListener('click',e=>e.stopPropagation());
-document.addEventListener('click',()=>themePanel.classList.remove('show'));
+document.addEventListener('click',()=>closeTheme());
 document.getElementById('themeReset').addEventListener('click',()=>{db.theme={};persistDb();applyTheme();applyThread();syncSwatches();});
 
 let linkMode=false,linkFrom=null,drag=null,topZ=1,savedRange=null,pendingEditor=null,lastTextColor='#f472b6',lastMarkColor='#fbbf24',transitioning=false;
@@ -1292,7 +1315,10 @@ function buildTplGrid(){
   for(const[id,tpl]of Object.entries(NOTE_TEMPLATES)){
     const b=document.createElement('button');b.type='button';b.className='nf-tpl'+(focusNote.tpl===id?' on':'');b.style.background=tpl.preview;b.title=tpl.name;
     const sp=document.createElement('span');sp.textContent=tpl.name;b.append(sp);
-    b.addEventListener('click',()=>{focusNote.tpl=id;focusNote.tplCustom=null;applyFocusPaper(focusNote);save(true);buildTplGrid();});
+    b.addEventListener('click',e=>{
+      focusNote.tpl=id;focusNote.tplCustom=null;applyFocusPaper(focusNote);save(true);buildTplGrid();
+      if(!e.detail)nfTplGrid.querySelector('.on')?.focus({preventScroll:true});
+    });
     nfTplGrid.append(b);
   }
 }
@@ -1335,7 +1361,7 @@ function openNoteFocus(n,skipFade){
     if(window.fnsMobileEditor?.open())return;
     const startTyping=()=>{focusEnd(nfEditor);resetNfTypingMarker();};
     if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)startTyping();
-    else setTimeout(()=>{if(focusNote===n&&document.activeElement!==nfEditor)startTyping();},80);
+    else setTimeout(()=>{if(focusNote===n&&!noteFocus.contains(document.activeElement))startTyping();},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -1694,7 +1720,7 @@ document.getElementById('add').addEventListener('click',()=>{
   addNote(x,y);
 });
 linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){themePanel.classList.remove('show');return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){if(!document.querySelector('dialog[open]'))closeTheme(true);return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
 fileInput.addEventListener('change',()=>{
   const file=fileInput.files[0],target=focusNote,insert=pendingPhotoTarget==='focus';
   fileInput.value='';pendingPhotoTarget=null;

@@ -78,14 +78,8 @@
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
     menu.append(navList);
-    const dock=el('div','atlasRail');
-    const railHome=button('atlasRailHome','grid',0,()=>window.fnsNavigator.open('boards'),true);
-    const railWeb=button('atlasRailBrowser','browser',4,openBrowser,true);
-    railWeb.hidden=!browserAvailable;
-    const railPrefs=button('atlasRailSettings','settings',5,e=>{
-      e.stopPropagation();window.fnsNavigator.open('settings');
-    },true);
-    dock.append(railHome,railWeb,railPrefs);nav.insertBefore(dock,menu);
+    // The full navigation already contains Boards, Browser and Settings.
+    // Avoid a second persistent column of the same actions.
     // In the grid, a drag never writes into the saved spatial coordinates.
     hubCards.addEventListener('pointerdown',e=>{
       if(!inMap()&&e.target.closest('.bcard')&&!e.target.closest('h3,.bdel'))e.stopPropagation();
@@ -155,7 +149,7 @@
   const themeLaunch=by('fnsThemeLaunch');
   if(themeLaunch)by('setT').after(themeLaunch);
   (themeLaunch||by('setT')).after(extras,moreSettings);
-  const deskClose=button('atlasSettingsClose','close',15,()=>themePanel.classList.remove('show'),true);
+  const deskClose=button('atlasSettingsClose','close',15,()=>closeTheme(true),true);
   if(!phone)themePanel.prepend(deskClose);
 
   function localize(){
@@ -341,7 +335,7 @@
             if(focusNote)closeNoteFocus(true);
             if(host.classList.contains('fns-notes'))window.fnsNavigator.open('boards');
             if(state.id)save();
-            if(!host.classList.contains('fns-nav-pinned')&&!menu.hidden)by('navToggle').click();
+            window.fnsNavigator.collapse();
             openBoard(id);
           });
           navBoards.append(jump);

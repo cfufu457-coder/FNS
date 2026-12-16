@@ -17,17 +17,13 @@
   const btn=(id,fn,cls)=>{const b=make('button',id,cls);b.type='button';b.addEventListener('click',fn);return b;};
   const visible=()=>started&&!!db&&!closing;
   const fine=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
-  const hover=matchMedia('(hover:hover) and (pointer:fine)');
-  let expanded=false,transient=false,route='boards',limit=100,queue=null,wrapLayoutQueued=false,hoverLeave=null;
+  const hover=matchMedia('(any-hover:hover) and (any-pointer:fine)');
+  let route='boards',limit=100,queue=null,wrapLayoutQueued=false,paper=null;
   let previousState=null;
 
   const nav=make('aside','fnsNavigator'),rail=make('span','navRail');
   nav.hidden=true;rail.setAttribute('aria-hidden','true');
-  const burger=btn('navToggle',()=>{
-    if(transient||!expanded){setExpanded(true);firstItem()?.focus();}
-    else if(!pinned()){setExpanded(false);burger.focus();}
-    else {togglePin();burger.focus();}
-  });
+  const burger=make('button','navToggle');burger.type='button';
   window.fnsIcons.set(burger,'menu');burger.setAttribute('aria-controls','navPanel');
   const panel=make('nav','navPanel');
   const navHead=make('div');navHead.setAttribute('role','heading');navHead.setAttribute('aria-level','2');
@@ -112,44 +108,99 @@
   function permitted(key){return db?.settings?.[key]!==false;}
   function pinned(){return visible()&&fine.matches&&db.settings.navPinned===true;}
   function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
-  function setExpanded(on,asHover=false){
-    clearTimeout(hoverLeave);
-    expanded=Boolean(on||pinned());transient=expanded&&asHover&&!pinned();
-    panel.hidden=!expanded;burger.setAttribute('aria-expanded',String(expanded));
+  // The edge is only a shortcut. Buttons remain available for keyboard,
+  // touch and pen; hovering must never steal a selection from the editor.
+  function sidePanel(edge,toggle,sheet,first,isPinned=()=>false){
+    const areas=[toggle,edge,sheet];
+    const inside=node=>node instanceof Node&&areas.some(area=>area.contains(node));
+    const underPointer=()=>areas.some(area=>area.matches(':hover'));
+    let closeTimer,mode=null,pointer='';
+    function show(source){
+      clearTimeout(closeTimer);
+      mode=isPinned()?'pinned':source;
+      sheet.hidden=!mode;toggle.setAttribute('aria-expanded',String(!!mode));
+    }
+    function close(restore=false){
+      if(!mode||isPinned())return false;
+      const returnFocus=restore&&inside(document.activeElement);
+      show(null);
+      if(returnFocus)toggle.focus({preventScroll:true});
+      return true;
+    }
+    function leave(){
+      clearTimeout(closeTimer);
+      if(!mode||mode==='touch'||isPinned())return;
+      // Allow crossing the small gap between a trigger and its panel.
+      closeTimer=setTimeout(()=>{
+        if(underPointer()||(mode==='keyboard'&&inside(document.activeElement)))return;
+        close();
+      },200);
+    }
+    for(const area of areas){
+      area.addEventListener('pointerenter',e=>{
+        if(e.pointerType!=='mouse'||e.buttons||!hover.matches||document.body.classList.contains('fns-phone'))return;
+        clearTimeout(closeTimer);
+        if(!mode&&visible()&&!obscured())show('hover');
+      });
+      area.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave();});
+      area.addEventListener('pointerdown',e=>{
+        pointer=e.pointerType;
+        if(area===sheet&&!isPinned())mode=pointer==='mouse'?'mouse':'touch';
+      });
+      area.addEventListener('focusin',e=>{
+        if(area===sheet&&mode&&!isPinned()&&e.target.matches(':focus-visible'))mode='keyboard';
+      });
+      area.addEventListener('keydown',()=>{if(area===sheet&&mode&&!isPinned())mode='keyboard';});
+      area.addEventListener('focusout',e=>{
+        if(mode==='keyboard'&&!inside(e.relatedTarget))leave();
+      });
+    }
+    toggle.addEventListener('click',e=>{
+      if(isPinned()){togglePin();return;}
+      if(mode&&mode!=='hover'){close(true);return;}
+      const keyboard=!e.detail;
+      show(keyboard?'keyboard':pointer==='mouse'?'mouse':'touch');
+      if(keyboard||document.body.classList.contains('fns-phone'))first()?.focus();
+    });
+    document.addEventListener('pointerdown',e=>{
+      if(mode&&!inside(e.target))close();
+    },true);
+    show(null);
+    return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
+  }
+  function obscured(){
+    return document.querySelector('dialog[open]')||themePanel.classList.contains('show')||
+      cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
+  }
+  const main=sidePanel(rail,burger,panel,firstItem,pinned);
+  function setupPaper(){
+    if(paper||window.fnsMobileEditor||document.body.classList.contains('fns-phone'))return;
+    const edge=make('span','atlasPaperEdge'),toggle=make('button','atlasPaperToggle','atlas-button');
+    const sheet=document.getElementById('nfTplPanel');
+    edge.setAttribute('aria-hidden','true');
+    toggle.type='button';toggle.setAttribute('aria-controls',sheet.id);
+    toggle.setAttribute('aria-labelledby','nfTplLbl');
+    sheet.setAttribute('role','group');sheet.setAttribute('aria-labelledby','nfTplLbl');
+    window.fnsIcons.set(toggle,'paper');
+    document.getElementById('nfTop').prepend(toggle);
+    noteFocus.append(edge);
+    paper=sidePanel(edge,toggle,sheet,()=>sheet.querySelector('.nf-tpl.on')||sheet.querySelector('button'));
   }
   function togglePin(){
     if(!visible()||!fine.matches)return;
     const was=pinned();
     db.settings.navPinned=!was;persistDb();sync();
-    setExpanded(!was);
     if(was)burger.focus();
   }
-  function enterHover(e){
-    if(hover.matches&&e.pointerType==='mouse'&&!expanded&&!nav.hidden&&
-      !document.querySelector('dialog[open]'))setExpanded(true,true);
-  }
-  for(const el of [rail,burger])el.addEventListener('pointerenter',enterHover);
-  nav.addEventListener('pointerenter',()=>clearTimeout(hoverLeave));
-  nav.addEventListener('pointerleave',()=>{
-    if(transient&&!nav.contains(document.activeElement))hoverLeave=setTimeout(()=>{
-      if(transient&&!nav.matches(':hover')&&!nav.contains(document.activeElement))setExpanded(false);
-    },250);
-  });
-  nav.addEventListener('focusout',e=>{
-    if(transient&&!nav.contains(e.relatedTarget)&&!nav.matches(':hover'))setExpanded(false);
-  });
-  document.addEventListener('pointerdown',e=>{
-    if(expanded&&!pinned()&&!nav.contains(e.target))setExpanded(false);
-  },true);
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&dismiss()){e.preventDefault();e.stopImmediatePropagation();}
+    if(e.key==='Escape'&&!e.isComposing&&dismiss()){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   window.fnsWin.onBack(()=>dismiss());
 
   function dismiss(){
-    if(document.querySelector('dialog[open]')||focusNote||themePanel.classList.contains('show')||
-      cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show'))return false;
-    if(expanded&&!pinned()){setExpanded(false);burger.focus();return true;}
+    if(obscured())return false;
+    if(focusNote)return !!paper?.close(true);
+    if(main.close(true))return true;
     if(route==='notes'){leaveNotes(true);return true;}
     return false;
   }
@@ -189,7 +240,8 @@
     }
     if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
     if(route==='notes')renderNotes(true);
-    routeMark();setExpanded(expanded);
+    routeMark();main.sync();setupPaper();
+    if(paper)document.getElementById('atlasPaperToggle').title=T('nfTpl');
   }
 
   function showNotes(){
@@ -221,7 +273,7 @@
     }
     if(focusNote)closeNoteFocus(true);
     if(key!=='settings')themePanel.classList.remove('show');
-    if(!pinned())setExpanded(false);
+    main.close();
     if(key==='notes'){showNotes();return true;}
     if(key==='boards'){
       const wasNotes=route==='notes';
@@ -288,7 +340,10 @@
   search.addEventListener('input',()=>{
     limit=100;clearTimeout(queue);queue=setTimeout(renderNotes,120);
   });
-  const scene=new MutationObserver(()=>{if(route==='notes'&&!focusNote)renderNotes(true);});
+  const scene=new MutationObserver(()=>{
+    if(focusNote)main.close();
+    else {paper?.close();if(route==='notes')renderNotes(true);}
+  });
   scene.observe(noteFocus,{attributes:true,attributeFilter:['class']});
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['inert']});
@@ -296,5 +351,5 @@
     if(themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
   }).observe(themePanel,{attributes:true,attributeFilter:['class']});
   fine.addEventListener('change',sync);
-  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,current:()=>route})});
+  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,collapse:main.close,current:()=>route})});
 })();

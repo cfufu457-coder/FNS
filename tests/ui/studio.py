@@ -32,9 +32,9 @@ def state():
       ]),
       settings=dict(lang='ru',transition=False,askTrain=False,cfufixEnabled=False,cfufixSpeech=False,cutsceneOn=False))
 
-def mount(browser, size, kind, html):
+def mount(browser, size, kind, html, *, touch=False):
     is_android = kind=='android'
-    ctx=browser.new_context(viewport=dict(width=size[0],height=size[1]),is_mobile=is_android,has_touch=is_android,
+    ctx=browser.new_context(viewport=dict(width=size[0],height=size[1]),is_mobile=is_android,has_touch=is_android or touch,
                             timezone_id='Asia/Novokuznetsk',reduced_motion='reduce',service_workers='block')
     page=ctx.new_page()
     page.set_default_timeout(4500)

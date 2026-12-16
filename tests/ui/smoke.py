@@ -133,6 +133,8 @@ def check_editor(page, legacy):
     vis("#add").click()
     expect(vis("#noteFocus")).to_be_visible()
     expect(vis(".nf-tpl")).to_have_count(9)
+    if not legacy:
+        vis("#atlasPaperToggle").click()
     vis(".nf-tpl").nth(1).click()
     vis("#nfLinesChk").uncheck()
     vis("#nfLinesChk").check()

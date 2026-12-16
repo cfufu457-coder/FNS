@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BitpJXA7pOdxZEQWtQ477WkUYmC2+mGQ37ijLPQI+04=' 'sha256-V3fSEsaEhsK3Hh3kh7fpvj+kke+gJN/T/SRi/e6IAbw=' 'sha256-k2q2mRxmzE+KdISL6I8isBDuTrhpjKkXvwZGBpPGweo=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BitpJXA7pOdxZEQWtQ477WkUYmC2+mGQ37ijLPQI+04=' 'sha256-V3fSEsaEhsK3Hh3kh7fpvj+kke+gJN/T/SRi/e6IAbw=' 'sha256-i3WZ/725P3d0EcInoAQOZt027JUFkUi9AdF7YgAQvuU=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -1890,7 +1890,7 @@ html[data-fns-design] #themePanel .dt-classic-only,html:is([data-fns-clear],[dat
 
 /* The glass controls are opaque even when the canvas has zero fill. */
 html[data-fns-low-contrast] body.atlas :is(#hub #themeBtnHub,#toolbar #themeBtn,#fnsNavigator #navToggle,
- #fnsNavigator #navSettings,#fnsNavigator #atlasRailSettings,#themePanel #fnsThemeLaunch){
+ #fnsNavigator #navSettings,#noteFocus #atlasPaperToggle,#themePanel #fnsThemeLaunch){
  background:#232732;color:#f5f6f9;border-color:#67758c;text-shadow:none
 }
 #fnsThemeDialog{scroll-padding-block:82px 100px}
@@ -2015,7 +2015,7 @@ html[data-fns-clear] body.atlas :is(#hubTitle,#atlasTitle,#fmTitle,#fmBlank,#atl
  text-shadow:var(--dt-outline)
 }
 html[data-fns-clear] body.atlas :is(#fmFilterInput,#atlasSearch)::placeholder{text-shadow:var(--dt-outline)}
-html[data-fns-clear] body.atlas :is(#atlasRail button,#atlasModes button,#linkBoards:not(.active),
+html[data-fns-clear] body.atlas :is(#atlasPaperToggle,#atlasModes button,#linkBoards:not(.active),
  #fnsNavigator .fm-tab:not([aria-current=page]),#navToggle:not([aria-expanded=true]),#themeBtnHub,
  #fnsSketchTools button:not([aria-pressed=true]),#zoomer button:not(#phoneFit)),
 html[data-fns-clear] body.atlas :is(#fmFind,#atlasField)::before{
@@ -2247,7 +2247,7 @@ body.atlas{
   --at-sub:var(--des-muted,#adb6ca);--at-border:var(--des-border,#373d4a);
   --at-sun:var(--des-accent,#ffd27e);--at-on:var(--des-on,#271d0b);
   --at-radius:var(--des-r,13px);--at-font:var(--des-font,Montserrat,system-ui,sans-serif);
-  --at-gap:var(--des-gap,18px);--at-pad:clamp(22px,4.2vw,72px);--at-nav:72px;
+  --at-gap:var(--des-gap,18px);--at-pad:clamp(22px,4.2vw,72px);--at-nav:0px;
   --at-faint:color-mix(in srgb,var(--at-ink) 6%,transparent);
   --at-hover:color-mix(in srgb,var(--at-ink) 10%,var(--at-raised));
   --at-soft:color-mix(in srgb,var(--at-sun) 14%,transparent);
@@ -2288,7 +2288,7 @@ body.atlas :is(#hubBtns,#atlasBlank,#toolbar,#nfTop) .btn{
  font-weight:600;min-height:42px;padding:9px 14px;max-width:100%;
  font-family:var(--at-font);width:auto!important
 }
-html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel,#atlasExtras,#atlasRail)
+html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel,#atlasExtras)
  :is(.btn,.atlas-button,.nfb,#navItems button,#atlasBoardItems button):hover{
  background:var(--at-hover);color:var(--at-ink);box-shadow:none
 }
@@ -2331,6 +2331,10 @@ body.atlas:not(.fns-phone) #hubTop{
  display:flex;align-items:center;gap:10px;flex-shrink:0;text-align:start;padding:12px var(--at-pad);
  min-height:69px;border-bottom:1px solid var(--at-faint)
 }
+body.atlas:not(.fns-phone):not(.fns-nav-pinned) #hubTop{padding-inline-start:max(64px,var(--at-pad))}
+body.atlas:not(.fns-phone) #fnsNotesTitle{width:fit-content;border-radius:4px}
+body.atlas:not(.fns-phone) #fnsNotesTitle:focus-visible{outline:2px solid var(--at-sun);outline-offset:3px}
+body.atlas:not(.fns-phone):not(.fns-nav-pinned) #fnsNotesTitle{margin-inline-start:max(0px,64px - var(--at-pad))}
 body.atlas:not(.fns-phone) #hubTop #themeBtnHub,
 body.atlas:not(.fns-phone) #toolbar :is(#themeBtn,#shareBtn,#fnsDocBoard,#wipe:not([data-arm="1"]),#home){
  font-size:0;--fns-icon-size:19px;--fns-icon-gap:0px;min-width:42px;height:42px;
@@ -2453,31 +2457,49 @@ body.atlas #hub.fm-map .bcard h3{
 }
 body.atlas #hub.fm-map .bcard .meta{font-size:11px;color:var(--at-sub)}
 body.atlas #hub.fm-map .bcard .bopen{font-size:12px;color:var(--at-sun)}
-/* Thin floating rail, full navigation only on hover, keyboard or pin. */
+/* Only a pinned menu reserves space. Revealing a drawer does not reflow the
+   gallery, move the canvas, change the text selection or resize native views. */
 body.atlas:not(.fns-phone) #fnsNavigator{
- inset:0 auto 0 0;width:var(--at-nav);padding:13px 14px;max-height:100%;
- background:var(--at-surface);border-right:1px solid var(--at-border);backdrop-filter:blur(22px);
- z-index:42
+ inset:0 auto 0 0;width:64px;padding:13px 10px;max-height:100%;z-index:42
 }
-body.atlas:not(.fns-phone) #navRail{top:72px;width:6px}
-body.atlas:not(.fns-phone) #navToggle{border-radius:var(--at-radius);background:transparent;
- border-color:transparent;color:var(--at-ink);box-shadow:none}
-body.atlas:not(.fns-phone) #navToggle[aria-expanded=true]{background:var(--at-faint)}
-body.atlas #atlasRail{position:absolute;inset:89px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
-body.atlas #atlasRail .atlas-button{--fns-icon-size:21px;color:var(--at-sub)}
-body.atlas.inhub #atlasRail #atlasRailHome{background:var(--at-soft);color:var(--at-sun)}
-body.atlas #atlasRailSettings{margin-top:auto}
-body.atlas.fns-nav-pinned #atlasRail,body.atlas:not(.inhub) #atlasRail{display:none}
-body.atlas:not(.fns-phone):not(.inhub):not(.fns-nav-pinned) #fnsNavigator{
- bottom:auto;background:none;border-color:transparent;backdrop-filter:none
+html body.atlas:not(.fns-phone):not(.fns-nav-pinned) #fnsNavigator{
+ background:none!important;border:0;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body.atlas:not(.fns-phone).fns-nav-pinned #fnsNavigator{
+ width:var(--at-nav);background:var(--at-surface);border-right:1px solid var(--at-border);backdrop-filter:blur(22px)
+}
+body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){
+ position:absolute;inset:6px auto 0 0;width:8px;display:none
+}
+@media(any-hover:hover) and (any-pointer:fine){
+ body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){display:block}
+}
+body.atlas:not(.fns-phone) :is(#navToggle,#atlasPaperToggle){
+ border-radius:var(--at-radius);background:transparent;border-color:transparent;
+ color:var(--at-ink);box-shadow:none;width:44px;min-height:44px
+}
+body.atlas:not(.fns-phone) :is(#navToggle,#atlasPaperToggle):is([aria-expanded=true],:hover){
+ background:var(--at-faint)
+}
+body.atlas:not(.fns-phone) #navToggle:hover:not(:focus-visible){outline:none}
+body.atlas:not(.fns-phone) :is(#fnsNavigator,#nfTplPanel,#nfTop) button:focus-visible{
+ outline:2px solid var(--at-sun);outline-offset:1px
 }
 body.atlas:not(.fns-phone) #navPanel{
  position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:8px;
- padding:13px;width:216px;max-height:calc(100dvh - 76px);margin:0;
+ padding:13px;width:222px;max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
  overflow:auto;overscroll-behavior:contain;border:1px solid var(--at-border);border-radius:var(--at-radius);
  background:var(--at-panel);box-shadow:0 12px 44px #05080f60;
 }
+body.atlas:not(.fns-phone) #navPanel>*{flex-shrink:0}
 body.atlas.fns-nav-pinned #navPanel{border:0;box-shadow:none;background:transparent}
+@media(prefers-reduced-motion:no-preference){
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned) #navPanel,
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTplPanel{
+  animation:atlas-drawer-in .14s cubic-bezier(.2,.8,.2,1)
+ }
+}
+@keyframes atlas-drawer-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
 body.atlas #navPanel [role=heading],body.atlas .atlas-kicker{
  text-transform:uppercase;letter-spacing:1.2px;font:650 10px/1.4 var(--at-font);color:var(--at-sub);padding:7px 10px
 }
@@ -2624,8 +2646,33 @@ body.atlas #noteFocus:not(.pocket) .nfb{
 }
 body.atlas #noteFocus:not(.pocket) #nfBody{min-height:0}
 body.atlas #noteFocus:not(.pocket) #nfTplPanel{
- border:1px solid var(--at-border);border-radius:var(--at-radius);margin:7px 0 18px 16px;
- max-height:calc(100% - 25px);height:fit-content
+ position:absolute;inset:70px auto auto 8px;z-index:5;width:min(184px,calc(100vw - 20px));
+ max-height:calc(100vh - 82px);max-height:calc(100dvh - 82px);height:fit-content;
+ border:1px solid var(--at-border);border-radius:var(--at-radius);box-shadow:var(--at-shadow);
+ margin:0;padding:13px;overflow:auto;overscroll-behavior:contain;background:var(--at-panel);
+ flex-direction:column;align-items:stretch;scrollbar-width:thin
+}
+body.atlas #noteFocus:not(.pocket) #nfTplPanel[hidden]{display:none}
+body.atlas #noteFocus:not(.pocket) #nfTplPanel>*{flex-shrink:0}
+body.atlas #noteFocus:not(.pocket) #nfTplGrid{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.atlas #noteFocus:not(.pocket) #nfTplGrid .nf-tpl{width:100%;aspect-ratio:1.32}
+body.atlas #noteFocus:not(.pocket) #nfTplGrid .nf-tpl span{
+ bottom:0;padding:3px 1px;border-radius:0 0 7px 7px;font:600 10.5px/1.35 var(--at-font);
+ background:#101321b0;overflow-wrap:anywhere;letter-spacing:0;text-shadow:none
+}
+body.atlas #noteFocus:not(.pocket) :is(#nfTplCustom,.nf-lines-lbl){
+ min-height:34px;font-size:12px;color:var(--at-ink)
+}
+body.atlas #noteFocus:not(.pocket) #nfTplCustom{background:var(--at-raised);border-color:var(--at-border)}
+@media(max-width:720px){
+ body.atlas #noteFocus:not(.pocket) #nfTop{padding-inline:10px;gap:6px;flex-wrap:nowrap}
+ body.atlas #noteFocus:not(.pocket) #nfTitle{display:none}
+ body.atlas #noteFocus:not(.pocket) #nfBack{margin-inline-end:auto;padding-inline:12px}
+ body.atlas #noteFocus:not(.pocket) #nfTop .btn{padding-inline:10px}
+}
+@media(max-width:530px){
+ body.atlas #noteFocus:not(.pocket) #nfStats{display:none}
+ body.atlas #noteFocus:not(.pocket) #nfTop{overflow-x:auto;scrollbar-width:thin}
 }
 body.atlas #noteFocus:not(.pocket) #nfScroll{padding:7px 20px 36px}
 body.atlas #noteFocus:not(.pocket) #nfPaper{
@@ -2705,6 +2752,53 @@ body.atlas #fnsNotes .fns-note-preview{
 }
 body.atlas #fnsNotes .fns-preview-copy{font:550 15px/1.5 var(--at-font);overflow-wrap:anywhere}
 body.atlas #fnsNotes .fns-note-preview:hover{outline-color:var(--at-sun)}
+/* Long board names wrap twice; focus still exposes the full editable name. */
+body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard{align-self:stretch}
+body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard h3:not(:focus){
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard .meta{margin-block-start:auto}
+/* Note previews: keep explicit line breaks and separate the lead from the excerpt. */
+html:not([data-fns-design]) body.atlas:not(.fns-phone) #board .note:not(.open) .editor{
+ white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6
+}
+html:not([data-fns-design]) body.atlas :is(#board .note .editor,#fnsNotes .fns-preview-copy)::first-line{font-weight:700}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-note-preview{
+ box-shadow:inset 0 1px #ffffff0f,0 6px 18px #05070f30;
+ background:radial-gradient(ellipse at 98% 118%,#859bbc36,transparent 58%),var(--at-raised)
+}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-preview-time{
+ font-size:11px;font-variant-numeric:tabular-nums;font-weight:500
+}
+/* Keep the user's gradient. A fixed light underlay bounds contrast even
+   for the palest flag; !important only overrides the inline background reset. */
+html:not([data-fns-design]) body.atlas :is(#board .note,#fnsNotes .fns-note-preview)[style*="background"]{
+ background-color:#a4a4a4!important;background-blend-mode:color;color:#121923;
+}
+html:not([data-fns-design]) body.atlas :is(#board .note,#fnsNotes .fns-note-preview)[style*="background"]
+ :is(.editor,.stamp,.fns-preview-time,.mini:not(.active,[data-arm="1"]),.phoneOptions:not(.markmode *)){
+ color:#121923;opacity:1;text-shadow:none
+}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-note-preview[style*="background"]{
+ box-shadow:inset 0 1px #fff4,0 7px 20px color-mix(in srgb,var(--note-mark) 14%,transparent)
+}
+html:not([data-fns-design]) body.atlas #fnsNotes .fns-note-preview[style*="background"]::after{
+ content:"";position:absolute;right:0;bottom:0;width:21px;height:21px;border-top-left-radius:9px;
+ background:linear-gradient(135deg,#fff9,#fff6 49%,#1017220c 52%,#10172225);pointer-events:none
+}
+/* Keep the drag area and tab order intact. No hover-only controls on touch or hybrids. */
+@media (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)){
+ body.atlas:not(.fns-phone) #board .note:not(:hover,:focus-within,.markmode,:has(.flag-palette.show,.mini[data-arm="1"])){
+  --at-note-tools:0
+ }
+ body.atlas:not(.fns-phone) #board .note :is(.mins,.flag.empty){opacity:var(--at-note-tools,1)}
+ body.atlas:not(.fns-phone) #board .note .rs{opacity:var(--at-note-tools,.6)}
+ body.atlas:not(.fns-phone) #board .note .rs:hover{opacity:1}
+ body.atlas:not(.fns-phone) #board .note .head::before{
+  content:"";position:absolute;top:21px;left:calc(50% - 14px);width:28px;height:3px;
+  background:currentColor;border-radius:4px;pointer-events:none;opacity:calc((1 - var(--at-note-tools,1)) * .24)
+ }
+}
 body.atlas #fnsNoteSearch::placeholder{color:var(--at-sub)}
 /* One-handed Android gallery, toolbar and bottom navigation. */
 body.atlas.fns-phone #hubTop{
@@ -2819,9 +2913,7 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
  body.atlas:not(.fns-phone) #hub:not(.fm-map) #hubCards{grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr))}
 }
 @media(max-width:800px){
- body.atlas:not(.fns-phone){--at-nav:58px;--at-pad:18px}
- body.atlas:not(.fns-phone) #fnsNavigator{padding-inline:7px}
- body.atlas:not(.fns-phone) #atlasRail{inset-inline:7px}
+ body.atlas:not(.fns-phone){--at-pad:18px}
  body.atlas:not(.fns-phone) #atlasTitle{font-size:24px}
  body.atlas:not(.fns-phone) #atlasPanel #hubBtns #newBoard{
   font-size:0;--fns-icon-gap:0px;--fns-icon-size:22px;padding:0;width:42px!important;display:grid;place-items:center
@@ -2952,7 +3044,7 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
 </div>
 <div id="wrap"><div id="board"><svg id="lines"></svg></div></div>
 
-<div id="themePanel">
+<div id="themePanel" role="region" aria-labelledby="setT">
   <h4 id="setT" data-fns-icon="settings"></h4>
   <div class="tp-sec" id="secBg"></div>
   <div class="tp-row"><span id="lb1"></span><button type="button" class="swatch" id="sw1"></button></div>
@@ -4239,11 +4331,34 @@ function bindSwatch(btn,key){btn.addEventListener('click',e=>{e.stopPropagation(
 bindSwatch(sw1,'b1');bindSwatch(sw2,'b2');bindSwatch(sw3,'b3');bindSwatch(swThread,'thread');
 function transEnabled(){return db.settings.transition!==false;}
 transToggle.addEventListener('change',()=>{db.settings.transition=transToggle.checked;persistDb();});
-function toggleTheme(){const open=!themePanel.classList.contains('show');if(open)syncSwatches();themePanel.classList.toggle('show',open);}
-document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagation();toggleTheme();});
-document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme();});
+let themeOpener=null;
+function closeTheme(restoreFocus=false){
+  if(!themePanel.classList.contains('show'))return;
+  const opener=themeOpener;
+  themeOpener=null;
+  themePanel.classList.remove('show');
+  if(!restoreFocus||document.body.classList.contains('fns-phone'))return;
+  // A menu that led here may already have collapsed. Use the visible
+  // Settings entry point for the current view instead of focusing a hidden button.
+  const scene=document.getElementById(state.id?'themeBtn':'themeBtnHub');
+  const target=[opener,scene,document.getElementById('navToggle')].find(el=>
+    el?.isConnected&&!el.disabled&&!el.closest('[inert]')&&el.getClientRects().length&&
+    getComputedStyle(el).visibility==='visible');
+  target?.focus({preventScroll:true});
+}
+function toggleTheme(opener=document.activeElement){
+  if(themePanel.classList.contains('show')){closeTheme(true);return;}
+  syncSwatches();
+  themePanel.classList.add('show');
+  if(document.body.classList.contains('fns-phone'))return;
+  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
+  themePanel.scrollTop=0;
+  document.getElementById('atlasSettingsClose')?.focus({preventScroll:true});
+}
+document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagation();toggleTheme(e.currentTarget);});
+document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme(e.currentTarget);});
 themePanel.addEventListener('click',e=>e.stopPropagation());
-document.addEventListener('click',()=>themePanel.classList.remove('show'));
+document.addEventListener('click',()=>closeTheme());
 document.getElementById('themeReset').addEventListener('click',()=>{db.theme={};persistDb();applyTheme();applyThread();syncSwatches();});
 
 let linkMode=false,linkFrom=null,drag=null,topZ=1,savedRange=null,pendingEditor=null,lastTextColor='#f472b6',lastMarkColor='#fbbf24',transitioning=false;
@@ -5233,7 +5348,10 @@ function buildTplGrid(){
   for(const[id,tpl]of Object.entries(NOTE_TEMPLATES)){
     const b=document.createElement('button');b.type='button';b.className='nf-tpl'+(focusNote.tpl===id?' on':'');b.style.background=tpl.preview;b.title=tpl.name;
     const sp=document.createElement('span');sp.textContent=tpl.name;b.append(sp);
-    b.addEventListener('click',()=>{focusNote.tpl=id;focusNote.tplCustom=null;applyFocusPaper(focusNote);save(true);buildTplGrid();});
+    b.addEventListener('click',e=>{
+      focusNote.tpl=id;focusNote.tplCustom=null;applyFocusPaper(focusNote);save(true);buildTplGrid();
+      if(!e.detail)nfTplGrid.querySelector('.on')?.focus({preventScroll:true});
+    });
     nfTplGrid.append(b);
   }
 }
@@ -5276,7 +5394,7 @@ function openNoteFocus(n,skipFade){
     if(window.fnsMobileEditor?.open())return;
     const startTyping=()=>{focusEnd(nfEditor);resetNfTypingMarker();};
     if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)startTyping();
-    else setTimeout(()=>{if(focusNote===n&&document.activeElement!==nfEditor)startTyping();},80);
+    else setTimeout(()=>{if(focusNote===n&&!noteFocus.contains(document.activeElement))startTyping();},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -5635,7 +5753,7 @@ document.getElementById('add').addEventListener('click',()=>{
   addNote(x,y);
 });
 linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){themePanel.classList.remove('show');return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){if(!document.querySelector('dialog[open]'))closeTheme(true);return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
 fileInput.addEventListener('change',()=>{
   const file=fileInput.files[0],target=focusNote,insert=pendingPhotoTarget==='focus';
   fileInput.value='';pendingPhotoTarget=null;
@@ -7848,17 +7966,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const btn=(id,fn,cls)=>{const b=make('button',id,cls);b.type='button';b.addEventListener('click',fn);return b;};
   const visible=()=>started&&!!db&&!closing;
   const fine=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
-  const hover=matchMedia('(hover:hover) and (pointer:fine)');
-  let expanded=false,transient=false,route='boards',limit=100,queue=null,wrapLayoutQueued=false,hoverLeave=null;
+  const hover=matchMedia('(any-hover:hover) and (any-pointer:fine)');
+  let route='boards',limit=100,queue=null,wrapLayoutQueued=false,paper=null;
   let previousState=null;
 
   const nav=make('aside','fnsNavigator'),rail=make('span','navRail');
   nav.hidden=true;rail.setAttribute('aria-hidden','true');
-  const burger=btn('navToggle',()=>{
-    if(transient||!expanded){setExpanded(true);firstItem()?.focus();}
-    else if(!pinned()){setExpanded(false);burger.focus();}
-    else {togglePin();burger.focus();}
-  });
+  const burger=make('button','navToggle');burger.type='button';
   window.fnsIcons.set(burger,'menu');burger.setAttribute('aria-controls','navPanel');
   const panel=make('nav','navPanel');
   const navHead=make('div');navHead.setAttribute('role','heading');navHead.setAttribute('aria-level','2');
@@ -7943,44 +8057,99 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   function permitted(key){return db?.settings?.[key]!==false;}
   function pinned(){return visible()&&fine.matches&&db.settings.navPinned===true;}
   function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
-  function setExpanded(on,asHover=false){
-    clearTimeout(hoverLeave);
-    expanded=Boolean(on||pinned());transient=expanded&&asHover&&!pinned();
-    panel.hidden=!expanded;burger.setAttribute('aria-expanded',String(expanded));
+  // The edge is only a shortcut. Buttons remain available for keyboard,
+  // touch and pen; hovering must never steal a selection from the editor.
+  function sidePanel(edge,toggle,sheet,first,isPinned=()=>false){
+    const areas=[toggle,edge,sheet];
+    const inside=node=>node instanceof Node&&areas.some(area=>area.contains(node));
+    const underPointer=()=>areas.some(area=>area.matches(':hover'));
+    let closeTimer,mode=null,pointer='';
+    function show(source){
+      clearTimeout(closeTimer);
+      mode=isPinned()?'pinned':source;
+      sheet.hidden=!mode;toggle.setAttribute('aria-expanded',String(!!mode));
+    }
+    function close(restore=false){
+      if(!mode||isPinned())return false;
+      const returnFocus=restore&&inside(document.activeElement);
+      show(null);
+      if(returnFocus)toggle.focus({preventScroll:true});
+      return true;
+    }
+    function leave(){
+      clearTimeout(closeTimer);
+      if(!mode||mode==='touch'||isPinned())return;
+      // Allow crossing the small gap between a trigger and its panel.
+      closeTimer=setTimeout(()=>{
+        if(underPointer()||(mode==='keyboard'&&inside(document.activeElement)))return;
+        close();
+      },200);
+    }
+    for(const area of areas){
+      area.addEventListener('pointerenter',e=>{
+        if(e.pointerType!=='mouse'||e.buttons||!hover.matches||document.body.classList.contains('fns-phone'))return;
+        clearTimeout(closeTimer);
+        if(!mode&&visible()&&!obscured())show('hover');
+      });
+      area.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave();});
+      area.addEventListener('pointerdown',e=>{
+        pointer=e.pointerType;
+        if(area===sheet&&!isPinned())mode=pointer==='mouse'?'mouse':'touch';
+      });
+      area.addEventListener('focusin',e=>{
+        if(area===sheet&&mode&&!isPinned()&&e.target.matches(':focus-visible'))mode='keyboard';
+      });
+      area.addEventListener('keydown',()=>{if(area===sheet&&mode&&!isPinned())mode='keyboard';});
+      area.addEventListener('focusout',e=>{
+        if(mode==='keyboard'&&!inside(e.relatedTarget))leave();
+      });
+    }
+    toggle.addEventListener('click',e=>{
+      if(isPinned()){togglePin();return;}
+      if(mode&&mode!=='hover'){close(true);return;}
+      const keyboard=!e.detail;
+      show(keyboard?'keyboard':pointer==='mouse'?'mouse':'touch');
+      if(keyboard||document.body.classList.contains('fns-phone'))first()?.focus();
+    });
+    document.addEventListener('pointerdown',e=>{
+      if(mode&&!inside(e.target))close();
+    },true);
+    show(null);
+    return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
+  }
+  function obscured(){
+    return document.querySelector('dialog[open]')||themePanel.classList.contains('show')||
+      cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
+  }
+  const main=sidePanel(rail,burger,panel,firstItem,pinned);
+  function setupPaper(){
+    if(paper||window.fnsMobileEditor||document.body.classList.contains('fns-phone'))return;
+    const edge=make('span','atlasPaperEdge'),toggle=make('button','atlasPaperToggle','atlas-button');
+    const sheet=document.getElementById('nfTplPanel');
+    edge.setAttribute('aria-hidden','true');
+    toggle.type='button';toggle.setAttribute('aria-controls',sheet.id);
+    toggle.setAttribute('aria-labelledby','nfTplLbl');
+    sheet.setAttribute('role','group');sheet.setAttribute('aria-labelledby','nfTplLbl');
+    window.fnsIcons.set(toggle,'paper');
+    document.getElementById('nfTop').prepend(toggle);
+    noteFocus.append(edge);
+    paper=sidePanel(edge,toggle,sheet,()=>sheet.querySelector('.nf-tpl.on')||sheet.querySelector('button'));
   }
   function togglePin(){
     if(!visible()||!fine.matches)return;
     const was=pinned();
     db.settings.navPinned=!was;persistDb();sync();
-    setExpanded(!was);
     if(was)burger.focus();
   }
-  function enterHover(e){
-    if(hover.matches&&e.pointerType==='mouse'&&!expanded&&!nav.hidden&&
-      !document.querySelector('dialog[open]'))setExpanded(true,true);
-  }
-  for(const el of [rail,burger])el.addEventListener('pointerenter',enterHover);
-  nav.addEventListener('pointerenter',()=>clearTimeout(hoverLeave));
-  nav.addEventListener('pointerleave',()=>{
-    if(transient&&!nav.contains(document.activeElement))hoverLeave=setTimeout(()=>{
-      if(transient&&!nav.matches(':hover')&&!nav.contains(document.activeElement))setExpanded(false);
-    },250);
-  });
-  nav.addEventListener('focusout',e=>{
-    if(transient&&!nav.contains(e.relatedTarget)&&!nav.matches(':hover'))setExpanded(false);
-  });
-  document.addEventListener('pointerdown',e=>{
-    if(expanded&&!pinned()&&!nav.contains(e.target))setExpanded(false);
-  },true);
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&dismiss()){e.preventDefault();e.stopImmediatePropagation();}
+    if(e.key==='Escape'&&!e.isComposing&&dismiss()){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   window.fnsWin.onBack(()=>dismiss());
 
   function dismiss(){
-    if(document.querySelector('dialog[open]')||focusNote||themePanel.classList.contains('show')||
-      cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show'))return false;
-    if(expanded&&!pinned()){setExpanded(false);burger.focus();return true;}
+    if(obscured())return false;
+    if(focusNote)return !!paper?.close(true);
+    if(main.close(true))return true;
     if(route==='notes'){leaveNotes(true);return true;}
     return false;
   }
@@ -8020,7 +8189,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
     if(route==='notes')renderNotes(true);
-    routeMark();setExpanded(expanded);
+    routeMark();main.sync();setupPaper();
+    if(paper)document.getElementById('atlasPaperToggle').title=T('nfTpl');
   }
 
   function showNotes(){
@@ -8052,7 +8222,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     if(focusNote)closeNoteFocus(true);
     if(key!=='settings')themePanel.classList.remove('show');
-    if(!pinned())setExpanded(false);
+    main.close();
     if(key==='notes'){showNotes();return true;}
     if(key==='boards'){
       const wasNotes=route==='notes';
@@ -8119,7 +8289,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   search.addEventListener('input',()=>{
     limit=100;clearTimeout(queue);queue=setTimeout(renderNotes,120);
   });
-  const scene=new MutationObserver(()=>{if(route==='notes'&&!focusNote)renderNotes(true);});
+  const scene=new MutationObserver(()=>{
+    if(focusNote)main.close();
+    else {paper?.close();if(route==='notes')renderNotes(true);}
+  });
   scene.observe(noteFocus,{attributes:true,attributeFilter:['class']});
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['inert']});
@@ -8127,7 +8300,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
   }).observe(themePanel,{attributes:true,attributeFilter:['class']});
   fine.addEventListener('change',sync);
-  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,current:()=>route})});
+  Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,collapse:main.close,current:()=>route})});
 })();
 
 /* Each installation owns its assistant profile. Files are decoded and scaled
@@ -11204,14 +11377,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
     menu.append(navList);
-    const dock=el('div','atlasRail');
-    const railHome=button('atlasRailHome','grid',0,()=>window.fnsNavigator.open('boards'),true);
-    const railWeb=button('atlasRailBrowser','browser',4,openBrowser,true);
-    railWeb.hidden=!browserAvailable;
-    const railPrefs=button('atlasRailSettings','settings',5,e=>{
-      e.stopPropagation();window.fnsNavigator.open('settings');
-    },true);
-    dock.append(railHome,railWeb,railPrefs);nav.insertBefore(dock,menu);
+    // The full navigation already contains Boards, Browser and Settings.
+    // Avoid a second persistent column of the same actions.
     // In the grid, a drag never writes into the saved spatial coordinates.
     hubCards.addEventListener('pointerdown',e=>{
       if(!inMap()&&e.target.closest('.bcard')&&!e.target.closest('h3,.bdel'))e.stopPropagation();
@@ -11281,7 +11448,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const themeLaunch=by('fnsThemeLaunch');
   if(themeLaunch)by('setT').after(themeLaunch);
   (themeLaunch||by('setT')).after(extras,moreSettings);
-  const deskClose=button('atlasSettingsClose','close',15,()=>themePanel.classList.remove('show'),true);
+  const deskClose=button('atlasSettingsClose','close',15,()=>closeTheme(true),true);
   if(!phone)themePanel.prepend(deskClose);
 
   function localize(){
@@ -11467,7 +11634,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
             if(focusNote)closeNoteFocus(true);
             if(host.classList.contains('fns-notes'))window.fnsNavigator.open('boards');
             if(state.id)save();
-            if(!host.classList.contains('fns-nav-pinned')&&!menu.hidden)by('navToggle').click();
+            window.fnsNavigator.collapse();
             openBoard(id);
           });
           navBoards.append(jump);
