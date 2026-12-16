@@ -16,9 +16,7 @@ PRIMARY = ["bold", "italic", "underline", "h1", "marker", "todo", "bullets", "pa
 TEXT = ["bold", "italic", "underline", "strike", "h1", "h2", "align-left", "align-center",
         "align-right", "larger", "smaller", "ink"]
 INSERT = ["todo", "calendar", "photo", "paste", "diary", "divider", "quote"]
-STYLE = ["marker", "bullets", "numbered", "mood"]
-STICKERS = ["spark", "flame", "idea", "target", "heart", "star", "moon", "sun", "party",
-            "purple-heart", "flower", "clover", "butterfly", "memo", "coffee"]
+STYLE = ["marker", "bullets", "numbered"]
 PIXEL = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 )
@@ -74,9 +72,9 @@ def desktop(browser, html, host, dims, reduced):
         expect(more).to_have_attribute("aria-expanded","false")
         expect(pop).to_be_hidden()
         assert icons(primary.locator(".nfb:not(#nfMoreTools)")) == PRIMARY
-        assert sorted(icons(tools.locator(".nfb:not(#nfMoreTools)"))) == sorted(TEXT+INSERT+STYLE+STICKERS)
-        assert sorted(icons(pop.locator(".nfb"))) == sorted(set(TEXT+INSERT+STYLE+STICKERS)-set(PRIMARY))
-        expect(pop.locator(".nf-overflow-group")).to_have_count(3)
+        assert sorted(icons(tools.locator(".nfb:not(#nfMoreTools)"))) == sorted(TEXT+INSERT+STYLE)
+        assert sorted(icons(pop.locator(".nfb"))) == sorted(set(TEXT+INSERT+STYLE)-set(PRIMARY))
+        expect(pop.locator(".nf-overflow-group")).to_have_count(2)
 
         def tool(icon):
             return tools.locator(f".nfb[data-fns-icon={icon}]")
@@ -147,9 +145,13 @@ def desktop(browser, html, host, dims, reduced):
         expect(editor.locator(".todo-line.done")).to_have_count(1)
         editor.press("Control+End")
         more.click()
-        tool("spark").click()
+        tool("diary").click()
         expect(pop).to_be_hidden()
-        expect(editor).to_contain_text("✨")
+        assert editor.inner_text().count("16 декабря 2026") == 2
+        expect(editor.locator(".mood")).to_have_count(0)
+        editor.press("Control+End")
+        k.insert_text(" 👩🏽‍💻 ❤️")
+        expect(editor).to_contain_text("👩🏽‍💻 ❤️")
         editor.press("Control+End")
         # No real clipboard permission or external content is needed.
         page.evaluate("""file => {
@@ -198,6 +200,7 @@ def desktop(browser, html, host, dims, reduced):
         save=page.evaluate("qaWorkspace.boards[0].notes[0]")
         assert "Альфа" in save["text"] and "Бета" in save["text"] and "Гамма" in save["text"]
         assert "data:image/" in save["html"] and "todo-line done" in save["html"]
+        assert "👩🏽‍💻 ❤️" in save["html"]
         k.press("Escape")
         expect(v("#noteFocus")).to_be_hidden()
         assert not errors and not blocked,(errors,blocked)
@@ -214,6 +217,8 @@ def mobile(browser,html):
         expect(v("#nfDock button:visible")).to_have_count(4)
         expect(v("#nfPrimaryTools, #nfMoreTools, #nfToolOverflow")).to_have_count(0)
         expect(v("#nfTools .nf-grp")).to_have_count(3)
+        assert sorted(icons(v("#nfTools .nfb"))) == sorted(TEXT+INSERT+STYLE)
+        assert icons(v("#nfTools .nf-grp").nth(2).locator(".nfb")) == STYLE
         v("#nfDock [data-group=insert]").tap()
         v("#nfTools [data-fns-icon=calendar]").tap()
         expect(editor).to_contain_text("16 декабря 2026")

@@ -162,9 +162,10 @@ def check_editor(page, legacy):
     if not legacy:
         assert not was_bold
     editor.press("Control+End")
-    tool("mood", "😊").click()
-    page.keyboard.insert_text("Новая строка")
-    assert "Новая строка" in editor.inner_text()
+    if legacy:
+        tool("mood", "😊").click()
+    page.keyboard.insert_text("Новая строка 👩🏽‍💻")
+    assert "Новая строка 👩🏽‍💻" in editor.inner_text()
     tool("todo", "☑").click()
     editor.locator(".todo-chk").first.click()
     expect(editor.locator(".todo-line.done")).to_have_count(1)
@@ -183,7 +184,7 @@ def check_editor(page, legacy):
     assert "После фото" in editor.inner_text()
     vis("#nfBack").click()
     expect(vis(".note .editor")).to_contain_text("Улика")
-    log("full-screen editor, 9 templates, lines, bold, mood, checklist, picture, typing after image")
+    log("full-screen editor, 9 templates, lines, bold, typed Unicode, checklist, picture, typing after image")
 
 
 def check_board(page, legacy):
@@ -252,6 +253,7 @@ def check_import(page, legacy, exported=None):
     bd = exported["board"]
     assert len(bd["links"]) == 1 and len(bd["notes"]) == 2
     assert "data:image/" in bd["notes"][0]["html"]
+    assert "👩🏽‍💻" in bd["notes"][0]["html"]
     assert len(bd["notes"][0]["markLinks"]) == 1
     vis("#home").click()
     expect(vis(".bcard")).to_have_count(1)
@@ -293,6 +295,7 @@ def check_restore(page):
     expect(vis("#nfEditor .doc-img img")).to_have_count(1)
     expect(vis("#nfEditor .todo-line.done")).to_have_count(1)
     assert "После фото" in vis("#nfEditor").inner_text()
+    assert "👩🏽‍💻" in vis("#nfEditor").inner_text()
     vis("#nfBack").click()
     delete = vis(".note").first.locator(".mins button").last
     delete.click()

@@ -77,8 +77,11 @@ def main():
         expect(l('#nfEditor img')).to_have_count(1)
         p.tap('#nfFold')
         p.tap('#nfDock [data-group=style]')
-        l("#nfTools [data-fns-icon=spark]").tap()
-        expect(editor).to_contain_text("✨")
+        assert l("#nfTools .nf-grp:visible .nfb").evaluate_all(
+            "nodes=>nodes.map(n=>n.dataset.fnsIcon)") == ["marker","bullets","numbered"]
+        editor.press("Control+End")
+        p.keyboard.insert_text("👩🏽‍💻")
+        expect(editor).to_contain_text("👩🏽‍💻")
         p.keyboard.press("Escape")
         expect(l("#nfFold")).to_be_hidden()
         # Simulate the reduced viewport delivered by native adjustResize / IME insets.
@@ -113,6 +116,7 @@ def main():
         saved=p.evaluate("window.qaSnapshot.boards[0].notes[0]")
         assert saved["tpl"]=="paper" and saved["paperLines"] is False
         assert "Финал" in saved["html"] and "<img" in saved["html"]
+        assert "👩🏽‍💻" in saved["html"]
         p.evaluate("()=>openNoteFocus(state.notes[0],true)")
         expect(editor).not_to_be_focused()
         assert p.evaluate("document.getElementById('nfScroll').scrollTop") == 0

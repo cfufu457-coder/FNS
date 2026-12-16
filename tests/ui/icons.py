@@ -89,7 +89,7 @@ def run(browser, mobile):
     page.locator('#nfEditor').fill(PAYLOAD)
     for lang in LANGS:
         result=page.evaluate(CHECK_UI,lang)
-        assert not result['bad'] and result['tools']>=38,(lang,result)
+        assert not result['bad'] and result['tools']==(22 if mobile else 23),(lang,result)
     page.evaluate('closeNoteFocus(true)')
     page.wait_for_function('()=>revision===persisted && !!window.saved',timeout=4500)
     saved=page.evaluate('window.saved.boards[0].notes[0]')
