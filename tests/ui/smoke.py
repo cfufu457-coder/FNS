@@ -96,12 +96,19 @@ def check_launch(page, legacy):
         expect(vis("#trainToggle, #trainTxt, #cutsceneToggle, #lbCutscene")).to_have_count(0)
     vis("#transToggle").uncheck()
     vis("#onTopToggle").check()
-    vis("#shapesToggle").uncheck()
-    vis("#blobsToggle").uncheck()
-    assert page.evaluate("document.body.classList.contains('no-blobs')")
-    vis("#appOp").press("Home")
-    assert vis("#bgGrad").evaluate("e => e.style.opacity") == "0"
-    vis("#appOp").press("End")
+    if legacy:
+        vis("#shapesToggle").uncheck()
+        vis("#blobsToggle").uncheck()
+        assert page.evaluate("document.body.classList.contains('no-blobs')")
+        vis("#appOp").press("Home")
+        assert vis("#bgGrad").evaluate("e => e.style.opacity") == "0"
+        vis("#appOp").press("End")
+    else:
+        expect(vis("#appOp,#bgOp,#shapesToggle,#blobsToggle")).to_have_count(0)
+        vis("#fnsWindowMaterial").select_option("frosted")
+        expect(vis("html")).to_have_attribute("data-fns-material","frosted")
+        vis("#fnsWindowMaterial").select_option("solid")
+        expect(vis("html")).to_have_attribute("data-fns-material","solid")
     if legacy:
         vis("#swThread").click()
         vis("#cpH").press("Home")
@@ -115,7 +122,7 @@ def check_launch(page, legacy):
         page.keyboard.press("Escape")
         expect(vis("#fnsThemeDialog")).to_be_hidden()
         assert page.evaluate("window.fnsDesign.thread()") is None
-    log("8 languages, settings switches, theme palette, transparency")
+    log("8 languages, settings switches, theme palette, window material")
     page.set_viewport_size({"width": 900, "height": 600})
     open_settings(page)
     panel = vis("#themePanel").bounding_box()

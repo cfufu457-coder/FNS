@@ -50,7 +50,7 @@
 
   const prefs=make('section','navPrefs'),prefsTitle=make('div',null,'tp-sec');
   prefs.append(prefsTitle);
-  const keys=['showNotes','showToday','showCalendar','glassTheme'];
+  const keys=['showNotes','showToday','showCalendar'];
   const options=Object.fromEntries(keys.map((key,i)=>{
     const row=make('label',null,'tp-row'),label=make('span'),toggle=make('span',null,'switch');
     const input=make('input','navPref-'+key),mark=make('i');
@@ -252,8 +252,6 @@
       });}
     }
     document.body.classList.add('fns-nav-ready');
-    // The old frosted panel overlay belongs to Classic, not the theme studio.
-    document.body.dataset.fnsGlass=String(db.settings.glassTheme===true&&!document.documentElement.matches('[data-fns-design],[data-fns-flat]'));
     document.body.dataset.navHideCalendar=String(!permitted('showCalendar'));
     burger.setAttribute('aria-label',L[0]);burger.title=L[0];
     panel.setAttribute('aria-label',L[0]);navHead.textContent=L[0];
@@ -266,7 +264,7 @@
     search.setAttribute('aria-label',L[9]);more.textContent=L[13];
     prefsTitle.textContent=L[14];autoLabel.textContent=L[19];
     for(const [key,{label,input,i}] of Object.entries(options)){
-      label.textContent=L[15+i];input.checked=key==='glassTheme'?db.settings[key]===true:permitted(key);
+      label.textContent=L[15+i];input.checked=permitted(key);
     }
     if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
     if(route==='notes')renderNotes(true);

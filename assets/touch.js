@@ -23,7 +23,7 @@
     if(state.id){goHome();return true;}
     return false;
   });
-  for(const id of ['onTopToggle','blurToggle','appOp']){
+  for(const id of ['onTopToggle','blurToggle']){
     document.getElementById(id)?.closest('.tp-row')?.classList.add('desktop-window-setting');
   }
 

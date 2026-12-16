@@ -347,6 +347,11 @@
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    if (Object.hasOwn(s,'windowMaterial')) {
+      if (!['solid','frosted'].includes(s.windowMaterial)) fail();
+      settings.windowMaterial = s.windowMaterial;
+      if (s.windowMaterial==='frosted' && s.windowMaterialBackdrop===true) settings.windowMaterialBackdrop=true;
+    }
     // Device-local Cfufix lifecycle. Interchange explicitly excludes it.
     for (const key of ['cfufixEnabled','cfufixSpeech','cfufixTourDone']) {
       if (typeof s[key] === 'boolean') settings[key] = s[key];

@@ -235,7 +235,6 @@
   const settings={font:['system','montserrat','serif','mono'],density:['compact','normal','roomy'],texture:['none','dots','grid']};
   const faces={system:'system-ui,sans-serif',montserrat:'Montserrat,system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,monospace'};
   const ranges={textScale:[85,135,1,'%'],radius:[0,28,1,'px'],overlay:[0,100,1,'%']};
-  for(const [k,max] of Object.entries(C.GLASS_LIMITS))ranges[k]=[0,max,1,k==='blur'?'px':'%'];
   const el=(tag,id=null,cls=null)=>{const a=document.createElement(tag);if(id)a.id=id;if(cls)a.className=cls;return a;};
   const words=[];
   const tr=(node,key)=>{words.push([node,key]);node.textContent=L(key);return node;};
@@ -244,13 +243,42 @@
   };
   const launch=button('launch',open,'fnsThemeLaunch');launch.className='btn dim2';
   document.getElementById('setT').after(launch);
-  // Don't offer a second, ineffective set of background controls while the
-  // studio owns those layers. The original settings remain intact for Classic.
-  for(const id of ['shapesToggle','blobsToggle','bgOp','navPref-glassTheme']){
-    const node=document.getElementById(id);
-    if(node)(node.closest('.tp-row')||node).classList.add('dt-classic-only');
+  const material=document.getElementById('fnsWindowMaterial');
+  const materialLabel=document.getElementById('fnsMaterialLabel');
+  const materialStatus=document.getElementById('fnsMaterialStatus');
+  const materialWords={
+    ru:['Материал интерфейса','Обычный','Матовое стекло','Непрозрачные панели. Фон остаётся.'],
+    be:['Матэрыял інтэрфейсу','Звычайны','Матавае шкло','Непразрыстыя панэлі. Фон захоўваецца.'],
+    en:['Interface material','Solid','Frosted glass','Opaque panels. Your background is kept.'],
+    de:['Oberflächenmaterial','Einfarbig','Mattglas','Deckende Flächen. Der Hintergrund bleibt erhalten.'],
+    fr:['Matériau de l’interface','Opaques','Verre dépoli','Panneaux opaques. Le fond est conservé.'],
+    zh:['界面材质','不透明','磨砂玻璃','面板不透明，保留背景。'],
+    hi:['इंटरफ़ेस की सतह','ठोस','धुँधला काँच','अपारदर्शी पैनल। पृष्ठभूमि बनी रहती है।'],
+    ja:['画面の質感','不透明','すりガラス','パネルは不透明です。背景はそのままです。']
+  };
+  const wordsForMaterial=()=>materialWords[document.documentElement.lang]||materialWords.en;
+  const FROST=Object.freeze({fill:35,panels:94,blur:18});
+  function requestedMaterial(){
+    const saved=db?.settings?.windowMaterial;
+    if(saved==='solid'||saved==='frosted')return saved;
+    // Preserve the intent of old glass preferences without applying their
+    // old alpha values to the app. A theme takes priority over Classic.
+    return (rendered?rendered.glass?.enabled:db?.settings?.glassTheme===true)?'frosted':'solid';
   }
-  for(const id of ['appOp','blurToggle'])document.getElementById(id)?.closest('.tp-row')?.classList.add('dt-no-glass');
+  function nativeIntent(){
+    return db?.settings?.windowMaterial==='frosted'&&db.settings.windowMaterialBackdrop===true;
+  }
+  material.addEventListener('change',()=>{
+    if(!started||!db||!['solid','frosted'].includes(material.value))return;
+    if(db.settings.windowMaterial!==material.value){
+      db.settings.windowMaterial=material.value;
+      // A portable material changes the appearance but never grants the
+      // optional native backdrop permission on a different device.
+      if(window.fnsWin.native&&material.value==='frosted')db.settings.windowMaterialBackdrop=true;
+      else delete db.settings.windowMaterialBackdrop;
+      persistDb();updateGlass();
+    }
+  });
   const fields={}; const colors={}; const presets={};
   let draft=null, editing=null, working=false, committing=false, epoch=0, rendered=null, installed=null;
   let ui;
@@ -280,47 +308,51 @@
   const rgba=(hex,percent)=>percent===0?'transparent':
     'rgba('+hex.slice(1).match(/../g).map(s=>parseInt(s,16)).join(',')+','+percent/100+')';
   function glassStatus(){
-    const on=!!rendered?.glass?.enabled;
+    const on=requestedMaterial()==='frosted', localPhoto=!!rendered?.background||root.hasAttribute('data-fns-wallpaper');
     let mode='off',hint='';
     if(on){
       if(reduced.matches)mode='reduced';
-      else if(rendered.glass.opacity===100)mode='filled';
-      else if(rendered.background||root.hasAttribute('data-fns-wallpaper'))mode='photo';
+      else if(localPhoto)mode='photo';
       else if(!window.fnsWin.native)mode='web';
+      else if(!nativeIntent())mode='local';
       else if(hostResult===null)mode='pending';
       else if(hostResult?.supported===true&&hostResult.enabled===true){
         mode=window.fnsWin.platform==='android'?'wallpaper':'desktop';
-        if(rendered.glass.blur)hint=' '+L(hostResult.blur===true?'systemBlur':'panelBlur');
+        hint=' '+L(hostResult.blur===true?'systemBlur':'panelBlur');
       }else mode='local';
     }
+    const hasNativeBackdrop=mode==='desktop'||mode==='wallpaper';
+    root.toggleAttribute('data-fns-native-transparent',hasNativeBackdrop);
     if(on&&!reduced.matches)root.dataset.fnsWindow=mode;
     else delete root.dataset.fnsWindow;
-    if(ui){
-      const text=L(mode)+hint;
-      if(ui.glassHint.textContent!==text)ui.glassHint.textContent=text;
-    }
+    material.value=on?'frosted':'solid';
+    const text=mode==='off'?wordsForMaterial()[3]:L(mode)+hint;
+    if(materialStatus.textContent!==text)materialStatus.textContent=text;
   }
   function updateGlass(force=false){
-    const glass=rendered?.glass,active=!!glass?.enabled&&!reduced.matches;
-    const previous=root.hasAttribute('data-fns-clear'),wasFlat=root.hasAttribute('data-fns-flat');
+    const material=requestedMaterial(),active=material==='frosted'&&!reduced.matches;
+    const previous=root.dataset.fnsMaterial,wasFlat=root.hasAttribute('data-fns-flat');
+    root.dataset.fnsMaterial=material;
     root.toggleAttribute('data-fns-clear',active);
     root.toggleAttribute('data-fns-flat',reduced.matches);
-    document.body.dataset.fnsGlass=String(!rendered&&!reduced.matches&&db?.settings?.glassTheme===true);
-    if((previous!==active||wasFlat!==reduced.matches)&&db)applyAppearance();
-    const c=rendered?.colors;
-    css('glass-fill',active?rgba(c.base,glass.opacity):null);
-    css('glass-panel',active?rgba(c.panel,glass.panels):null);
-    css('glass-card',active?rgba(c.card,glass.panels):null);
-    css('glass-filter',active&&glass.blur?'blur('+glass.blur+'px)':'none');
-    css('glass-shadow',active&&glass.opacity<85?ink(c.text):null);
-    const enabled=active&&glass.opacity<100&&!rendered.background&&!root.hasAttribute('data-fns-wallpaper')&&window.fnsWin.native;
-    const blur=enabled?glass.blur:0, key=enabled?'on:'+blur:'off';
+    document.body.dataset.fnsGlass=String(active&&!rendered);
+    if((previous!==material||wasFlat!==reduced.matches)&&db)applyAppearance();
+    const c=rendered?.colors||C.presets.glass.colors;
+    css('glass-fill',active?rgba(c.base,FROST.fill):null);
+    css('glass-panel',active?rgba(c.panel,FROST.panels):null);
+    css('glass-card',active?rgba(c.card,FROST.panels):null);
+    css('glass-blur',active?FROST.blur+'px':null);
+    css('glass-filter',active?'blur('+FROST.blur+'px)':'none');
+    css('glass-shadow',active?ink(c.text):null);
+    // Migrating an old Classic preference or importing a palette must not
+    // newly expose other apps behind a window. Only the new preset can.
+    const enabled=active&&nativeIntent()&&
+      !rendered?.background&&!root.hasAttribute('data-fns-wallpaper')&&window.fnsWin.native;
+    const blur=enabled?FROST.blur:0,key=enabled?'on':'off';
     if(key===glassKey&&(!force||!enabled)){glassStatus();return;}
     clearTimeout(glassTimer);
-    const id=++glassId,slide=enabled&&glassKey!=='off'&&!force;
-    glassKey=key;
-    if(!slide)hostResult=null;
-    glassStatus();
+    const id=++glassId;
+    glassKey=key;hostResult=null;glassStatus();
     const send=async(attempt=0)=>{
       let result;
       try{result=await window.fnsWin.setGlass(enabled,blur);}
@@ -332,12 +364,10 @@
         }
         result=false;
       }
-      // Old replies must never re-enable a cancelled preview or overwrite
-      // a newer compositor state after a display change.
       if(id!==glassId)return;
       hostResult=result||false;glassStatus();
     };
-    if(slide)glassTimer=setTimeout(send,80);else void send();
+    void send();
   }
   document.addEventListener('fns-wallpaper-change',()=>updateGlass(true));
   reduced.addEventListener('change',()=>updateGlass(true));
@@ -381,8 +411,7 @@
     fields[key]={input:a,showValue};
     a.addEventListener('input',()=>{
       const t=custom();
-      if(key in C.GLASS_LIMITS)t.glass={...C.GLASS,...t.glass,[key]:Number(a.value)};
-      else t[key]=Number(a.value);
+      t[key]=Number(a.value);
       showValue();changed();
     });
   }
@@ -400,29 +429,11 @@
     pre.append(tr(el('p'),'subtitle'),choices);
     presets.classic=button('classic',()=>{draft=null;refresh();},'fnsThemeClassic');
     choices.append(presets.classic);
-    for(const key of Object.keys(C.presets)){
+    for(const key of Object.keys(C.presets).filter(key=>key!=='glass')){
       const b=button(key,()=>{draft=clone(C.presets[key]);refresh();});b.dataset.themePreset=key;
       const c=C.presets[key].colors;b.style.setProperty('--swatch',c.base);b.style.setProperty('--spot',c.accent);
       presets[key]=b;choices.append(b);
     }
-    const glass=el('section',null,'dt-card dt-wide dt-glass'),toggle=el('input','fnsGlassToggle');
-    toggle.type='checkbox';toggle.setAttribute('role','switch');
-    toggle.setAttribute('aria-controls','fnsGlassControls');toggle.setAttribute('aria-describedby','fnsGlassHint');
-    const toggleRow=setting('clear',toggle,glass);toggleRow.classList.add('dt-glass-switch');
-    const glassHint=el('p','fnsGlassHint');glassHint.setAttribute('role','status');
-    const controls=el('div','fnsGlassControls'),sliders=el('div',null,'dt-sliders');
-    const preview=el('div',null,'dt-glass-preview'),sample=el('span');
-    preview.setAttribute('aria-hidden','true');window.fnsIcons.set(sample,'notes');preview.append(sample);
-    for(const key of Object.keys(C.GLASS_LIMITS))range(key,sliders);
-    const pure=button('pure',()=>{
-      const t=custom();t.glass={...C.GLASS,...t.glass,enabled:true,opacity:0,panels:0};refresh(ui.picker.value);
-    },'fnsGlassPure');
-    controls.append(preview,sliders);glass.append(pure,controls,glassHint);body.append(glass);
-    toggle.addEventListener('change',()=>{
-      if(!draft)draft=clone(C.presets.glass);
-      draft.glass={...C.GLASS,...draft.glass,enabled:toggle.checked};
-      refresh(ui.picker.value);
-    });
     const palette=section('palette',body), grid=el('div',null,'dt-palette');
     palette.append(grid);const warn=tr(el('p',null,'dt-warning'),'badContrast');palette.append(warn);
     for(const key of tones){
@@ -464,11 +475,15 @@
     d.addEventListener('cancel',e=>{e.preventDefault();discard();});
     d.addEventListener('close',()=>{if(!d.open&&editing)cancelState();});
     document.body.append(d);
-    ui={d,body,warn,picture,remove,name,picker,status,apply,toggle,pure,controls,glassHint};
+    ui={d,body,warn,picture,remove,name,picker,status,apply};
   }
   function updateLabels(){
     for(const [node,key] of words)node.textContent=L(key);
-    if(ui){ui.name.placeholder=L('themeName');ui.name.setAttribute('aria-label',L('themeName'));ui.picker.setAttribute('aria-label',L('profiles'));glassStatus();}
+    const [label,solid,frosted]=wordsForMaterial();
+    materialLabel.textContent=label;
+    material.options[0].textContent=solid;material.options[1].textContent=frosted;
+    if(ui){ui.name.placeholder=L('themeName');ui.name.setAttribute('aria-label',L('themeName'));ui.picker.setAttribute('aria-label',L('profiles'));}
+    glassStatus();
   }
   function notice(k){ui.status.textContent=k?L(k):'';}
   function busy(on){
@@ -487,13 +502,11 @@
     }catch(_){notice('invalid');}
   }
   function refresh(id=''){
-    const t=draft||C.presets.midnight,glass=t.glass||C.GLASS;
+    const t=draft||C.presets.midnight;
     for(const key of tones)colors[key].value=t.colors[key];
     for(const [key,f] of Object.entries(fields)){
-      f.input.value=key in C.GLASS_LIMITS?glass[key]:t[key];f.showValue?.();
+      f.input.value=t[key];f.showValue?.();
     }
-    ui.toggle.checked=glass.enabled;
-    ui.controls.hidden=ui.pure.hidden=!glass.enabled;
     ui.name.setCustomValidity('');ui.name.value=draft?.name||'';
     ui.picture.style.backgroundImage=t.background?'url("'+t.background+'")':'none';ui.picture.hidden=!t.background;
     ui.remove.disabled=!t.background;
@@ -618,9 +631,11 @@
   }
   window.fnsDesign=Object.freeze({
     refresh(){updateLabels();if(db){installed=stored().active;display(installed);}},
+    refreshMaterial(){updateGlass();},
     thread(){return rendered?.colors.thread||null;},
     browserPalette(){const c=installed?.colors;return c?[c.base,c.panel,c.accent]:['','',''];}
   });
+  updateLabels();
   const locale=new MutationObserver(updateLabels);
   locale.observe(root,{attributes:true,attributeFilter:['lang']});
 })();

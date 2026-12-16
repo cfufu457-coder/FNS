@@ -40,7 +40,7 @@ const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2, BOARD_STAMP_VERSION = 
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
-  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId','defaultEditorMode',
+  'showNotes','showToday','showCalendar','navPinned','glassTheme','windowMaterial','dailyMode','hotkeys','quickBoardId','defaultEditorMode',
   'defaultExportFormat','defaultNoteTemplate','defaultNotePaperLines','defaultCardColor'
 ]);
 
@@ -300,7 +300,7 @@ async function importBoards(file) {
   Object.assign(db, combined);
   if (restore) {
     transToggle.checked = transEnabled();
-    applyTheme(); applyThread(); applyAppearance(); applyLang();
+    applyTheme(); applyThread(); window.fnsDesign?.refreshMaterial(); applyAppearance(); applyLang();
     if (db.settings.lang) langPick.classList.remove('show');
     window.fnsFont?.refresh();
     window.fnsNavigator?.sync();

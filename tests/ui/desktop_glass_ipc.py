@@ -86,51 +86,54 @@ def exercise(browser, html, host, width, engine):
         expect(loc("#navToggle")).to_be_visible()
         assert page.evaluate("fnsWin.platform") == host.kind
         assert host.events[0][0] == "load" and host.requests == []
+        open_settings(page)
+        selector=loc("#fnsWindowMaterial")
+        expect(selector).to_have_value("solid")
+        expect(loc("#bgOp, #appOp, #navPref-glassTheme")).to_have_count(0)
+        selector.select_option("frosted")
+        expect(root).to_have_attribute("data-fns-window", state)
+        until(lambda: host.requests==[{"enabled": True, "blur": 18}])
+        until(lambda: page.evaluate("persisted===revision"))
+        saved_settings=json.loads(disk.read_text("utf-8"))["settings"]
+        assert saved_settings["windowMaterial"]=="frosted"
+        assert saved_settings["windowMaterialBackdrop"] is True
+
+        # Theme Studio changes theme colors but not the explicit material.
         open_studio()
-        loc("[data-theme-preset=glass]").click()
-        expect(root).to_have_attribute("data-fns-window", state)
-        loc("#fnsGlassPure").click()
-        loc("#fnsTheme-blur").press("End")
-        # Wait for the debounced slider notification before a renderer reload.
-        until(lambda: host.requests[-1] == {"enabled": True, "blur": 32})
-        loc("#fnsTheme-opacity").press("End")
-        expect(root).to_have_attribute("data-fns-window", "filled")
-        until(lambda: host.requests[-1] == {"enabled": False, "blur": 0})
-        loc("#fnsTheme-opacity").press("Home")
-        expect(root).to_have_attribute("data-fns-window", state)
-        assert host.requests[-1] == {"enabled": True, "blur": 32}
+        expect(loc("#fnsGlassToggle, #fnsTheme-opacity")).to_have_count(0)
+        loc("[data-theme-preset=midnight]").click()
         loc("#fnsThemeName").fill("Лёд тест")
         loc("#fnsThemeSaveProfile").click()
-        stored = apply()
-        expected = {"enabled": True, "opacity": 0, "panels": 0, "blur": 32}
-        assert stored["active"]["glass"] == expected
-        assert stored["profiles"][0]["theme"]["glass"] == expected
-        # The GTK host reads only these three RGB values from the trusted
-        # FNS document. The actual launch command never accepts website data.
-        colors = stored["active"]["colors"]
-        palette = "".join(colors[key] for key in ["base", "panel", "accent"])
-        read_palette = "window.fnsDesign?.browserPalette?.().join('').slice(0,22)"
-        assert page.evaluate(read_palette) == palette
+        stored=apply()
+        assert stored["profiles"] and not stored["active"].get("glass", {}).get("enabled", False)
+        colors=stored["active"]["colors"]
+        palette="".join(colors[key] for key in ["base", "panel", "accent"])
+        read_palette="window.fnsDesign?.browserPalette?.().join('').slice(0,22)"
+        assert page.evaluate(read_palette)==palette
         page.evaluate("window.fnsWin.openBrowser()")
         assert ("openBrowser", "browser") in host.events
-        saved = disk.read_bytes()
+        saved=disk.read_bytes()
         count = len(host.requests)
         page.reload()
         expect(root).to_have_attribute("data-fns-window", state)
-        assert host.requests[count:] == [{"enabled": True, "blur": 32}]
+        assert host.requests[count:] == [{"enabled": True, "blur": 18}]
         # A display change must negotiate again, even if the radius is unchanged.
         page.evaluate("window.__fnsEvent('glassChanged')")
         expect(root).to_have_attribute("data-fns-window", state)
         assert len(host.requests) == count + 2
         if engine == "chromium":
+            # The matchMedia listener runs asynchronously. Wait for the
+            # compositor dispatch rather than comparing stale local fallback.
+            low=len(host.requests)
             page.emulate_media(forced_colors="active")
-            expect(root).not_to_have_attribute("data-fns-clear", "")
             expect(root).to_have_attribute("data-fns-flat", "")
-            until(lambda: host.requests[-1] == {"enabled": False, "blur": 0})
+            expect(root).not_to_have_attribute("data-fns-clear", "")
+            until(lambda: {"enabled": False, "blur": 0} in host.requests[low:])
+            high=len(host.requests)
             page.emulate_media(forced_colors="none")
+            expect(root).not_to_have_attribute("data-fns-flat", "")
+            until(lambda: {"enabled": True, "blur": 18} in host.requests[high:])
             expect(root).to_have_attribute("data-fns-window", state)
-            assert host.requests[-2:] == [{"enabled": False, "blur": 0},
-                                          {"enabled": True, "blur": 32}]
         page.evaluate("window.__fnsEvent('blur')")
         assert host.opacity[-1] == 1
         page.evaluate("window.__fnsEvent('focus')")
@@ -141,15 +144,17 @@ def exercise(browser, html, host, width, engine):
         expect(loc("#fnsThemeDialog")).to_be_hidden()
         expect(root).to_have_attribute("data-fns-window", state)
         assert disk.read_bytes() == saved
-        # The profile remains available after changing the active theme and
-        # closing. Restoring an opaque theme must not renegotiate on startup.
-        open_studio()
-        loc("[data-theme-preset=paper]").click()
-        updated = apply()
-        assert not updated["active"].get("glass", {}).get("enabled", False)
-        assert updated["profiles"] == stored["profiles"]
-        assert page.evaluate(read_palette) != palette
-        assert host.requests[-1] == {"enabled": False, "blur": 0}
+        # Returning to Solid leaves the selected profile intact.
+        open_settings(page)
+        loc("#fnsWindowMaterial").select_option("solid")
+        until(lambda: page.evaluate("persisted===revision"))
+        finished_settings=json.loads(disk.read_text("utf-8"))["settings"]
+        assert finished_settings["windowMaterial"]=="solid"
+        assert "windowMaterialBackdrop" not in finished_settings
+        assert finished_settings["designTheme"]==stored
+        assert page.evaluate(read_palette)==palette
+        assert host.requests[-1]=={"enabled": False, "blur": 0}
+        assert host.opacity and all(x==1 for x in host.opacity)
         count = len(host.requests)
         page.reload()
         expect(loc("#navToggle")).to_be_visible()
@@ -157,7 +162,7 @@ def exercise(browser, html, host, width, engine):
         assert len(host.requests) == count
         page.evaluate("window.__fnsEvent('close')")
         until(lambda: host.events[-1] == ("close", "close"))
-        assert json.loads(disk.read_text("utf-8"))["settings"]["designTheme"] == updated
+        assert json.loads(disk.read_text("utf-8"))["settings"]["designTheme"] == stored
         assert not errors, errors
     finally:
         if errors:

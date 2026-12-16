@@ -301,9 +301,15 @@ html[data-fns-low-contrast] body.atlas :is(#hub #themeBtnHub,#toolbar #themeBtn,
    The dark root colour-scheme itself paints a canvas on some WebViews. */
 html[data-fns-clear]{background:transparent;color-scheme:normal}
 html[data-fns-clear] body.atlas{background:transparent;color-scheme:var(--des-scheme)}
-html[data-fns-clear][data-fns-window=pending],html[data-fns-clear][data-fns-window=local]{background:var(--des-base)}
+html[data-fns-clear][data-fns-window=pending],html[data-fns-clear][data-fns-window=local]{background:var(--des-base,#16181e)}
 html[data-fns-clear] body.atlas #bgGrad{
  background:var(--fns-design-glass-fill);opacity:1!important;transition:none
+}
+/* Classic's later stylesheet paints a dark canvas. Override it only after
+   the host confirms alpha: pending, portable and browser fallback stay solid. */
+html[data-fns-clear][data-fns-native-transparent]:not([data-fns-design]){color-scheme:normal}
+html[data-fns-clear][data-fns-native-transparent]:not([data-fns-design]) body.atlas #bgGrad{
+ background:var(--fns-design-glass-fill,#16181e)
 }
 html[data-fns-clear][data-fns-design-photo] body.atlas #bgGrad{
  background:linear-gradient(var(--fns-design-glass-fill),var(--fns-design-glass-fill)),
@@ -352,4 +358,80 @@ html[data-fns-clear] body.atlas :is(#atlasPaperToggle,#atlasModes button,#linkBo
  #fnsSketchTools button:not([aria-pressed=true]),#zoomer button:not(#phoneFit)),
 html[data-fns-clear] body.atlas :is(#fmFind,#atlasField)::before{
  filter:drop-shadow(0 1px 2px var(--dt-halo))
+}
+
+/* Satin glass is a material, not opacity on the app or the native web pane.
+   One still shader sits over the board/home backing, below every control. */
+html[data-fns-material="frosted"]:not([data-fns-flat]){
+ --fns-frost-repeat:clamp(35px,5vw,67px);
+ --fns-frost-tint:color-mix(in srgb,var(--des-base,#151a22) 38%,transparent);
+ --fns-frost-shadow:color-mix(in srgb,var(--des-base,#151a22) 57%,transparent);
+ --fns-frost-stripe:repeating-linear-gradient(46deg,
+  transparent 0,
+  #a5e0e407 calc(var(--fns-frost-repeat) * .17),
+  #b5eef01b calc(var(--fns-frost-repeat) * .37),
+  #9ed5de16 calc(var(--fns-frost-repeat) * .49),
+  #0c202a22 calc(var(--fns-frost-repeat) * .71),
+  #040b1139 calc(var(--fns-frost-repeat) * .82),
+  transparent var(--fns-frost-repeat));
+ --fns-frost-strip:var(--des-base,#11151d);
+ --fns-frost-edge:#83d6df83;
+ --fns-frost-margin:1px;
+}
+@supports(color:light-dark(#fff,#000)){
+ html[data-fns-material="frosted"]:not([data-fns-flat]){
+  --fns-frost-strip:color-mix(in srgb,var(--des-base,#151a22) 66%,light-dark(#edf2f4,#020407))
+ }
+}
+html[data-fns-material="frosted"]:not([data-fns-flat]) body.atlas #bgGrad::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:var(--fns-frost-stripe),
+  linear-gradient(154deg,var(--fns-frost-shadow),var(--fns-frost-tint) 42%,var(--fns-frost-shadow))
+}
+html[data-fns-material="frosted"]:not([data-fns-flat]) body.atlas::after{
+ content:"";position:fixed;inset:var(--fns-frost-margin);z-index:6;pointer-events:none;
+ box-sizing:border-box;border:1px solid var(--fns-frost-edge);
+ border-radius:min(var(--des-r,13px),14px);
+ box-shadow:inset 0 0 0 1px #162c3677
+}
+html[data-fns-material="frosted"]:not([data-fns-flat]) body.atlas :is(#hub #hubTop,#toolbar,#noteFocus #nfTop){
+ background:var(--fns-frost-strip);border-bottom-color:#78abb54b;
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+html[data-fns-material="frosted"]:not([data-fns-flat]) body.atlas :is(#hub,#fnsNotes){
+ background:transparent
+}
+/* Busy or bright wallpapers should never dull the larger amounts of text.
+   Note paper colours, artwork, and native browser content remain unchanged. */
+html[data-fns-material="frosted"]:not([data-fns-flat]) body.atlas
+ :is(#hub .bcard,#hub:not(.fm-map) .bcard,#fnsNotes .fns-note-preview:not([style*="background"])){
+ background:var(--at-raised,#232732);
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+html[data-fns-material="frosted"]:not([data-fns-flat]) body.atlas:not(.focus-note)
+ :is(#hubTitle,#atlasTitle,#fmTitle,#fnsNotesTitle,#fnsNotes .fns-note-group h3,#hubHint,#fmBlank){
+ text-shadow:var(--dt-outline,0 1px 3px #010811)
+}
+@media(max-width:600px){
+ html[data-fns-material="frosted"]:not([data-fns-flat]){--fns-frost-margin:0px}
+}
+html[data-fns-material="frosted"][data-fns-flat] body.atlas :is(#hub,#fnsNotes,#wrap,#noteFocus){
+ background:var(--des-base,#16181e);-webkit-backdrop-filter:none;backdrop-filter:none
+}
+#themePanel .fns-material-row{flex-wrap:wrap;gap:6px 10px}
+#themePanel #fnsWindowMaterial{
+ min-height:44px;min-width:min(150px,100%);max-width:100%;padding:5px 8px;
+ border:1px solid var(--des-border,#3b4150);border-radius:8px;
+ color:var(--des-text,#f5f6f9);background:var(--des-card,#232732);font:inherit
+}
+#themePanel #fnsWindowMaterial:focus-visible{
+ outline:2px solid var(--des-accent,#ffd27e);outline-offset:1px
+}
+#themePanel #fnsMaterialStatus{
+ display:block;color:var(--des-muted,#adb6ca);line-height:1.35;overflow-wrap:anywhere
+}
+#themePanel #fnsMaterialStatus:empty{display:none}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ html[data-fns-material="frosted"] body.atlas::after,
+ html[data-fns-material="frosted"] body.atlas #bgGrad::after{display:none!important}
 }

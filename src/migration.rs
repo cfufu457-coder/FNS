@@ -51,6 +51,7 @@ const PORTABLE_SETTINGS: &[&str] = &[
     "showCalendar",
     "navPinned",
     "glassTheme",
+    "windowMaterial",
     "dailyMode",
     "hotkeys",
     "quickBoardId",
@@ -536,6 +537,11 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
             })
         })?;
         typed(settings, &["appOpacity", "bgOpacity"], geometry)?;
+        if let Some(material) = settings.get("windowMaterial")
+            && !matches!(material.as_str(), Some("solid" | "frosted"))
+        {
+            return Err("Неизвестный материал интерфейса FNS".into());
+        }
         typed(
             settings,
             &[
@@ -551,6 +557,7 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
                 "showCalendar",
                 "navPinned",
                 "glassTheme",
+                "windowMaterialBackdrop",
                 "cfufixEnabled",
                 "cfufixSpeech",
                 "cfufixTourDone",

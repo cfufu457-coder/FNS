@@ -1313,3 +1313,51 @@ fn stamps_reject_malformed_or_ambiguous_alpha_without_mutating_current() {
     maximal["spacing"] = json!(200);
     assert!(validate_export_board(&envelope(maximal)).is_ok());
 }
+
+#[test]
+fn material_is_portable_but_device_backdrop_opt_in_is_not() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    assert_eq!(store.load().unwrap(), None);
+    let mut backup = portable();
+    backup["settings"]["appOpacity"] = json!(16);
+    backup["settings"]["bgOpacity"] = json!(37);
+    backup["settings"]["glassTheme"] = json!(true);
+    backup["settings"]["showShapes"] = json!(false);
+    backup["settings"]["showBlobs"] = json!(false);
+    backup["settings"]["windowMaterial"] = json!("frosted");
+    assert!(validate_export_workspace(&backup).is_ok());
+
+    let mut untrusted = backup.clone();
+    untrusted["settings"]["windowMaterialBackdrop"] = json!(true);
+    assert!(validate_export_workspace(&untrusted).is_err());
+    let restored = store
+        .import(json!({"boards":[]}), untrusted, "Copy".into(), 1.0, 0.0)
+        .unwrap();
+    for field in [
+        "appOpacity",
+        "bgOpacity",
+        "glassTheme",
+        "showShapes",
+        "showBlobs",
+        "windowMaterial",
+    ] {
+        assert_eq!(restored["settings"][field], backup["settings"][field]);
+    }
+    assert!(restored["settings"].get("windowMaterialBackdrop").is_none());
+    store.save(restored.clone()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(restored.clone()));
+
+    let mut opted_in = restored.clone();
+    opted_in["settings"]["windowMaterialBackdrop"] = json!(true);
+    store.save(opted_in.clone()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(opted_in.clone()));
+    let mut bad = backup;
+    bad["settings"]["windowMaterial"] = json!("arbitrary");
+    assert!(
+        store
+            .import(json!({"boards":[]}), bad, "Copy".into(), 1.0, 0.0)
+            .is_err()
+    );
+    assert_eq!(store.load().unwrap(), Some(opted_in));
+}
