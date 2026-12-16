@@ -201,6 +201,7 @@ def single_and_abort(browser, html, errors):
     page.evaluate("() => { db.settings.transition = false; enterBoard(db.boards[0]); }")
     page.locator("#add").click()
     saved(page)
+    page.locator("#atlasPaperToggle").press("Space")
     page.locator(".nf-tpl").nth(1).click()
     saved(page)
     paper = page.evaluate("focusNote.tpl")
