@@ -86,7 +86,7 @@ def test_web(browser,html,rich):
         assert md['text']=='# Literal title\n**literal markdown**'
         assert '<strong>' not in md['html']
         for name,data in [('report.docx',b'PK untrusted'),('too-long.txt',b'x'*(LIMIT+1)),
-          ('broken.txt',b'bad\xff'),('future.fns-note.json',json.dumps(dict(NOTE,version=2)).encode()),
+          ('broken.txt',b'bad\xff'),('future.fns-note.json',json.dumps(dict(NOTE,version=3)).encode()),
           ('not-a-note.fns-note.json',json.dumps(dict(NOTE,format='fns-workspace')).encode())]:
             pick(p,name,data)
             expect(p.locator('#fnsNoteTransferStatus')).to_contain_text('Нужен файл')

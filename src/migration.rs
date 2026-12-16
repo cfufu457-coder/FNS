@@ -17,6 +17,7 @@ const MAX_FONT_BYTES: usize = 4 * 1024 * 1024;
 const MAX_SLIDES: usize = 40;
 const MAX_SLIDE_TITLE: usize = 160;
 const MAX_SLIDE_BODY: usize = 8000;
+const MAX_NOTE_IMAGE_URIS: usize = 2_000_000;
 // Give dates at the edge of supported civil years room for every time zone.
 const MIN_DATE_MS: i64 = 946_598_400_000;
 const MAX_DATE_MS: i64 = 7_258_204_800_000;
@@ -25,11 +26,15 @@ const WORKSPACE_V1: u64 = 1;
 const WORKSPACE_V2: u64 = 2;
 const WORKSPACE_V3: u64 = 3;
 const WORKSPACE_V4: u64 = 4;
+const WORKSPACE_V5: u64 = 5;
 const BOARD_FORMAT: &str = "fns-board";
 const BOARD_V2: u64 = 2;
 const BOARD_V3: u64 = 3;
+const BOARD_V4: u64 = 4;
 #[path = "daily_transfer.rs"]
 mod daily;
+#[path = "slide_image.rs"]
+mod slide_image;
 #[path = "stamp_mask.rs"]
 mod stamp_mask;
 
@@ -351,6 +356,28 @@ fn validate_font(settings: &Value) -> Checked<()> {
 
 // Match interchange.js. Adding a reader for a new field is not enough:
 // older apps must reject enriched copies rather than open and strip them.
+pub(super) fn note_needs_slide_transfer(note: &Value) -> bool {
+    note["slides"].as_array().is_some_and(|slides| {
+        slides.iter().any(|slide| {
+            ["layout", "background", "image"]
+                .iter()
+                .any(|key| slide.get(key).is_some())
+        })
+    })
+}
+
+fn board_needs_slide_transfer(board: &Value) -> bool {
+    board["notes"]
+        .as_array()
+        .is_some_and(|notes| notes.iter().any(note_needs_slide_transfer))
+}
+
+fn workspace_needs_slide_transfer(workspace: &Value) -> bool {
+    workspace["boards"]
+        .as_array()
+        .is_some_and(|boards| boards.iter().any(board_needs_slide_transfer))
+}
+
 fn board_needs_stamp_transfer(board: &Value) -> bool {
     board["sketch"].as_array().is_some_and(|strokes| {
         strokes.iter().any(|stroke| {
@@ -407,11 +434,13 @@ pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
         || value["format"].as_str() != Some(WORKSPACE_FORMAT)
         || !matches!(
             version,
-            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4)
+            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4 | WORKSPACE_V5)
         )
         || (matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2))
             && workspace_needs_rich_transfer(value))
-        || (version != Some(WORKSPACE_V4) && workspace_needs_stamp_transfer(value))
+        || (!matches!(version, Some(WORKSPACE_V4 | WORKSPACE_V5))
+            && workspace_needs_stamp_transfer(value))
+        || (version != Some(WORKSPACE_V5) && workspace_needs_slide_transfer(value))
         || (version == Some(WORKSPACE_V1) && daily::contains_content(&value["days"]))
         || value.get("board").is_some()
         || value.get("notes").is_some()
@@ -482,17 +511,50 @@ fn is_export_format(value: &Value) -> bool {
 }
 
 fn validate_note_slides(note: &Value) -> Checked<()> {
+    let mut image_total = 0;
     for slide in rows(note, "slides", false, MAX_SLIDES)? {
         object(slide)?;
-        if slide.as_object().is_none_or(|fields| fields.len() != 2)
-            || slide["title"]
-                .as_str()
-                .is_none_or(|s| s.chars().count() > MAX_SLIDE_TITLE)
+        if slide.as_object().is_none_or(|fields| {
+            fields.keys().any(|key| {
+                !matches!(
+                    key.as_str(),
+                    "title" | "body" | "layout" | "background" | "image"
+                )
+            })
+        }) || slide["title"]
+            .as_str()
+            .is_none_or(|s| s.chars().count() > MAX_SLIDE_TITLE)
             || slide["body"]
                 .as_str()
                 .is_none_or(|s| s.chars().count() > MAX_SLIDE_BODY)
         {
             return Err("Неверное содержимое слайда FNS".into());
+        }
+        if let Some(layout) = slide.get("layout")
+            && !matches!(
+                layout.as_str(),
+                Some("text" | "title" | "image-left" | "image-right")
+            )
+        {
+            return Err("Неверный макет слайда FNS".into());
+        }
+        if let Some(background) = slide.get("background")
+            && !background.as_str().is_some_and(|color| {
+                color.len() == 7
+                    && color.starts_with('#')
+                    && color.as_bytes()[1..]
+                        .iter()
+                        .all(|&b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            })
+        {
+            return Err("Неверный фон слайда FNS".into());
+        }
+        if let Some(image) = slide.get("image") {
+            let uri = image.as_str().ok_or("Неверное фото слайда FNS")?;
+            image_total += uri.len();
+            if image_total > MAX_NOTE_IMAGE_URIS || slide_image::jpeg_dimensions(uri).is_none() {
+                return Err("Неверное или слишком большое фото слайда FNS".into());
+            }
         }
     }
     Ok(())
@@ -596,9 +658,11 @@ pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
     let board = &content["board"];
     let versioned = content.get("format").is_some() || content.get("version").is_some();
     let valid_envelope = if versioned {
+        let version = content["version"].as_u64();
         content["format"].as_str() == Some(BOARD_FORMAT)
-            && matches!(content["version"].as_u64(), Some(BOARD_V2 | BOARD_V3))
-            && (content["version"].as_u64() == Some(BOARD_V3) || !board_needs_stamp_transfer(board))
+            && matches!(version, Some(BOARD_V2 | BOARD_V3 | BOARD_V4))
+            && (matches!(version, Some(BOARD_V3 | BOARD_V4)) || !board_needs_stamp_transfer(board))
+            && (version == Some(BOARD_V4) || !board_needs_slide_transfer(board))
             && content.as_object().is_some_and(|fields| fields.len() == 4)
     } else {
         !board_needs_rich_transfer(board)

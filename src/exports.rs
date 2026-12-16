@@ -17,6 +17,8 @@ mod docx;
 mod pdf;
 #[path = "exports/pptx.rs"]
 mod pptx;
+#[path = "slide_image.rs"]
+mod slide_image;
 
 const FONT: &[u8] = include_bytes!("../assets/doc-export/DejaVuSans.ttf");
 const MAX_NOTES: usize = 1000;
@@ -66,6 +68,35 @@ struct InNote<'a> {
     title: std::borrow::Cow<'a, str>,
     #[serde(borrow)]
     html: std::borrow::Cow<'a, str>,
+    #[serde(default)]
+    presentation: bool,
+    #[serde(default)]
+    layout: Option<SlideLayout>,
+    #[serde(default, borrow)]
+    background: Option<std::borrow::Cow<'a, str>>,
+    #[serde(default, borrow)]
+    image: Option<std::borrow::Cow<'a, str>>,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum SlideLayout {
+    #[default]
+    Text,
+    Title,
+    ImageLeft,
+    ImageRight,
+}
+
+impl SlideLayout {
+    fn shows_image(self) -> bool {
+        matches!(self, Self::ImageLeft | Self::ImageRight)
+    }
+}
+
+struct SlideSpec {
+    layout: SlideLayout,
+    background: Option<[u8; 3]>,
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -150,6 +181,7 @@ enum Block {
 struct Note {
     title: String,
     blocks: Vec<Block>,
+    slide: Option<SlideSpec>,
 }
 
 struct Document {
@@ -265,6 +297,25 @@ impl Parser {
     fn mark(&mut self, text: &str, style: Style, pre: bool) {
         self.para.push(text, style, pre);
     }
+
+    fn add_picture(&mut self, picture: Pic) -> Result<(), String> {
+        self.images += 1;
+        self.image_bytes += picture.jpeg.len();
+        if self.images > MAX_IMAGES || self.image_bytes > MAX_OUTPUT / 2 {
+            return Err(TOO_LARGE.into());
+        }
+        self.blocks.push(Block::Image(picture));
+        Ok(())
+    }
+}
+
+fn slide_background(value: &str) -> Option<[u8; 3]> {
+    let hex = value.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f')) {
+        return None;
+    }
+    let number = u32::from_str_radix(hex, 16).ok()?;
+    Some([(number >> 16) as u8, (number >> 8) as u8, number as u8])
 }
 
 fn parse(input: Input<'_>, images: bool) -> Result<Document, String> {
@@ -272,7 +323,12 @@ fn parse(input: Input<'_>, images: bool) -> Result<Document, String> {
         || input
             .notes
             .iter()
-            .map(|n| n.title.len() + n.html.len())
+            .map(|n| {
+                n.title.len()
+                    + n.html.len()
+                    + n.image.as_ref().map_or(0, |p| p.len())
+                    + n.background.as_ref().map_or(0, |p| p.len())
+            })
             .sum::<usize>()
             + input.title.len()
             > MAX_INPUT
@@ -283,6 +339,30 @@ fn parse(input: Input<'_>, images: bool) -> Result<Document, String> {
     let mut parser = Parser::default();
     let mut notes = Vec::with_capacity(input.notes.len());
     for note in input.notes {
+        let slide = if note.presentation {
+            let background = match note.background.as_deref() {
+                Some(color) => Some(slide_background(color).ok_or(INVALID)?),
+                None => None,
+            };
+            Some(SlideSpec {
+                layout: note.layout.unwrap_or(if note.image.is_some() {
+                    SlideLayout::ImageRight
+                } else {
+                    SlideLayout::Text
+                }),
+                background,
+            })
+        } else {
+            if note.layout.is_some() || note.background.is_some() || note.image.is_some() {
+                return Err(INVALID.into());
+            }
+            None
+        };
+        let image_size = note
+            .image
+            .as_deref()
+            .map(|uri| slide_image::jpeg_dimensions(uri).ok_or(INVALID))
+            .transpose()?;
         let html = Html::parse_fragment(&note.html);
         enum Visit<T> {
             Open(T, Style, bool, usize),
@@ -342,6 +422,11 @@ fn parse(input: Input<'_>, images: bool) -> Result<Document, String> {
                         continue;
                     }
                     if tag == "img" {
+                        if note.presentation {
+                            // The pane uses its single typed `image` field;
+                            // ignore any compatibility HTML duplicate.
+                            continue;
+                        }
                         parser.flush()?;
                         let alt = el.attr("alt").map(|v| label(v, "")).unwrap_or_default();
                         let src = el.attr("src").unwrap_or_default();
@@ -349,12 +434,7 @@ fn parse(input: Input<'_>, images: bool) -> Result<Document, String> {
                             return Err(TOO_LARGE.into());
                         }
                         if let Some(pic) = images.then(|| photo(src, &alt)).flatten() {
-                            parser.images += 1;
-                            parser.image_bytes += pic.jpeg.len();
-                            if parser.image_bytes > MAX_OUTPUT / 2 {
-                                return Err(TOO_LARGE.into());
-                            }
-                            parser.blocks.push(Block::Image(pic));
+                            parser.add_picture(pic)?;
                         } else {
                             parser.mark(
                                 if alt.is_empty() {
@@ -445,9 +525,23 @@ fn parse(input: Input<'_>, images: bool) -> Result<Document, String> {
             }
         }
         parser.flush()?;
+        if images
+            && slide.as_ref().is_some_and(|s| s.layout.shows_image())
+            && let Some(src) = note.image.as_deref()
+        {
+            if parser.images >= MAX_IMAGES {
+                return Err(TOO_LARGE.into());
+            }
+            let picture = photo(src, "").ok_or(INVALID)?;
+            if image_size != Some((picture.w, picture.h)) {
+                return Err(INVALID.into());
+            }
+            parser.add_picture(picture)?;
+        }
         notes.push(Note {
             title: label(&note.title, ""),
             blocks: std::mem::take(&mut parser.blocks),
+            slide,
         });
         parser.list.clear();
     }

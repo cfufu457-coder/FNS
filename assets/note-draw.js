@@ -36,14 +36,20 @@
     ru:['Выделение','Рамка','Лассо','Перенос','Копировать','Вырезать','Вставить','Удалить выбранное','Снять выделение',
       'Обведи область. На клавиатуре: стрелки двигают курсор, Enter начинает или завершает выделение, пробел добавляет точку лассо.',
       'Перетащи выделение. На клавиатуре: Enter захватывает или отпускает, стрелки перемещают. Escape отменяет движение или снимает выделение.',
-      'В выделении нет рисунка.','Скопировано в буфер рисунка.','Вырезано в буфер рисунка.'],
+      'В выделении нет рисунка.','Скопировано в буфер рисунка.','Вырезано в буфер рисунка.',
+      'Палочка','Допуск цвета','Отразить по горизонтали','Отразить по вертикали',
+      'Нажми на цвет активного слоя, чтобы выделить соседние похожие пиксели. На клавиатуре: стрелки и Enter. Допуск меняет последнее выделение.',
+      'В выделении много мелких границ. Показана общая рамка; точная маска сохранена.'],
     en:['Selection','Rectangle','Lasso','Move','Copy','Cut','Paste','Delete selected','Deselect',
       'Drag to outline an area. On the keyboard, use arrows to position the cursor, Enter to start or finish, and Space to add a lasso point.',
       'Drag the selection. On the keyboard, Enter grabs or drops it, arrows move it. Escape cancels the move or clears the selection.',
-      'There are no painted pixels in the selection.','Copied to the drawing clipboard.','Cut to the drawing clipboard.']
+      'There are no painted pixels in the selection.','Copied to the drawing clipboard.','Cut to the drawing clipboard.',
+      'Magic wand','Color tolerance','Flip horizontally','Flip vertically',
+      'Tap a color on the active layer to select adjacent similar pixels. On the keyboard, use arrows and Enter. Tolerance updates the last selection.',
+      'This selection has many small edges. The outline shows its bounds, but the pixel mask is exact.']
   };
   const labels=()=>[...(words[lang()]||words.en),...(extras[lang()]||extras.en),...(layerWords[lang()]||layerWords.en),...(shapeWords[lang()]||shapeWords.en),...(selectionWords[lang()]||selectionWords.en)];
-  const SELECT=43,MAX_LASSO_POINTS=512;
+  const SELECT=43,MAX_LASSO_POINTS=512,WAND_DEFAULT=12,MAX_OUTLINE_SEGMENTS=4096;
   let ui=null,session=null,stroke=null,selectionInput=null,selectionFrame=0,editing=false;
   const node=(tag,id=null)=>{const a=document.createElement(tag);if(id)a.id=id;return a;};
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -156,7 +162,7 @@
     finishStroke(true);finishSelection(false);
     const previous=layer();action();
     if(previous!==layer()||!layer().visible){
-      session.selection=null;
+      session.selection=null;session.wandSeed=null;
       if(session.selectTool==='move')session.selectTool='rect';
     }
     composite(true);syncLayers();sync();
@@ -177,7 +183,7 @@
   function restore(snap){
     snap.entry.ctx.putImageData(snap.pixels,0,0);
     if(Object.hasOwn(snap,'selection')&&snap.entry===layer()){
-      session.selection=snap.entry.visible?snap.selection:null;
+      session.selection=snap.entry.visible?snap.selection:null;session.wandSeed=null;
       session.selectTool=session.selection?'move':session.selectTool==='move'?'rect':session.selectTool;
     }
     composite(true);
@@ -214,8 +220,97 @@
     }
     return runs.length?{x,y,w,h,points:[...points],runs:Uint16Array.from(runs)}:null;
   }
+  // A wand matches the seed on the active layer, not a changing running
+  // average and not the visible composite. Visit each of the 256k canvas
+  // pixels at most once; use only the four side neighbours.
+  function wand(pixels,p,tolerance){
+    const src=pixels.data,threshold=Math.round(255*clamp(tolerance,0,100)/100);
+    const ox=clamp(Math.floor(p.x),0,W-1),oy=clamp(Math.floor(p.y),0,H-1),seed=oy*W+ox;
+    const r=src[seed*4],g=src[seed*4+1],b=src[seed*4+2],a=src[seed*4+3];
+    const mark=new Uint8Array(W*H),queue=new Uint32Array(W*H);
+    let tail=1,left=ox,right=ox,top=oy,bottom=oy;
+    queue[0]=seed;mark[seed]=2;
+    const visit=i=>{
+      if(mark[i])return;
+      mark[i]=1;
+      const k=i*4;
+      if(Math.abs(src[k]-r)>threshold||Math.abs(src[k+1]-g)>threshold||
+         Math.abs(src[k+2]-b)>threshold||Math.abs(src[k+3]-a)>threshold)return;
+      mark[i]=2;queue[tail++]=i;
+    };
+    for(let head=0;head<tail;head++){
+      const i=queue[head],x=i%W,y=(i-x)/W;
+      left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
+      if(x)visit(i-1);if(x<W-1)visit(i+1);
+      if(y)visit(i-W);if(y<H-1)visit(i+W);
+    }
+    const w=right-left+1,h=bottom-top+1,bounds={x:left,y:top,w,h};
+    const has=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&mark[(top+y)*W+left+x]===2;
+    const data=[];
+    for(let y=0;y<h;y++){
+      for(let x=0;x<w;){
+        if(!has(x,y)){x++;continue;}
+        const start=x++;
+        while(has(x,y))x++;
+        data.push(y,start,x);
+      }
+    }
+    return {...bounds,runs:Uint16Array.from(data),...wandOutline(w,h,has)};
+  }
+  function wandOutline(w,h,has){
+    const edges=[];
+    const fallback=()=>({path:'M0 0H'+w+'V'+h+'H0Z',simplified:true});
+    // Merge consecutive boundary pixels to keep even long straight edges cheap.
+    for(const dir of [-1,1]){
+      const edge=dir>0?1:0;
+      for(let y=0;y<h;y++){
+        for(let x=0;x<w;){
+          if(!has(x,y)||has(x,y+dir)){x++;continue;}
+          const a=x++;
+          while(has(x,y)&&!has(x,y+dir))x++;
+          if(edges.length>=MAX_OUTLINE_SEGMENTS)return fallback();
+          edges.push('M'+a+' '+(y+edge)+'H'+x);
+        }
+      }
+      for(let x=0;x<w;x++){
+        for(let y=0;y<h;){
+          if(!has(x,y)||has(x+dir,y)){y++;continue;}
+          const a=y++;
+          while(has(x,y)&&!has(x+dir,y))y++;
+          if(edges.length>=MAX_OUTLINE_SEGMENTS)return fallback();
+          edges.push('M'+(x+edge)+' '+a+'V'+y);
+        }
+      }
+    }
+    return {path:edges.join(''),simplified:false};
+  }
   function translated(sel,dx,dy){
-    return {...sel,x:sel.x+dx,y:sel.y+dy,points:sel.points.map(p=>({x:p.x+dx,y:p.y+dy}))};
+    return {...sel,x:sel.x+dx,y:sel.y+dy,points:sel.points?.map(p=>({x:p.x+dx,y:p.y+dy}))};
+  }
+  function reflected(sel,horizontal){
+    const {runs,x,y,w,h}=sel, out=new Uint16Array(runs.length);
+    let k=0;
+    if(horizontal){
+      for(let a=0;a<runs.length;){
+        let b=a+3;
+        while(b<runs.length&&runs[b]===runs[a])b+=3;
+        for(let i=b-3;i>=a;i-=3){
+          out[k++]=runs[i];out[k++]=w-runs[i+2];out[k++]=w-runs[i+1];
+        }
+        a=b;
+      }
+    }else{
+      for(let b=runs.length;b>0;){
+        let a=b-3;
+        while(a>=3&&runs[a-3]===runs[b-3])a-=3;
+        for(let i=a;i<b;i+=3){
+          out[k++]=h-1-runs[i];out[k++]=runs[i+1];out[k++]=runs[i+2];
+        }
+        b=a;
+      }
+    }
+    return {...sel,runs:out,flipX:horizontal?!sel.flipX:sel.flipX,flipY:horizontal?sel.flipY:!sel.flipY,
+      points:sel.points?.map(p=>({x:horizontal?2*x+w-p.x:p.x,y:horizontal?p.y:2*y+h-p.y}))};
   }
   function inside(sel,p){
     if(!sel)return false;
@@ -228,20 +323,31 @@
     const rows=sel.runs;
     for(let i=0;i<rows.length;i+=3)fn(rows[i],rows[i+1],rows[i+2]);
   }
+  function setOutline(path,transform=''){
+    for(const p of [ui.outlineShadow,ui.outline]){
+      if(p.getAttribute('d')!==path)p.setAttribute('d',path);
+      if(transform){if(p.getAttribute('transform')!==transform)p.setAttribute('transform',transform);}
+      else p.removeAttribute('transform');
+    }
+  }
   function outline(points,dx=0,dy=0){
     const coord=p=>(p.x+dx).toFixed(1)+' '+(p.y+dy).toFixed(1);
-    const d=points?.length?'M'+points.map(coord).join('L')+'Z':'';
-    ui.outlineShadow.setAttribute('d',d);ui.outline.setAttribute('d',d);
+    setOutline(points?.length?'M'+points.map(coord).join('L')+'Z':'');
+  }
+  function outlineSelection(sel,dx=0,dy=0){
+    if(!sel?.path){outline(sel?.points,dx,dy);return;}
+    const x=sel.x+dx+(sel.flipX?sel.w:0),y=sel.y+dy+(sel.flipY?sel.h:0);
+    setOutline(sel.path,'translate('+x+' '+y+') scale('+(sel.flipX?-1:1)+' '+(sel.flipY?-1:1)+')');
   }
   function drawSelection(){
     const g=selectionInput;
     if(g?.mode==='move'){
       g.before.entry.ctx.putImageData(g.dx||g.dy?g.removed:g.before.pixels,0,0);
       if(g.dx||g.dy)g.before.entry.ctx.drawImage(g.payload,g.sel.x+g.dx,g.sel.y+g.dy);
-      composite();outline(g.sel.points,g.dx,g.dy);
+      composite();outlineSelection(g.sel,g.dx,g.dy);
     }else if(g?.mode==='rect')outline(rectangle(g.start,g.point)?.points);
     else if(g?.mode==='lasso')outline([...g.points,g.point]);
-    else outline(session?.selection?.points);
+    else outlineSelection(session?.selection);
   }
   function queueSelection(){
     if(!selectionFrame)selectionFrame=requestAnimationFrame(()=>{
@@ -257,22 +363,26 @@
       button.setAttribute('aria-pressed',String(selectTool===mode));
       button.disabled=!visible||busy||mode==='move'&&!selection;
     }
-    for(const button of [ui.selectCopy,ui.selectCut,ui.selectClear])button.disabled=busy||!selection||!visible;
+    for(const button of [ui.selectCopy,ui.selectCut,ui.selectClear,ui.flipH,ui.flipV])button.disabled=busy||!selection||!visible;
+    ui.tolerance.label.hidden=selectTool!=='wand';ui.tolerance.input.disabled=busy||!visible;
+    ui.tolerance.input.setAttribute('aria-valuetext',session.wandTolerance+'%');
+    ui.toleranceValue.textContent=session.wandTolerance+'%';
     ui.selectNone.disabled=busy||!selection;
     ui.selectPaste.disabled=busy||!clipboard||!visible;
-    ui.info.textContent=labels()[selectTool?(selectTool==='move'?SELECT+10:SELECT+9):11];
-    if(!selectionInput)outline(selection?.points);
+    ui.info.textContent=labels()[selectTool?(selectTool==='wand'?SELECT+18:selectTool==='move'?SELECT+10:SELECT+9):11];
+    if(!selectionInput)outlineSelection(selection);
   }
   function selectTool(mode){
     if(!session||!layer().visible||mode==='move'&&!session.selection)return;
     finishStroke(true);finishSelection(false);
+    if(mode!=='wand')session.wandSeed=null;
     session.selectTool=mode;session.special=null;session.erase=false;
     status(null);sync();
   }
   function deselect(){
     if(!session||!session.selection)return false;
     const focused=[ui.selectNone,ui.selectionModes.move].includes(document.activeElement);
-    session.selection=null;
+    session.selection=null;session.wandSeed=null;
     if(session.selectTool==='move')session.selectTool='rect';
     status(null);sync();
     if(focused)ui.selectionSummary.focus({preventScroll:true});
@@ -314,8 +424,21 @@
       if(mode==='copy'||mode==='cut')session.clipboard={sel:data.sel,payload:data.payload};
       if(mode==='copy'){status(SELECT+12);sync();return true;}
       before.entry.ctx.putImageData(data.removed,0,0);
+      if(mode==='flipH'||mode==='flipV'){
+        const horizontal=mode==='flipH',{sel,payload}=data,c=before.entry.ctx;
+        c.save();c.translate(sel.x+(horizontal?sel.w:0),sel.y+(horizontal?0:sel.h));
+        c.scale(horizontal?-1:1,horizontal?1:-1);c.imageSmoothingEnabled=false;c.drawImage(payload,0,0);c.restore();
+        session.selection=reflected(sel,horizontal);session.selectTool='move';
+      }
     }
+    session.wandSeed=null;
     remember(before);composite(true);status(mode==='cut'?SELECT+13:null);sync();return true;
+  }
+  function pickWand(p){
+    if(!session||session.selectTool!=='wand'||stroke||editing||!layer().visible)return false;
+    session.wandSeed={p,entry:layer()};
+    session.selection=wand(layer().ctx.getImageData(0,0,W,H),p,session.wandTolerance);
+    status(session.selection.simplified?SELECT+19:null);sync();return true;
   }
   function boundedPoint(p){
     return {x:clamp(p.x,0,W),y:clamp(p.y,0,H)};
@@ -335,7 +458,11 @@
       const sel=session.selection,start=source==='keyboard'?{x:sel.x+sel.w/2,y:sel.y+sel.h/2}:p;
       if(source==='keyboard')session.point=start;
       selectionInput={mode,source,id,start,before,dx:0,dy:0,...picked};
-    }else selectionInput={mode,source,id,start:p,point:p,points:[p]};
+    }else{
+      if(mode==='wand'&&source==='keyboard')return pickWand(p);
+      const r=mode==='wand'?ui.canvas.getBoundingClientRect():null;
+      selectionInput={mode,source,id,start:p,point:p,points:[p],sx:r?r.width/W:1,sy:r?r.height/H:1,slid:false};
+    }
     status(null);sync();queueSelection();return true;
   }
   function extendSelection(p,commitPoint=false){
@@ -347,6 +474,7 @@
       g.dy=clamp(Math.round(p.y-start.y),-sel.y,H-sel.y-sel.h);
     }else{
       g.point=p;
+      if(g.mode==='wand'&&Math.hypot((p.x-g.start.x)*g.sx,(p.y-g.start.y)*g.sy)>12)g.slid=true;
       if(g.mode==='lasso'&&commitPoint){
         const last=g.points[g.points.length-1];
         if(Math.hypot(p.x-last.x,p.y-last.y)>=2){
@@ -368,7 +496,7 @@
         drawSelection();remember(g.before);
         session.selection=translated(g.sel,g.dx,g.dy);composite(true);
       }else restore(g.before);
-    }else if(keep){
+    }else if(keep&&g.mode!=='wand'){
       const shape=g.mode==='rect'?rectangle(g.start,g.point):lasso([...g.points,g.point]);
       session.selection=shape;
       if(shape)session.selectTool='move';
@@ -377,6 +505,7 @@
     if(g.source==='pointer'){
       try{if(ui.canvas.hasPointerCapture(g.id))ui.canvas.releasePointerCapture(g.id);}catch(_){}
     }
+    if(g.mode==='wand'&&keep&&!g.slid)return pickWand(g.point);
     sync();return true;
   }
   function editActive(transform){
@@ -487,7 +616,7 @@
   function setTool(erase,special=null){
     if(!session)return;
     finishStroke(true);finishSelection(false);
-    session.selectTool=null;session.selection=null;session.erase=erase;session.special=special;status(null);sync();
+    session.selectTool=null;session.selection=null;session.wandSeed=null;session.erase=erase;session.special=special;status(null);sync();
   }
   function undo(){
     if(!session)return;
@@ -525,7 +654,7 @@
   }
   function clear(){
     if(!session||stroke||selectionInput||editing||!layer().visible)return;
-    remember(snapshot(layer(),true));session.selection=null;
+    remember(snapshot(layer(),true));session.selection=null;session.wandSeed=null;
     if(session.selectTool==='move')session.selectTool='rect';
     layer().ctx.clearRect(0,0,W,H);composite(true);status(null);sync();
   }
@@ -688,15 +817,30 @@
     const selectionModes={
       rect:control('fnsNoteDrawSelectRect',SELECT+1,()=>selectTool('rect')),
       lasso:control('fnsNoteDrawSelectLasso',SELECT+2,()=>selectTool('lasso')),
+      wand:control('fnsNoteDrawSelectWand',SELECT+14,()=>selectTool('wand')),
       move:control('fnsNoteDrawSelectMove',SELECT+3,()=>selectTool('move'))
     };
+    const tolerance=field('range','fnsNoteDrawWandTolerance',SELECT+15),toleranceValue=node('output','fnsNoteDrawWandToleranceValue');
+    tolerance.label.id='fnsNoteDrawWandProps';tolerance.label.style.gridColumn='1/-1';
+    tolerance.input.min=0;tolerance.input.max=100;tolerance.input.step=1;toleranceValue.setAttribute('aria-hidden','true');
+    tolerance.label.append(toleranceValue);
+    tolerance.input.addEventListener('input',()=>{
+      if(!session)return;
+      session.wandTolerance=clamp(Number(tolerance.input.value)||0,0,100);syncSelection();
+    });
+    tolerance.input.addEventListener('change',()=>{
+      if(!session||selectionInput||session.wandSeed?.entry!==layer())return;
+      pickWand(session.wandSeed.p);
+    });
     const selectCopy=control('fnsNoteDrawSelectCopy',SELECT+4,()=>selectionOperation('copy')),
       selectCut=control('fnsNoteDrawSelectCut',SELECT+5,()=>selectionOperation('cut')),
       selectPaste=control('fnsNoteDrawSelectPaste',SELECT+6,()=>selectionOperation('paste')),
       selectClear=control('fnsNoteDrawSelectClear',SELECT+7,()=>selectionOperation('clear')),
-      selectNone=control('fnsNoteDrawSelectNone',SELECT+8,deselect);
-    selectionActions.append(selectCopy,selectCut,selectPaste,selectClear,selectNone);
-    selectionTools.append(...Object.values(selectionModes),selectionActions);
+      selectNone=control('fnsNoteDrawSelectNone',SELECT+8,deselect),
+      flipH=control('fnsNoteDrawSelectFlipH',SELECT+16,()=>selectionOperation('flipH')),
+      flipV=control('fnsNoteDrawSelectFlipV',SELECT+17,()=>selectionOperation('flipV'));
+    selectionActions.append(selectCopy,selectCut,selectPaste,flipH,flipV,selectClear,selectNone);
+    selectionTools.append(...Object.values(selectionModes),tolerance.label,selectionActions);
     selectionBox.append(selectionSummary,selectionTools);
     const advanced=node('div','fnsNoteDrawAdvanced'),extraTools=node('div','fnsNoteDrawExtraTools');
     advanced.append(layerBox,selectionBox,extraTools);
@@ -730,7 +874,7 @@
       insert:insertButton,color:color.input,size:size.input,white:white.input,bucket,dropper,redo:redoButton,
       stamp,mirror,shape,shapeFill,layerMenu,addLayer,visibility,raise,lower,opacity,blend,layerBox,
       selectionBox,selectionSummary,selectionModes,selectCopy,selectCut,selectPaste,selectClear,selectNone,
-      outline,outlineShadow,info};
+      flipH,flipV,tolerance,toleranceValue,outline,outlineShadow,info};
     canvas.addEventListener('pointerdown',e=>{
       if(!session||e.button!==0||!e.isPrimary||stroke?.source==='pointer'||selectionInput?.source==='pointer')return;
       e.preventDefault();finishStroke(true);finishSelection(false);cursor(false);canvas.focus({preventScroll:true});
@@ -785,12 +929,12 @@
     const tip=window.fnsStampTools?.clean(window.fnsSketch?.currentStamp?.())||null;
     session={note:focusNote,board:state.id,origin,range:captureRange(),point:{x:W/2,y:H/2},history:[],redos:[],
       hasInk:false,erase:false,special:null,tip,spacing:window.fnsSketch?.currentSpacing?.()||25,
-      layers:[{...makeLayer(),number:1}],layer:0,selectTool:null,selection:null,clipboard:null};
+      layers:[{...makeLayer(),number:1}],layer:0,selectTool:null,selection:null,clipboard:null,wandSeed:null,wandTolerance:WAND_DEFAULT};
     const brush=window.fnsSketch?.currentBrush?.();
     ui.stamp.input.checked=!!tip;
     ui.color.value=/^#[0-9a-f]{6}$/i.test(brush?.color||'')?brush.color:'#2d6ed0';
     ui.size.value=Number.isFinite(brush?.width)?clamp(Math.round(brush.width),2,40):7;
-    ui.white.checked=false;ui.mirror.input.checked=false;ui.layerBox.open=false;ui.selectionBox.open=false;
+    ui.white.checked=false;ui.mirror.input.checked=false;ui.layerBox.open=false;ui.selectionBox.open=false;ui.tolerance.input.value=WAND_DEFAULT;
     ui.shape.select.value='freehand';ui.shapeFill.input.checked=false;ui.shapeFill.input.disabled=true;
     ui.ctx.clearRect(0,0,W,H);cursor(false);status(null);syncLayers();sync();
     ui.dialog.showModal();ui.canvas.focus({preventScroll:true});

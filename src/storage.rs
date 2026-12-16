@@ -129,11 +129,13 @@ pub fn validate_export_board(value: &Value) -> Result<(), String> {
 /// Validate an isolated note using the same rules as a durable workspace.
 /// Move its body for validation instead of cloning a potentially large image.
 pub fn validate_export_note(value: &mut Value) -> Result<(), String> {
+    let version = value["version"].as_u64();
     if value.as_object().is_none_or(|record| record.len() != 4)
         || value["app"].as_str() != Some("FNS")
         || value["format"].as_str() != Some("fns-note")
-        || value["version"].as_u64() != Some(1)
+        || !matches!(version, Some(1 | 2))
         || !value["note"].is_object()
+        || (version == Some(1) && migration::note_needs_slide_transfer(&value["note"]))
     {
         return Err("Не удалось подготовить заметку.".into());
     }

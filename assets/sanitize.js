@@ -182,7 +182,70 @@
       return [a, b];
     });
   }
-  const slideLimits = Object.freeze({count:40, title:160, body:8000});
+  const slideLimits = Object.freeze({
+    count:40, title:160, body:8000,
+    image:200000, noteImages:2000000, imageSide:960
+  });
+  const slideExtras = ['layout','background','image'];
+  const slideKeys = new Set(['title','body',...slideExtras]);
+  const slideLayouts = new Set(['text','title','image-left','image-right']);
+  const slideImagePrefix = 'data:image/jpeg;base64,';
+  function hasSlideStyle(note) {
+    return Array.isArray(note?.slides) && note.slides.some(slide => slide &&
+      typeof slide === 'object' && slideExtras.some(key => Object.hasOwn(slide,key)));
+  }
+  function slideImage(value) {
+    // See src/slide_image.rs. Parse the bounded local JPEG container without
+    // decoding pixels or letting a file supply a URL to be loaded.
+    if (typeof value !== 'string' || value.length > slideLimits.image || !value.startsWith(slideImagePrefix)) return false;
+    const data = value.slice(slideImagePrefix.length);
+    if (data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return false;
+    let bytes;
+    try { bytes = atob(data); } catch { return false; }
+    if (btoa(bytes) !== data || !bytes.startsWith('\xff\xd8') || !bytes.endsWith('\xff\xd9')) return false;
+    const byte = i => bytes.charCodeAt(i);
+    const word = i => i + 1 < bytes.length ? (byte(i) << 8) | byte(i+1) : NaN;
+    let i = 2, channels = 0, scans = 0, entropy = false, scanData = false;
+    while (i < bytes.length) {
+      if (entropy) {
+        const next = bytes.indexOf('\xff',i);
+        if (next < 0) return false;
+        scanData ||= next > i;
+        i = next;
+      }
+      if (byte(i) !== 0xff) return false;
+      while (byte(i) === 0xff) i++;
+      const marker = byte(i++);
+      if (entropy) {
+        if (marker === 0 || (marker >= 0xd0 && marker <= 0xd7)) {
+          scanData ||= marker === 0;
+          continue;
+        }
+        if (!scanData) return false;
+        entropy = false;
+      }
+      if (marker === 0xd9) return scans > 0 && i === bytes.length;
+      const length = word(i), end = i + length;
+      if (!(length >= 2 && end <= bytes.length)) return false;
+      if (marker >= 0xc0 && marker <= 0xc2 && !channels && length >= 11 && byte(i+2) === 8) {
+        const height = word(i+3), width = word(i+5), count = byte(i+7);
+        if (!(height >= 1 && height <= slideLimits.imageSide && width >= 1 && width <= slideLimits.imageSide) ||
+            (count !== 1 && count !== 3) || length !== 8 + 3*count) return false;
+        channels = count;
+      } else if (marker === 0xda && length >= 8 && scans < 64) {
+        const selected = byte(i+2);
+        if (!channels || selected < 1 || selected > channels || length !== 6 + 2*selected) return false;
+        scans++;
+        entropy = true;
+        scanData = false;
+      } else if (!(marker === 0xc4 || marker === 0xdb || marker === 0xdd ||
+                   (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe)) {
+        return false;
+      }
+      i = end;
+    }
+    return false;
+  }
   function slideText(value, max) {
     // Reject malformed UTF-16 as well as overlong fields: Rust counts
     // Unicode scalar values and cannot serialize a lone UTF-16 surrogate.
@@ -194,10 +257,27 @@
     return value;
   }
   function slides(input) {
+    let imageTotal = 0;
     return array(input, slideLimits.count).map(raw => {
       const row = object(raw);
-      if (Object.keys(row).length !== 2 || !Object.hasOwn(row,'title') || !Object.hasOwn(row,'body')) fail();
-      return {title:slideText(row.title, slideLimits.title), body:slideText(row.body, slideLimits.body)};
+      if (!Object.hasOwn(row,'title') || !Object.hasOwn(row,'body') ||
+          Object.keys(row).some(key => !slideKeys.has(key))) fail();
+      const safe = {title:slideText(row.title, slideLimits.title), body:slideText(row.body, slideLimits.body)};
+      if (Object.hasOwn(row,'layout')) {
+        if (!slideLayouts.has(row.layout)) fail();
+        safe.layout = row.layout;
+      }
+      if (Object.hasOwn(row,'background')) {
+        if (typeof row.background !== 'string' || row.background.length !== 7 || !/^#[a-f0-9]{6}$/.test(row.background)) fail();
+        safe.background = row.background;
+      }
+      if (Object.hasOwn(row,'image')) {
+        if (typeof row.image !== 'string') fail();
+        imageTotal += row.image.length;
+        if (imageTotal > slideLimits.noteImages || !slideImage(row.image)) fail();
+        safe.image = row.image;
+      }
+      return safe;
     });
   }
   const exportFormats = new Set(['docx','pptx','pdf','txt','md']);
@@ -430,5 +510,5 @@
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, board, db, preview, slideLimits, slides, hotkeys, hotkeyDefaults, isHotkeyBinding})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, board, db, preview, slideLimits, slides, hasSlideStyle, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();

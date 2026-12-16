@@ -73,7 +73,7 @@
       item.title = name;
     }
   };
-  const show = kind => () => {
+  const show = (kind, preferred = null) => () => {
     if (busy || (kind === 'note' ? !focusNote : !state.id)) return;
     mode = kind;
     const t = labels();
@@ -84,7 +84,7 @@
     // Choose a useful default for the current editing mode, without tying
     // the stored FNS document or slide data to an external package format.
     const note = kind === 'note' ? focusNote : null;
-    format.value = note ?
+    format.value = formats.has(preferred) ? preferred : note ?
       (formats.has(note.exportFormat) ? note.exportFormat :
         note.editorMode === 'presentation' ? 'pptx' : 'docx') : 'pdf';
     remember.checked = false;
@@ -92,6 +92,11 @@
     rememberName.textContent = rememberText[lang()] || rememberText.en;
     if (!dialog.open) dialog.showModal();
   };
+  window.fnsDocumentExport=Object.freeze({
+    openPresentation(){
+      if(focusNote?.editorMode==='presentation')show('note','pptx')();
+    }
+  });
   const button = (id,kind) => {
     const node = create('button',id);
     node.type = 'button';

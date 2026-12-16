@@ -666,7 +666,7 @@ fn rejects_future_backup_format_and_bad_font_or_reminder_without_new_data() {
     assert_eq!(store.load().unwrap(), None);
     for (field, invalid) in [
         ("/app", json!("another")),
-        ("/version", json!(5)),
+        ("/version", json!(6)),
         ("/format", json!("before")),
         ("/planner/items/0/date", json!("2100-02-29")),
         ("/planner/items/1/time", Value::Null),
@@ -1143,6 +1143,158 @@ fn rich_transfers_keep_inactive_slides_settings_and_days() {
     let mut malformed = board;
     malformed["board"]["notes"][0]["slides"][0]["title"] = json!("🧪".repeat(161));
     assert!(validate_export_board(&malformed).is_err());
+}
+
+fn slide_test_jpeg(width: u32, height: u32, padded: bool) -> String {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use image::{ExtendedColorType, codecs::jpeg::JpegEncoder};
+
+    let mut buffer = Vec::new();
+    JpegEncoder::new(&mut buffer)
+        .encode(
+            &vec![128; (width * height) as usize],
+            width,
+            height,
+            ExtendedColorType::L8,
+        )
+        .unwrap();
+    if padded {
+        // A genuine JPEG with legal comment segments close to the URI cap.
+        // No embedded binary test artifact or third-party image is needed.
+        let mut segments = Vec::new();
+        for len in [60_000u16, 60_000, 28_000] {
+            segments.extend_from_slice(&[0xff, 0xfe]);
+            segments.extend_from_slice(&len.to_be_bytes());
+            segments.resize(segments.len() + usize::from(len) - 2, b'x');
+        }
+        buffer.splice(2..2, segments);
+    }
+    format!("data:image/jpeg;base64,{}", STANDARD.encode(buffer))
+}
+
+#[test]
+fn styled_slides_round_trip_through_workspace_board_and_note_without_losing_document_or_stamp() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    assert_eq!(store.load().unwrap(), None);
+    let mut backup = portable();
+    backup["version"] = json!(5);
+    let slides = json!([
+        {"title":"Привет", "body":"literal <tag> 😀", "layout":"image-right",
+         "background":"#0102ab", "image":slide_test_jpeg(960,4,false)},
+        {"title":"日本語", "body":"hidden text remains", "layout":"title"},
+        {"title":"Plain", "body":""}
+    ]);
+    let note = &mut backup["boards"][0]["notes"][0];
+    note["html"] = json!("<p>Independent editable document</p>");
+    note["editorMode"] = json!("document");
+    note["slides"] = slides.clone();
+    let note = note.clone();
+    let stamp = json!({"type":"pen","tip":"stamp","brush":"pencil","width":27,"color":"#125588",
+        "opacity":65,"pressure":[15,85],"spacing":45,"layer":0,
+        "points":[[12,34],[100,110]],"stamp":{"w":2,"h":3,"a":"QIB//3AA"}});
+    backup["boards"][0]["sketchLayers"] = json!([{"id":0,"name":"INK","visible":true}]);
+    backup["boards"][0]["sketch"] = json!([stamp]);
+    let board = json!({"app":"FNS","format":"fns-board","version":4,"board":backup["boards"][0]});
+    assert!(validate_export_workspace(&backup).is_ok());
+    assert!(validate_export_board(&board).is_ok());
+    for (good, old_version, workspace) in [(&backup, 4, true), (&board, 3, false)] {
+        let restored = store
+            .import(json!({"boards":[]}), good.clone(), "Copy".into(), 0.0, 0.0)
+            .unwrap();
+        let restored_note = &restored["boards"][0]["notes"][0];
+        assert_eq!(restored_note["slides"], slides);
+        assert_eq!(restored_note["html"], note["html"]);
+        assert_eq!(
+            restored["boards"][0]["sketch"],
+            backup["boards"][0]["sketch"]
+        );
+        store.save(restored.clone()).unwrap();
+        assert_eq!(store.load().unwrap(), Some(restored.clone()));
+
+        let mut old = good.clone();
+        old["version"] = json!(old_version);
+        assert!(
+            if workspace {
+                validate_export_workspace(&old)
+            } else {
+                validate_export_board(&old)
+            }
+            .is_err()
+        );
+        assert!(
+            store
+                .import(restored, old, "Rejected".into(), 0.0, 0.0)
+                .is_err()
+        );
+    }
+    let mut unit = json!({"app":"FNS","format":"fns-note","version":2,"note":note});
+    let original = unit.clone();
+    validate_export_note(&mut unit).unwrap();
+    assert_eq!(unit, original);
+    unit["version"] = json!(1);
+    assert!(validate_export_note(&mut unit).is_err());
+    unit["note"]["slides"] = json!([{"title":"Plain","body":""}]);
+    assert!(validate_export_note(&mut unit).is_ok());
+}
+
+#[test]
+fn invalid_slide_appearance_or_photos_leave_current_workspace_intact() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    let current = db();
+    store.save(current.clone()).unwrap();
+    let saved = fs::read(dir.0.join(DATA)).unwrap();
+    let uri = slide_test_jpeg(16, 8, false);
+    let mut bytes = STANDARD.decode(uri.split_once(',').unwrap().1).unwrap();
+    bytes.extend_from_slice(&[0xff, 0xd9]); // JPEG with a second trailing end marker.
+    for pair in [
+        ("layout", json!("script")),
+        ("background", json!("url(https://offline.invalid/)")),
+        ("background", json!("#FF33AA")),
+        ("background", json!("#ffffff\n")),
+        ("image", Value::Null),
+        ("image", json!("https://offline.invalid/photo.jpg")),
+        ("image", json!(uri.replace("jpeg", "svg+xml"))),
+        ("image", json!(format!("{uri}\n"))),
+        ("image", json!(slide_test_jpeg(961, 4, false))),
+        ("image", json!(slide_test_jpeg(4, 961, false))),
+        (
+            "image",
+            json!(format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes))),
+        ),
+        (
+            "image",
+            json!(format!("data:image/jpeg;base64,{}", "A".repeat(200_000))),
+        ),
+        ("future", json!(true)),
+        ("__proto__", json!({})),
+    ] {
+        let mut backup = portable();
+        backup["version"] = json!(5);
+        let mut slide = json!({"title":"Not applied","body":""});
+        slide[pair.0] = pair.1;
+        backup["boards"][0]["notes"][0]["slides"] = json!([slide]);
+        assert!(validate_export_workspace(&backup).is_err(), "{}", pair.0);
+        assert!(
+            store
+                .import(current.clone(), backup, "Bad".into(), 0.0, 0.0)
+                .is_err()
+        );
+        assert_eq!(fs::read(dir.0.join(DATA)).unwrap(), saved);
+    }
+    let photo = slide_test_jpeg(16, 8, true);
+    assert!(photo.len() > 185_000 && photo.len() <= 200_000);
+    let row = json!({"title":"Within individual limit","body":"","image":photo});
+    let mut note = json!({"app":"FNS","format":"fns-note","version":2,
+                          "note":{"id":"a","slides":vec![row.clone();10]}});
+    assert!(validate_export_note(&mut note).is_ok());
+    note["note"]["slides"].as_array_mut().unwrap().push(row);
+    assert!(validate_export_note(&mut note).is_err());
+    assert_eq!(store.load().unwrap(), Some(current));
 }
 
 // The current app can recover its own stamp, and a downgraded backup never

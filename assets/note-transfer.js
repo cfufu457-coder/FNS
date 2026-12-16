@@ -2,7 +2,7 @@
    Markdown sources are imported literally by the trusted local renderer. */
 (() => {
   'use strict';
-  const FORMAT='fns-note', VERSION=1, TEXT_LIMIT=1024*1024;
+  const FORMAT='fns-note', VERSION=1, SLIDE_VERSION=2, TEXT_LIMIT=1024*1024;
   const labels={
     ru:['Импорт заметки','Сохранить заметку в файл','Заметка добавлена.','Нужен файл .fns-note.json, .txt или .md. Текст до 1 МиБ.','Исходная доска удалена. Заметка не добавлена.','Не удалось сохранить заметку.'],
     en:['Import note','Save note to file','Note imported.','Choose .fns-note.json, .txt or .md. Text files must be ≤1 MiB.','The original board was removed. The note was not imported.','Could not save the note.'],
@@ -77,8 +77,9 @@
     if(name.endsWith('.fns-note.json')){
       const data=await readTransfer(file);
       if(!data||Array.isArray(data)||typeof data!=='object'||Object.keys(data).length!==4||
-        data.app!=='FNS'||data.format!==FORMAT||data.version!==VERSION||
-        !data.note||typeof data.note!=='object'||Array.isArray(data.note))throw new Error(msg(3));
+        data.app!=='FNS'||data.format!==FORMAT||![VERSION,SLIDE_VERSION].includes(data.version)||
+        !data.note||typeof data.note!=='object'||Array.isArray(data.note)||
+        (data.version===VERSION&&window.fnsClean.hasSlideStyle(data.note)))throw new Error(msg(3));
       return clean({...data.note,id:freshId('n')});
     }
     if(!/\.(?:txt|md)$/.test(name)||file.size>TEXT_LIMIT)throw new Error(msg(3));
@@ -128,7 +129,7 @@
   async function exportFile(){
     const n=focusNote;snapshotEditor();
     const note=clean(n);
-    const data={app:'FNS',format:FORMAT,version:VERSION,note};
+    const data={app:'FNS',format:FORMAT,version:window.fnsClean.hasSlideStyle(note)?SLIDE_VERSION:VERSION,note};
     const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
     if(blob.size>FNS_MAX_BYTES)throw new RangeError(issueLabel('large'));
     const name=(note.text.split('\n')[0].trim()||'FNS note').slice(0,60);

@@ -156,3 +156,62 @@ body.atlas #fnsNoteDrawSelectionOverlay .fns-selection-outline-shadow{stroke:#08
 body.atlas #fnsNoteDrawSelectionOverlay .fns-selection-outline{stroke:#fff;stroke-width:1.4;stroke-dasharray:5 4}
 body.atlas #fnsNoteDrawStage[data-selection-tool=move] #fnsNoteDrawCanvas{cursor:grab}
 body.atlas #fnsNoteDrawStage[data-selection-tool=move][data-selection-dragging=true] #fnsNoteDrawCanvas{cursor:grabbing}
+
+/* Wand and transform controls remain in DOM/tab order: selection tools,
+   tolerance (when active), then the actions for the selected pixels. */
+body.atlas #fnsNoteDrawSelectionTools{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.atlas #fnsNoteDrawSelectionActions{
+ grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,1.45fr)) repeat(2,minmax(0,1.1fr))
+}
+body.atlas #fnsNoteDrawSelectionTools :is(#fnsNoteDrawSelectWand,#fnsNoteDrawSelectFlipH,#fnsNoteDrawSelectFlipV){
+ display:inline-flex;align-items:center;justify-content:center;gap:6px
+}
+body.atlas #fnsNoteDrawSelectionTools :is(#fnsNoteDrawSelectWand,#fnsNoteDrawSelectFlipH,#fnsNoteDrawSelectFlipV)::before{
+ content:"";display:inline-block;flex:0 0 16px;width:16px;height:16px;background:currentColor;
+ -webkit-mask:var(--fns-selection-glyph) center / contain no-repeat;
+ mask:var(--fns-selection-glyph) center / contain no-repeat
+}
+body.atlas #fnsNoteDrawSelectionTools #fnsNoteDrawSelectWand{
+ --fns-selection-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 18.5 10-10 2 2-10 10-2-2Zm7-7 2 2M18 3v6m-3-3h6M5 4v4M3 6h4m12 6v4m-2-2h4'/%3E%3C/svg%3E")
+}
+body.atlas #fnsNoteDrawSelectionTools #fnsNoteDrawSelectFlipH{
+ --fns-selection-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M9 12H3m3-3-3 3 3 3m9-3h6m-3-3 3 3-3 3'/%3E%3C/svg%3E")
+}
+body.atlas #fnsNoteDrawSelectionTools #fnsNoteDrawSelectFlipV{
+ --fns-selection-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18m-9-3V3m-3 3 3-3 3 3m-3 9v6m-3-3 3 3 3-3'/%3E%3C/svg%3E")
+}
+body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandProps:not([hidden]){
+ display:grid;grid-template-columns:max-content minmax(65px,1fr) max-content;align-items:center;gap:5px 10px;
+ min-width:0;min-height:44px;padding:3px 8px;border:1px solid var(--at-border);
+ border-radius:8px;background:var(--at-raised);font-weight:600;overflow-wrap:anywhere
+}
+body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandTolerance{
+ display:block;width:100%;min-width:0;min-height:24px;margin:0
+}
+body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandToleranceValue{
+ display:block;min-width:5ch;padding:1px 4px;box-sizing:border-box;text-align:center;
+ border-radius:5px;background:var(--at-soft);color:var(--at-ink);font-variant-numeric:tabular-nums
+}
+@media(any-pointer:coarse){
+ body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandTolerance{min-height:44px}
+}
+@media(max-width:680px){
+ body.atlas #fnsNoteDrawSelectionActions{grid-template-columns:repeat(6,minmax(0,1fr))}
+ body.atlas #fnsNoteDrawSelectionActions>button{grid-column:span 2}
+ body.atlas #fnsNoteDrawSelectionActions> :is(#fnsNoteDrawSelectFlipH,#fnsNoteDrawSelectFlipV,#fnsNoteDrawSelectClear,#fnsNoteDrawSelectNone){
+  grid-column:span 3
+ }
+}
+@media(max-width:420px){
+ body.atlas #fnsNoteDrawSelectionTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.atlas #fnsNoteDrawSelectionActions>button{padding-inline:4px}
+ body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandProps:not([hidden]){
+  grid-template-columns:minmax(0,1fr) max-content;gap:0 6px;padding:4px 7px
+ }
+ body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandTolerance{
+  grid-column:1/-1;grid-row:2
+ }
+ body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandToleranceValue{
+  grid-column:2;grid-row:1
+ }
+}
