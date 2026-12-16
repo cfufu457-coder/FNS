@@ -176,11 +176,6 @@ pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
         "docx" => office(b"word/document.xml"),
         "pptx" => office(b"ppt/presentation.xml"),
         "txt" | "md" => std::str::from_utf8(bytes).is_ok(),
-        "fns-brush" => {
-            bytes.len() <= 4096
-                && serde_json::from_slice::<Value>(bytes)
-                    .is_ok_and(|v| crate::exports::brush_export(&v).is_ok())
-        }
         _ => false,
     };
     if !valid {

@@ -426,7 +426,6 @@ public class MainActivity extends Activity {
         if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
         if (filename.endsWith(".txt") || filename.endsWith(".md")) return "text/plain";
         if (filename.endsWith(".json")) return "application/json";
-        if (filename.endsWith(".fns-brush")) return "application/octet-stream";
         return null;
     }
 

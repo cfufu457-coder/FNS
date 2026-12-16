@@ -2,6 +2,10 @@
 (() => {
   'use strict';
   const kinds=new Set(['pen','line','rect','ellipse']);
+  const stampTools=typeof window!=='undefined'?window.fnsStampTools:
+    typeof require==='function'?require('./stamp-tools.js'):null;
+  const STAMP_EDGE=48,DEFAULT_SPACING=25,MAX_DABS=2400;
+
   const brushKinds=['solid','marker','pencil'];
   const brushTips=['round','flat','square'];
   const brushNameOk=n=>typeof n==='string'&&n.trim().length>0&&[...n].length<=60&&
@@ -52,7 +56,16 @@
       if(v.type!=='pen'||!brushKinds.includes(v.brush))return null;
       stroke.brush=v.brush;
     }
-    if(Object.hasOwn(v,'tip')){
+    if(v.tip==='stamp'||Object.hasOwn(v,'stamp')||Object.hasOwn(v,'spacing')){
+      if(v.type!=='pen'||v.tip!=='stamp')return null;
+      const stamp=stampTools?.clean(v.stamp);
+      if(!stamp)return null;
+      stroke.tip='stamp';stroke.stamp=stamp;
+      if(Object.hasOwn(v,'spacing')){
+        if(!integer(v.spacing,5,200))return null;
+        stroke.spacing=v.spacing;
+      }
+    }else if(Object.hasOwn(v,'tip')){
       if(v.type!=='pen'||!brushTips.includes(v.tip))return null;
       stroke.tip=v.tip;
     }
@@ -98,7 +111,30 @@
     }
     return Number.isFinite(x)?{x,y,r,b}:null;
   }
-  if(typeof module!=='undefined')module.exports={clean,bounds,cleanBrushPreset,cleanLayers,visibleSketch};
+  function resampleStamp(sample){
+    const {width:sw,height:sh,alpha}=sample||{};
+    if(!integer(sw,1,2048)||!integer(sh,1,2048)||!(alpha instanceof Uint8Array)||alpha.length!==sw*sh)return null;
+    const scale=Math.min(1,STAMP_EDGE/Math.max(sw,sh));
+    const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
+    const pixel=new Uint8Array(w*h),dx=sw/w,dy=sh/h;
+    // Area filtering retains fine texture rather than randomly skipping thin
+    // hairs in a Photoshop tip. Work is bounded by the validated source.
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const left=x*dx,right=Math.min(sw,(x+1)*dx),top=y*dy,bottom=Math.min(sh,(y+1)*dy);
+      let weighted=0;
+      for(let sy=Math.floor(top);sy<Math.ceil(bottom);sy++){
+        const py=Math.min(sy+1,bottom)-Math.max(sy,top);
+        for(let sx=Math.floor(left);sx<Math.ceil(right);sx++){
+          const px=Math.min(sx+1,right)-Math.max(sx,left);
+          weighted+=alpha[sy*sw+sx]*px*py;
+        }
+      }
+      pixel[y*w+x]=weighted>0?Math.max(1,Math.round(weighted/(dx*dy))):0;
+    }
+    const clean=stampTools?.clean({w,h,a:btoa(String.fromCharCode(...pixel))});
+    return clean?Object.freeze(clean):null;
+  }
+  if(typeof module!=='undefined')module.exports={clean,bounds,cleanBrushPreset,cleanLayers,visibleSketch,resampleStamp};
   if(typeof document==='undefined')return;
   const NS='http://www.w3.org/2000/svg';
   function svgEl(tag,attrs={}){
@@ -118,9 +154,9 @@
   };
   const labels={
     ru:{tools:'Рисование',hand:'Рука',select:'Выбрать и двигать',pen:'Перо',line:'Линия',rect:'Прямоугольник',ellipse:'Эллипс',erase:'Ластик',
-      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть файл кисти…',brushExport:'Сохранить кисть…',brushName:'Название кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushSaved:'Файл кисти сохранён.',brushSaveError:'Не удалось сохранить кисть.',brushOk:'Настройки кисти загружены.',brushError:'Нужен файл кисти FNS (.json), а не QR или ссылка.',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
+      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть ABR…',brushHeading:'Кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushOk:'Настройки кисти загружены.',brushError:'Нужен поддерживаемый локальный файл кистей ABR до 16 МиБ.',abrTip:'Кончики кистей ABR',abrBrush:'Кисть',abrReady:'Кистей загружено:',abrLimited:'Показано наконечников:',abrSkipped:'Пропущено:',abrHint:'Импорт растровых кончиков. Динамика и эффекты Photoshop не переносятся.',spacing:'Интервал отпечатков',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
     en:{tools:'Drawing',hand:'Hand',select:'Select and move',pen:'Pen',line:'Line',rect:'Rectangle',ellipse:'Ellipse',erase:'Eraser',
-      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open brush file…',brushExport:'Save brush…',brushName:'Brush name',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushSaved:'Brush file saved.',brushSaveError:'Could not save this brush.',brushOk:'Brush settings loaded.',brushError:'Choose an FNS brush JSON file, not a QR code or link.',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
+      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open ABR…',brushHeading:'Brushes',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushOk:'Brush settings loaded.',brushError:'Choose a supported local ABR brush file up to 16 MiB.',abrTip:'ABR brush tips',abrBrush:'Brush',abrReady:'Brushes loaded:',abrLimited:'Tips shown:',abrSkipped:'Skipped:',abrHint:'Imports sampled tips only. Photoshop dynamics and effects are not copied.',spacing:'Stamp spacing',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
   };
   const L=k=>(labels[document.documentElement.lang]||labels.en)[k]||k;
   const layer=svgEl('svg',{id:'fnsSketchLayer','aria-hidden':'true'});
@@ -178,59 +214,105 @@
   const brush=makeField('Brush','select'),opacity=makeField('Opacity','range',{min:10,max:100,value:100}),
     stabilizer=makeField('Stabilizer','range',{min:0,max:85,value:20}),
     pressure=makeField('Pressure','checkbox',{checked:true}),fill=makeField('Fill','checkbox'),
-    tip=makeField('Tip','select'),brushName=makeField('BrushName','text',{maxLength:60});
-  const fieldLabels={};
-  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,brushName})){
-    const label=document.createElement('label'),text=document.createElement('span');
-    label.append(text,n);brushPane.append(label);fieldLabels[key]=text;
-  }
-  for(const key of brushKinds)brush.add(new Option(L(key),key));
-  for(const key of brushTips)tip.add(new Option(L(key),key));
+    tip=makeField('Tip','select'),spacing=makeField('Spacing','range',{min:5,max:200,value:DEFAULT_SPACING});
+  const header=document.createElement('header'), brushHeading=document.createElement('span');
+  brushHeading.id='fnsSketchBrushHeading';
   const importer=document.createElement('button');importer.type='button';importer.id='fnsSketchBrushImport';
-  const exporter=document.createElement('button');exporter.type='button';exporter.id='fnsSketchBrushExport';
-  brushPane.append(importer,exporter);
-  const file=makeField('BrushFile','file',{accept:'.json,.fns-brush,application/json',hidden:true});
+  header.append(brushHeading,importer);
+  const pack=document.createElement('section'),packTitle=document.createElement('div'),tips=document.createElement('div');
+  pack.id='fnsSketchAbrPack';pack.hidden=true;
+  packTitle.id='fnsSketchAbrTitle';tips.id='fnsSketchAbrTips';
+  pack.setAttribute('aria-labelledby',packTitle.id);pack.append(packTitle,tips);
+  const brushProps=document.createElement('div');brushProps.id='fnsSketchBrushProps';
+  const fieldLabels={};
+  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,spacing})){
+    const label=document.createElement('label'),text=document.createElement('span');
+    label.append(text,n);brushProps.append(label);fieldLabels[key]=text;
+  }
+  const spacingLabel=spacing.closest('label');spacingLabel.hidden=true;
+  const showSpacing=()=>spacing.setAttribute('aria-valuetext',spacing.value+'%');
+  spacing.addEventListener('input',showSpacing);showSpacing();
+  brushPane.setAttribute('aria-labelledby',brushHeading.id);
+  brushPane.append(header,pack,brushProps);
+  for(const key of brushKinds)brush.add(new Option(L(key),key));
+  const abrOption=new Option(L('abrTip'),'abr');
+  abrOption.disabled=true;abrOption.hidden=true;brush.add(abrOption);
+  for(const key of brushTips)tip.add(new Option(L(key),key));
+  const file=makeField('BrushFile','file',{accept:'.abr',hidden:true});
   importer.addEventListener('click',()=>file.click());
+  let activeStamp=null,brushNames=[],brushImportJob=0;
+  function cleanTipName(v,limit=60){
+    return typeof v==='string'?[...v.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/gu,'').trim()].slice(0,limit).join(''):'';
+  }
+  function labelTips(){
+    Array.from(tips.children).forEach((el,i)=>{
+      const name=brushNames[i]||L('abrBrush')+' '+(i+1);
+      el.lastElementChild.textContent=name;el.title=name;
+    });
+  }
+  function selectStamp(stamp,index=-1){
+    cancelGesture();
+    activeStamp=stamp;
+    spacingLabel.hidden=abrOption.hidden=!stamp;
+    if(stamp)brush.value='abr';
+    else if(brush.value==='abr')brush.value='solid';
+    Array.from(tips.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    if(stamp&&active!=='pen')setMode('pen');
+  }
   const setPreset=p=>{
+    selectStamp(null);
     brush.value=p.brush;width.value=p.width;opacity.value=p.opacity;stabilizer.value=p.stabilizer;pressure.checked=p.pressure;
-    tip.value=p.tip||'round';brushName.value=p.name||'';
+    tip.value=p.tip||'round';
     value.textContent=width.value+' px';
   };
   brush.addEventListener('change',()=>setPreset(brushPresets[brush.value]||brushPresets.solid));
+  tip.addEventListener('change',()=>selectStamp(null));
   file.addEventListener('change',async()=>{
     const f=file.files?.[0];file.value='';
     if(!f)return;
+    const token=++brushImportJob;
     try{
-      if(f.size<2||f.size>4096)throw Error();
-      const p=cleanBrushPreset(JSON.parse(await f.text()));
-      if(!p)throw Error();
-      setPreset(p);status.textContent=L('brushOk');
-    }catch(_){status.textContent=L('brushError');}
+      if(/\.abr$/i.test(f.name)){
+        if(!window.fnsAbr||!stampTools||f.size<4||f.size>(window.fnsAbr.limits?.fileBytes||16*1024*1024))throw Error();
+        const bytes=new Uint8Array(await f.arrayBuffer());
+        if(token!==brushImportJob)return;
+        const parsed=window.fnsAbr.parse(bytes), supported=[];
+        for(const candidate of parsed.brushes.slice(0,32)){
+          const mask=resampleStamp(candidate);if(mask)supported.push({mask,name:cleanTipName(candidate.name)});
+        }
+        if(!supported.length)throw Error();
+        brushNames=supported.map(entry=>entry.name);
+        tips.replaceChildren(...supported.map(({mask},index)=>{
+          const b=document.createElement('button');b.type='button';b.className='sketch-abr-tip';b.dataset.abrIndex=index;
+          const thumb=stampTools.canvas(document,mask,'#242831');
+          if(thumb){thumb.className='sketch-abr-thumb';thumb.setAttribute('aria-hidden','true');b.append(thumb);}
+          const name=document.createElement('span');name.className='sketch-abr-name';b.append(name);
+          b.addEventListener('click',()=>selectStamp(mask,index));return b;
+        }));
+        packTitle.textContent=cleanTipName(f.name)||L('abrTip');
+        pack.hidden=false;labelTips();
+        selectStamp(supported[0].mask,0);
+        const skipped=(Number.isSafeInteger(parsed.skipped)?parsed.skipped:0)+parsed.brushes.length-supported.length;
+        const shown=parsed.truncated===true&&Number.isSafeInteger(parsed.total)&&parsed.total>=supported.length
+          ? L('abrLimited')+' '+supported.length+' / '+parsed.total
+          : L('abrReady')+' '+supported.length;
+        status.textContent=shown+(skipped?' · '+L('abrSkipped')+' '+skipped:'');
+      }else{
+        // Migration only: users can reuse an existing old local preset, but
+        // there is no editor, export action or preset creation UI.
+        if(!/\.(?:json|fns-brush)$/i.test(f.name)||f.size<2||f.size>4096)throw Error();
+        const p=cleanBrushPreset(JSON.parse(await f.text()));
+        if(token!==brushImportJob)return;
+        if(!p)throw Error();
+        setPreset(p);status.textContent=L('brushOk');
+      }
+    }catch(_){if(token===brushImportJob)status.textContent=L('brushError');}
   });
+  const currentSpacing=()=>integer(+spacing.value,5,200)?+spacing.value:DEFAULT_SPACING;
   function currentBrush(){
-    const name=brushName.value.trim()||L('brushDefault');
-    return {format:'fns.brush',version:1,name,brush:brush.value,tip:tip.value,
+    return {format:'fns.brush',version:1,name:L('brushDefault'),brush:brushKinds.includes(brush.value)?brush.value:'solid',tip:tip.value,
       color:color.value,width:Number(width.value),opacity:Number(opacity.value),stabilizer:Number(stabilizer.value),pressure:pressure.checked};
   }
-  exporter.addEventListener('click',async()=>{
-    const preset=currentBrush();
-    delete preset.color; // A shared tip does not force the recipient's ink color.
-    if(!cleanBrushPreset(preset)){status.textContent=L('brushSaveError');return;}
-    exporter.disabled=true;
-    try{
-      const title=preset.name.replace(/[\\/:*?"<>|]/g,'').trim()||L('brushDefault');
-      if(window.fnsWin.native){
-        const saved=await window.fnsWin.export(title,preset,'fns-brush');
-        if(!saved)return;
-      }else{
-        const blob=new Blob([JSON.stringify(preset,null,2)],{type:'application/json'});
-        const a=document.createElement('a'),url=URL.createObjectURL(blob);
-        a.href=url;a.download=title+'.fns-brush';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-      }
-      status.textContent=L('brushSaved');
-    }catch(_){status.textContent=L('brushSaveError');}
-    finally{exporter.disabled=false;}
-  });
   const layerPane=document.createElement('section');layerPane.id='fnsSketchLayers';layerPane.className='sketch-tool-row sketch-brush-settings';layerPane.hidden=true;
   const layerToggle=button('layers',()=>{layerPane.hidden=!layerPane.hidden;if(!layerPane.hidden)brushPane.hidden=true;sync();});
   layerToggle.setAttribute('aria-controls',layerPane.id);
@@ -281,9 +363,10 @@
     for(const [key,b] of Object.entries(btns))if(key!=='tool'){b.title=L(key);b.setAttribute('aria-label',L(key));}
     color.setAttribute('aria-label',L('color'));width.setAttribute('aria-label',L('width'));
     for(const [key,el] of Object.entries(fieldLabels))el.textContent=L(key);
-    for(const opt of brush.options)opt.textContent=L(opt.value);
+    for(const opt of brush.options)opt.textContent=L(opt===abrOption?'abrTip':opt.value);
     for(const opt of tip.options)opt.textContent=L(opt.value);
-    importer.textContent=L('brushImport');exporter.textContent=L('brushExport');brushName.placeholder=L('brushDefault');
+    importer.textContent=L('brushImport');importer.title=L('abrHint');brushHeading.textContent=L('brushHeading');
+    tips.setAttribute('aria-label',L('abrTip'));labelTips();
     layerSelect.setAttribute('aria-label',L('layer'));layerName.setAttribute('aria-label',L('layerName'));
     layerAdd.textContent=L('addLayer');visibility.textContent=L(canSee(layerId)?'hideLayer':'showLayer');
     raise.textContent=L('raiseLayer');lower.textContent=L('lowerLayer');
@@ -309,7 +392,47 @@
     wrap.dataset.sketchMode=active;
     labelTools();
   }
-  function node(s){
+  let stampCache=new WeakMap(),previewFrame=0;
+  function stampRaster(s,useCache){
+    if(useCache&&stampCache.has(s))return stampCache.get(s);
+    const raw=stampTools?.canvas(document,s.stamp,s.color);
+    if(!raw)return null;
+    const r=bounds([s]),w=Math.ceil(r.r-r.x+2),h=Math.ceil(r.b-r.y+2);
+    // Extremely long imported coordinates cannot request a giant backing
+    // bitmap. A normal stroke rasterizes at native board size.
+    const side=useCache?768:576;
+    const scale=Math.min(1,side/Math.max(w,h)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.ceil(w*scale));canvas.height=Math.max(1,Math.ceil(h*scale));
+    const ctx=canvas.getContext('2d');if(!ctx)return null;
+    ctx.setTransform(scale,0,0,scale,0,0);
+    const spacing=s.spacing??DEFAULT_SPACING;
+    const pts=s.points.map(([x,y],i)=>({x:x-r.x+1,y:y-r.y+1,pressure:s.pressure?(.28+.72*s.pressure[i]/100):1}));
+    const paint=(x,y,p)=>stampTools.dab(ctx,raw,x,y,s.width,p);
+    paint(pts[0].x,pts[0].y,pts[0].pressure);
+    let len=0;
+    for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+    const samplingWidth=Math.max(s.width,(len/MAX_DABS)*100/spacing);
+    let carry=0,painted=0;
+    const step=(x,y,p)=>{if(painted<MAX_DABS){paint(x,y,p);painted++;}};
+    for(let i=1;i<pts.length&&painted<MAX_DABS;i++)
+      carry=stampTools.segment(pts[i-1],pts[i],samplingWidth,spacing,carry,step,MAX_DABS-painted);
+    const image={class:'sketch-abr-stroke',x:r.x-1,y:r.y-1,width:canvas.width/scale,height:canvas.height/scale,
+      href:canvas.toDataURL('image/png'),opacity:(s.opacity??100)/100};
+    if(useCache)stampCache.set(s,image);
+    return image;
+  }
+  function repaintPreview(s){
+    if(!s.stamp){preview.replaceChildren(node(s,false));return;}
+    if(!previewFrame)previewFrame=requestAnimationFrame(()=>{
+      previewFrame=0;
+      if(pen?.stroke===s)preview.replaceChildren(node(s,false));
+    });
+  }
+  function node(s,useCache=true){
+    if(s.stamp){
+      const raster=stampRaster(s,useCache);
+      if(raster)return svgEl('image',raster);
+    }
     const [a,z]=[s.points[0],s.points.at(-1)];
     const common={fill:s.fill?s.color:'none',stroke:s.color,'stroke-width':s.width,'stroke-linecap':'round','stroke-linejoin':'round'};
     if(s.opacity!=null)common.opacity=s.opacity/100;
@@ -374,7 +497,7 @@
     const b=target();
     if(activeBoard!==b){
       if(pen)end(null,true);
-      activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';
+      activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';stampCache=new WeakMap();
       render();sync();
     }
     size();
@@ -480,13 +603,17 @@
       const ink=Number(opacity.value);
       if(ink!==100)sample.opacity=ink;
       if(active==='pen'){
-        if(brush.value!=='solid'||tip.value!=='round')sample.brush=brush.value;
-        if(tip.value!=='round')sample.tip=tip.value;
+        if(activeStamp){
+          sample.tip='stamp';sample.stamp=activeStamp;sample.spacing=currentSpacing();
+        }else{
+          if(brush.value!=='solid'||tip.value!=='round')sample.brush=brush.value;
+          if(tip.value!=='round')sample.tip=tip.value;
+        }
         pen.smooth=Number(stabilizer.value);
         if(pressure.checked&&e.pointerType==='pen')sample.pressure=[penForce(e)];
       }
       if((active==='rect'||active==='ellipse')&&fill.checked)sample.fill=true;
-      pen.stroke=sample;preview.replaceChildren(node(sample));
+      pen.stroke=sample;repaintPreview(sample);
     }
     if(active==='select'){
       selected=at(arr,p);pen.index=selected;drawSelection(arr);
@@ -535,12 +662,13 @@
       pen.stroke.points.push(p);
       if(pen.stroke.pressure)pen.stroke.pressure.push(final&&e.pressure===0?pen.stroke.pressure.at(-1):penForce(e));
     }else pen.stroke.points[1]=p;
-    preview.replaceChildren(node(pen.stroke));
+    repaintPreview(pen.stroke);
   }
   function end(e,abort){
     if(!pen||(e&&e.pointerId!==pen.id))return;
     if(e){if(!abort)drag(e,true);else take(e);}
     const last=pen;pen=null;
+    if(previewFrame){cancelAnimationFrame(previewFrame);previewFrame=0;}
     try{if(wrap.hasPointerCapture(last.id))wrap.releasePointerCapture(last.id);}catch(_){}
     preview.replaceChildren();
     if(last.mode==='select'&&last.index>=0){
@@ -593,6 +721,6 @@
   new MutationObserver(updateBoard).observe(board,{attributes:true,attributeFilter:['style'],childList:true});
   new MutationObserver(updateBoard).observe(logo,{characterData:true,childList:true,subtree:true});
   new MutationObserver(labelTools).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.fnsSketch=Object.freeze({clean,bounds,cleanLayers,visibleSketch,current:()=>target()?.sketch||[],currentLayers:()=>target()?.sketchLayers,currentBrush,boardChanged:updateBoard,cancelGesture});
+  window.fnsSketch=Object.freeze({clean,bounds,cleanLayers,visibleSketch,current:()=>target()?.sketch||[],currentLayers:()=>target()?.sketchLayers,currentBrush,currentStamp:()=>activeStamp,currentSpacing,boardChanged:updateBoard,cancelGesture});
   sync();
 })();

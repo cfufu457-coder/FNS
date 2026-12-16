@@ -53,3 +53,12 @@ body.atlas #fnsNoteDrawCursor[data-pen=true]{background:#171923}
 @media(any-pointer:coarse){
  body.atlas #fnsNoteDrawDialog :is(button,input[type=color]){min-height:44px}
 }
+#fnsNoteDrawLayerBox{border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 8px;min-width:0}
+#fnsNoteDrawLayerBox summary{cursor:pointer;padding:4px;list-style-position:inside}
+#fnsNoteDrawLayerTools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;padding:4px 0}
+#fnsNoteDrawLayerTools>select,#fnsNoteDrawLayerTools label>select{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:7px;min-height:32px;max-width:100%}
+#fnsNoteDrawLayerTools label{display:flex;align-items:center;gap:4px}
+#fnsNoteDrawLayerTools input[type=range]{width:70px}
+#fnsNoteDrawShape{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:7px;min-height:32px;max-width:100%}
+body.atlas #fnsNoteDrawDialog [hidden]{display:none!important}
+body.atlas #fnsNoteDrawDialog button{touch-action:manipulation}

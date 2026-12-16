@@ -666,7 +666,7 @@ fn rejects_future_backup_format_and_bad_font_or_reminder_without_new_data() {
     assert_eq!(store.load().unwrap(), None);
     for (field, invalid) in [
         ("/app", json!("another")),
-        ("/version", json!(4)),
+        ("/version", json!(5)),
         ("/format", json!("before")),
         ("/planner/items/0/date", json!("2100-02-29")),
         ("/planner/items/1/time", Value::Null),
@@ -704,16 +704,7 @@ fn export_refuses_format_suffix_mismatch_and_keeps_existing_content() {
     assert!(export(&dir.0.join("First.txt"), "Импорт".as_bytes()).is_ok());
     assert!(export(&dir.0.join("First.md"), "Импорт".as_bytes()).is_ok());
     assert!(export(&dir.0.join("Bad.md"), &[0xff]).is_err());
-    let brush = serde_json::to_vec(
-        &json!({"format":"fns.brush","version":1,"name":"Pencil","tip":"round",
-        "brush":"pencil","width":4,"opacity":70,"stabilizer":14,"pressure":true}),
-    )
-    .unwrap();
-    let path = dir.0.join("Pencil.fns-brush");
-    assert!(export(&path, &brush).is_ok());
-    assert_eq!(std::fs::read(&path).unwrap(), brush);
-    assert!(export(&path, b"{}").is_err());
-    assert_eq!(std::fs::read(&path).unwrap(), brush);
+    assert!(export(&dir.0.join("Deprecated.fns-brush"), b"{}").is_err());
 }
 
 const PIXEL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2AxkAAAAASUVORK5CYII=";
@@ -1152,4 +1143,173 @@ fn rich_transfers_keep_inactive_slides_settings_and_days() {
     let mut malformed = board;
     malformed["board"]["notes"][0]["slides"][0]["title"] = json!("🧪".repeat(161));
     assert!(validate_export_board(&malformed).is_err());
+}
+
+// The current app can recover its own stamp, and a downgraded backup never
+// presents itself as a lossy "successful" import.
+#[test]
+fn stamp_transfer_keeps_exact_alpha_rich_notes_and_daily_in_v4() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    assert_eq!(store.load().unwrap(), None);
+    let mut backup = portable();
+    backup["version"] = json!(4);
+    backup["settings"]["defaultCardColor"] = json!("#33ee99");
+    backup["days"] = json!({"2026-12-15":day("Day","notes",Value::Null,false)});
+    backup["boards"][0]["notes"][0]["cardColor"] = json!("#19ac7d");
+    backup["boards"][0]["sketchLayers"] = json!([{"id":0,"name":"INK","visible":true}]);
+    let stroke = json!({"type":"pen","tip":"stamp","brush":"pencil","width":27,"color":"#125588",
+        "opacity":65,"pressure":[15,85],"spacing":45,"layer":0,
+        "points":[[12,34],[100,110]],"stamp":{"w":2,"h":3,"a":"QIB//3AA"}});
+    backup["boards"][0]["sketch"] = json!([stroke]);
+    assert!(validate_export_workspace(&backup).is_ok());
+    let board = json!({"app":"FNS","format":"fns-board","version":3,"board":backup["boards"][0]});
+    assert!(validate_export_board(&board).is_ok());
+    let current = json!({"boards":[]});
+    for expected in [backup.clone(), board.clone()] {
+        let restored = store
+            .import(current.clone(), expected.clone(), "Copy".into(), 1.0, 0.0)
+            .unwrap();
+        assert_eq!(restored["boards"][0]["sketch"][0], stroke);
+        assert_eq!(
+            restored["boards"][0]["notes"][0]["cardColor"],
+            json!("#19ac7d")
+        );
+        if expected["format"] == "fns-workspace" {
+            assert_eq!(restored["days"], backup["days"]);
+            assert_eq!(restored["settings"]["defaultCardColor"], json!("#33ee99"));
+            store.save(restored.clone()).unwrap();
+            assert_eq!(store.load().unwrap(), Some(restored));
+        }
+    }
+
+    for version in [1, 2, 3] {
+        let mut old = backup.clone();
+        old["version"] = json!(version);
+        assert!(validate_export_workspace(&old).is_err());
+        assert!(
+            store
+                .import(current.clone(), old, "Copy".into(), 1.0, 0.0)
+                .is_err()
+        );
+    }
+    let mut older_board = board.clone();
+    older_board["version"] = json!(2);
+    for legacy in [
+        older_board,
+        json!({"app":"FNS","board":board["board"]}),
+        board["board"].clone(),
+        json!({"boards":[board["board"]]}),
+    ] {
+        assert!(validate_export_board(&legacy).is_err());
+        assert!(
+            store
+                .import(current.clone(), legacy, "Copy".into(), 1.0, 0.0)
+                .is_err()
+        );
+    }
+
+    let mut old = portable();
+    for version in [1, 2, 3] {
+        old["version"] = json!(version);
+        assert!(validate_export_workspace(&old).is_ok());
+        assert!(
+            store
+                .import(current.clone(), old.clone(), "Copy".into(), 1.0, 0.0)
+                .is_ok()
+        );
+    }
+    let rich_board = json!({"app":"FNS","format":"fns-board","version":2,
+        "board":{"notes":[],"links":[],"sketch":[{"type":"pen","color":"#125588","width":8,
+          "tip":"round","brush":"marker","opacity":60,"points":[[21,39]]}]}});
+    let simple_board = json!({"app":"FNS","board":{"notes":[],"links":[],"sketch":[{"type":"pen",
+        "color":"#125588","width":8,"points":[[21,39]]}]}});
+    for old in [rich_board, simple_board] {
+        assert!(validate_export_board(&old).is_ok());
+        assert!(
+            store
+                .import(current.clone(), old, "Copy".into(), 1.0, 0.0)
+                .is_ok()
+        );
+    }
+}
+
+#[test]
+fn stamps_reject_malformed_or_ambiguous_alpha_without_mutating_current() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    assert_eq!(store.load().unwrap(), None);
+    let current = db();
+    store.save(current.clone()).unwrap();
+    let exact = fs::read(dir.0.join(DATA)).unwrap();
+    let base = json!({"type":"pen","tip":"stamp","points":[[1,2],[3,4]],"width":20,"color":"#ab1234",
+        "stamp":{"w":1,"h":1,"a":"gA=="}});
+    let envelope = |stroke| {
+        json!({"app":"FNS","format":"fns-board","version":3,
+        "board":{"notes":[],"links":[],"sketch":[stroke]}})
+    };
+    assert!(validate_export_board(&envelope(base.clone())).is_ok());
+
+    let mut invalid = vec![];
+    for stamp in [
+        Value::Null,
+        json!({"w":0,"h":1,"a":"gA=="}),
+        json!({"w":49,"h":1,"a":"gA=="}),
+        json!({"w":1,"h":99999999999_u64,"a":"gA=="}),
+        json!({"w":1.5,"h":1,"a":"gA=="}),
+        json!({"w":"1","h":1,"a":"gA=="}),
+        json!({"w":1,"h":1,"a":"AA=="}),
+        json!({"w":1,"h":1,"a":"gB=="}),
+        json!({"w":1,"h":1,"a":"gA"}),
+        json!({"w":1,"h":1,"a":"gA+/"}),
+        json!({"w":1,"h":1,"a":"gA=?"}),
+        json!({"w":1,"h":1,"a":"gA==\n"}),
+        json!({"w":2,"h":1,"a":"gA=="}),
+        json!({"w":1,"h":1,"a":"gA==","extra":0}),
+        json!({"w":1,"h":1,"href":"gA=="}),
+    ] {
+        let mut stroke = base.clone();
+        stroke["stamp"] = stamp;
+        invalid.push(stroke);
+    }
+    for spacing in [json!(4), json!(201), json!(10.5), json!(null), json!("25")] {
+        let mut stroke = base.clone();
+        stroke["spacing"] = spacing;
+        invalid.push(stroke);
+    }
+    for (field, value) in [
+        ("tip", json!("round")),
+        ("type", json!("line")),
+        ("tip", Value::Null),
+    ] {
+        let mut stroke = base.clone();
+        stroke[field] = value;
+        invalid.push(stroke);
+    }
+    let mut absent = base.clone();
+    absent.as_object_mut().unwrap().remove("stamp");
+    invalid.push(absent);
+    let spacing_only =
+        json!({"type":"pen","width":8,"color":"#111111","points":[[1,2]],"spacing":5});
+    invalid.push(spacing_only);
+    for stroke in invalid {
+        let board = envelope(stroke.clone());
+        assert!(validate_export_board(&board).is_err(), "{stroke}");
+        assert!(
+            store
+                .import(current.clone(), board, "Copy".into(), 1.0, 0.0)
+                .is_err(),
+            "{stroke}"
+        );
+        let mut updated = current.clone();
+        updated["boards"][0]["sketch"] = json!([stroke]);
+        assert!(store.save(updated).is_err(), "{stroke}");
+    }
+    assert_eq!(fs::read(dir.0.join(DATA)).unwrap(), exact);
+    assert_eq!(store.load().unwrap(), Some(current));
+
+    let mut maximal = base;
+    maximal["stamp"] = json!({"w":48,"h":48,"a":"AQID".repeat(768)});
+    maximal["spacing"] = json!(200);
+    assert!(validate_export_board(&envelope(maximal)).is_ok());
 }

@@ -34,8 +34,9 @@ function hubPlacement(boards) {
 }
 
 const WORKSPACE_FORMAT = 'fns-workspace';
-const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3;
-const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2;
+const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3,
+  WORKSPACE_STAMP_VERSION = 4;
+const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2, BOARD_STAMP_VERSION = 3;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
@@ -105,6 +106,14 @@ function mergeTransferDays(live, incoming) {
 
 // Older renderers would silently drop these optional fields. Use an explicit
 // version only for files that need it so ordinary exports stay backward compatible.
+function boardNeedsStampTransfer(board) {
+  return Array.isArray(board?.sketch) && board.sketch.some(stroke => stroke && typeof stroke === 'object' &&
+    (Object.hasOwn(stroke,'stamp') || Object.hasOwn(stroke,'spacing') || stroke.tip === 'stamp'));
+}
+function workspaceNeedsStampTransfer(value) {
+  return Array.isArray(value.boards) && value.boards.some(boardNeedsStampTransfer);
+}
+
 function boardNeedsRichTransfer(board) {
   return !!(board && (Object.hasOwn(board,'sketchLayers') ||
     (Array.isArray(board.sketch) && board.sketch.some(stroke=>stroke && typeof stroke==='object' &&
@@ -126,16 +135,20 @@ function transferVersion(value) {
     throw new Error(transferLabel('version'));
   }
   if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) {
-    if (workspaceNeedsRichTransfer(value) || boardNeedsRichTransfer(value.board ?? value)) throw new Error(transferLabel('version'));
+    if (workspaceNeedsStampTransfer(value) || boardNeedsStampTransfer(value.board ?? value) ||
+        workspaceNeedsRichTransfer(value) || boardNeedsRichTransfer(value.board ?? value)) throw new Error(transferLabel('version'));
     return false;
   }
-  if (value.app === 'FNS' && value.format === BOARD_FORMAT && value.version === BOARD_RICH_VERSION &&
+  if (value.app === 'FNS' && value.format === BOARD_FORMAT &&
+      [BOARD_RICH_VERSION, BOARD_STAMP_VERSION].includes(value.version) &&
+      (value.version === BOARD_STAMP_VERSION || !boardNeedsStampTransfer(value.board)) &&
       value.board && typeof value.board === 'object' && !Array.isArray(value.board) && Object.keys(value).length===4) return false;
   if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT ||
-      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION].includes(value.version) ||
+      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION, WORKSPACE_STAMP_VERSION].includes(value.version) ||
       !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes') ||
       (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length) ||
-      (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value))) {
+      (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value)) ||
+      (value.version < WORKSPACE_STAMP_VERSION && workspaceNeedsStampTransfer(value))) {
     throw new Error(transferLabel('version'));
   }
   return true;
@@ -320,7 +333,11 @@ async function exportBoard() {
   const source=db.boards.find(b=>b.id===state.id);
   const layers=window.fnsSketch?.currentLayers?.()??source?.sketchLayers;
   if(layers?.length || (source && Object.hasOwn(source,'sketchLayers')))content.board.sketchLayers=layers;
-  if(boardNeedsRichTransfer(content.board)){content.format=BOARD_FORMAT;content.version=BOARD_RICH_VERSION;}
+  if (boardNeedsStampTransfer(content.board)) {
+    content.format=BOARD_FORMAT; content.version=BOARD_STAMP_VERSION;
+  } else if (boardNeedsRichTransfer(content.board)) {
+    content.format=BOARD_FORMAT; content.version=BOARD_RICH_VERSION;
+  }
   if (FNS_NATIVE) return window.fnsWin.export(state.name, content);
   const blob = new Blob([JSON.stringify(content)], {type: 'application/json'});
   if (blob.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
@@ -339,9 +356,10 @@ function makeWorkspace() {
   const withDays = Object.keys(days).length > 0;
   const settings = portableSettings(db.settings);
   if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
-  const rich=workspaceNeedsRichTransfer({settings,boards:db.boards});
-  const content = {app:'FNS', format:WORKSPACE_FORMAT,
-    version:rich ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
+  const file = {settings, boards:db.boards};
+  const version = workspaceNeedsStampTransfer(file) ? WORKSPACE_STAMP_VERSION :
+    workspaceNeedsRichTransfer(file) ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION;
+  const content = {app:'FNS', format:WORKSPACE_FORMAT, version,
     boards: db.boards, boardLinks: db.boardLinks, settings,
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
   if (withDays) content.days = days;

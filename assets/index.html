@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IoBgTopQiNjbfQVzBle+sN3Qxep+CF7c2ZHcIVxtd7o=' 'sha256-yENcu5Lo9A+8rDfFLWr+fInOONTMrmXbLF1NTTU6nhA=' 'sha256-oDmxKrp3AUFpx2j4ATDRPWHzQJYm6S2I7c/6EC1N/i8=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IoBgTopQiNjbfQVzBle+sN3Qxep+CF7c2ZHcIVxtd7o=' 'sha256-yENcu5Lo9A+8rDfFLWr+fInOONTMrmXbLF1NTTU6nhA=' 'sha256-fBdDZIah2hwZvCFCxK6iVpWgtwFrfYHUj0glst2LRPw=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -2282,15 +2282,112 @@ body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools .sket
 #fnsSketchTools .sketch-brush-settings label{display:flex;align-items:center;gap:6px;min-height:34px}
 #fnsSketchTools .sketch-brush-settings input[type=range]{width:70px;accent-color:var(--des-accent,#ffd27e)}
 #fnsSketchTools .sketch-brush-settings select{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:3px}
-#fnsSketchBrushImport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
 #fnsSketchLayers>button{padding-inline:7px;min-height:36px;font:inherit;border-color:var(--des-border,#3b4150)}
 #fnsSketchLayerName{width:min(118px,35vw);min-height:34px;background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
-#fnsSketchBrushExport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
-#fnsSketchBrushName{width:min(112px,32vw);background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
 /* The dock uses one bounded track; popovers cannot widen the canvas toolbar. */
 #fnsSketchTools{width:min(780px,calc(100% - 20px));grid-template-columns:minmax(0,1fr);justify-items:center}
 #fnsSketchTools .sketch-tool-row{min-width:0;justify-self:center}
 @media (max-width:540px){#fnsSketchTools{width:calc(100% - 12px)}}
+
+/* The brush pane and pack scroll inside the existing dock, without changing
+   the board coordinate system or making the toolbar exceed the viewport. */
+#fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])){
+ max-height:calc(100% - 18px);grid-template-rows:auto auto minmax(0,1fr) auto
+}
+#fnsSketchTools #fnsSketchBrushSettings[hidden],#fnsSketchTools #fnsSketchAbrPack[hidden],
+#fnsSketchTools #fnsSketchBrushSettings [hidden]{display:none!important}
+/* Keep the live status mounted for assistive tech, without laying out a blank row. */
+#fnsSketchTools .sketch-status:empty{position:absolute;width:1px;height:1px;overflow:hidden}
+#fnsSketchTools #fnsSketchBrushSettings:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:stretch;align-content:start;
+ width:min(520px,100%);min-height:0;max-height:100%;padding:11px;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px;touch-action:pan-y;
+ color:var(--des-text,#f5f6f9);background:var(--des-panel,#1c2028)
+}
+#fnsSketchTools #fnsSketchBrushSettings>header{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;min-width:0
+}
+#fnsSketchTools #fnsSketchBrushHeading{
+ margin:0;color:var(--des-text,#f5f6f9);font:700 calc(15px * var(--des-scale,1))/1.3 var(--des-font,Montserrat,system-ui,sans-serif);
+ overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushImport{
+ display:inline-flex;align-items:center;justify-self:start;gap:6px;width:auto;min-width:44px;min-height:44px;
+ padding:6px 11px;border:1px solid var(--des-border,#3b4150);
+ color:var(--des-text,#f5f6f9);background:var(--des-card,#232732);font:650 calc(12px * var(--des-scale,1))/1.35 var(--des-font,Montserrat,system-ui,sans-serif);
+ text-align:start;overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushImport:hover{border-color:var(--des-accent,#ffd27e)}
+#fnsSketchTools #fnsSketchAbrPack:not([hidden]){
+ display:grid;gap:7px;min-width:0;padding:9px 0;border-block:1px solid var(--des-border,#3b4150)
+}
+#fnsSketchTools #fnsSketchAbrTitle{
+ margin:0;color:var(--des-muted,#adb6ca);font:650 calc(12px * var(--des-scale,1))/1.35 var(--des-font,Montserrat,system-ui,sans-serif);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0
+}
+#fnsSketchTools #fnsSketchAbrTips{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-tip{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:stretch;
+ min-width:0;min-height:44px;gap:6px;padding:5px 5px 7px;border:1px solid var(--des-border,#3b4150);
+ background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);text-align:start;
+ font:650 calc(11px * var(--des-scale,1))/1.28 var(--des-font,Montserrat,system-ui,sans-serif)
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-tip[aria-pressed=true]{
+ border-color:var(--des-accent,#ffd27e);
+ box-shadow:inset 0 0 0 1px var(--des-accent,#ffd27e)
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-tip:hover:not([aria-pressed=true]){
+ background:color-mix(in srgb,var(--des-text,#f5f6f9) 9%,var(--des-card,#232732))
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-thumb{
+ display:block;width:100%;height:44px;object-fit:contain;
+ border-radius:5px;background:#edf0f5;pointer-events:none
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-name{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ min-width:0;margin-inline:2px;white-space:normal;overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushProps{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;min-width:0
+}
+#fnsSketchTools #fnsSketchBrushProps label{
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:center;align-items:center;gap:5px;
+ min-width:0;min-height:44px;padding:5px 8px;border:1px solid var(--des-border,#3b4150);
+ border-radius:8px;color:var(--des-text,#f5f6f9);
+ font:600 calc(12px * var(--des-scale,1))/1.3 var(--des-font,Montserrat,system-ui,sans-serif);
+ overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushProps label:has(>input[type=checkbox]){
+ grid-template-columns:minmax(0,1fr) auto
+}
+#fnsSketchTools #fnsSketchBrushProps select,
+#fnsSketchTools #fnsSketchBrushProps input[type=range]{width:100%;min-width:0;margin:0}
+#fnsSketchTools #fnsSketchBrushProps input[type=range]{min-height:23px}
+#fnsSketchTools #fnsSketchBrushProps input[type=checkbox]{width:17px;height:17px;margin:0}
+@media(max-width:500px){
+ #fnsSketchTools #fnsSketchAbrTips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #fnsSketchTools #fnsSketchBrushSettings:not([hidden]){padding:9px;gap:8px}
+}
+/* The board zoom bar remains usable beside a long pack. On short screens,
+   keep the brush switch, size, colour and layers in one compact upper row. */
+@media(max-width:1060px){
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])){
+  max-height:calc(100% - 68px - env(safe-area-inset-bottom,0px))
+ }
+}
+#fnsSketchTools #fnsSketchMainTools button[data-sketch=brush][aria-expanded=true]{
+ border-color:var(--des-accent,#ffd27e)
+}
+@media(max-height:460px){
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])){
+  grid-template-rows:auto minmax(0,1fr) auto
+ }
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])) > button[data-sketch=tool],
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])) > #fnsSketchMainTools >
+  button:not([data-sketch=brush],[data-sketch=layers]){display:none}
+}
 
 /* Presentation editing is a separate, local pane; never restyle note HTML. */
 #fnsPresentation[hidden],#fnsSlideConfirm[hidden]{display:none!important}
@@ -3390,6 +3487,15 @@ body.atlas #fnsNoteDrawCursor[data-pen=true]{background:#171923}
 @media(any-pointer:coarse){
  body.atlas #fnsNoteDrawDialog :is(button,input[type=color]){min-height:44px}
 }
+#fnsNoteDrawLayerBox{border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 8px;min-width:0}
+#fnsNoteDrawLayerBox summary{cursor:pointer;padding:4px;list-style-position:inside}
+#fnsNoteDrawLayerTools{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;padding:4px 0}
+#fnsNoteDrawLayerTools>select,#fnsNoteDrawLayerTools label>select{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:7px;min-height:32px;max-width:100%}
+#fnsNoteDrawLayerTools label{display:flex;align-items:center;gap:4px}
+#fnsNoteDrawLayerTools input[type=range]{width:70px}
+#fnsNoteDrawShape{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:7px;min-height:32px;max-width:100%}
+body.atlas #fnsNoteDrawDialog [hidden]{display:none!important}
+body.atlas #fnsNoteDrawDialog button{touch-action:manipulation}
 
 
 </style>
@@ -5211,8 +5317,9 @@ function hubPlacement(boards) {
 }
 
 const WORKSPACE_FORMAT = 'fns-workspace';
-const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3;
-const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2;
+const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3,
+  WORKSPACE_STAMP_VERSION = 4;
+const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2, BOARD_STAMP_VERSION = 3;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
@@ -5282,6 +5389,14 @@ function mergeTransferDays(live, incoming) {
 
 // Older renderers would silently drop these optional fields. Use an explicit
 // version only for files that need it so ordinary exports stay backward compatible.
+function boardNeedsStampTransfer(board) {
+  return Array.isArray(board?.sketch) && board.sketch.some(stroke => stroke && typeof stroke === 'object' &&
+    (Object.hasOwn(stroke,'stamp') || Object.hasOwn(stroke,'spacing') || stroke.tip === 'stamp'));
+}
+function workspaceNeedsStampTransfer(value) {
+  return Array.isArray(value.boards) && value.boards.some(boardNeedsStampTransfer);
+}
+
 function boardNeedsRichTransfer(board) {
   return !!(board && (Object.hasOwn(board,'sketchLayers') ||
     (Array.isArray(board.sketch) && board.sketch.some(stroke=>stroke && typeof stroke==='object' &&
@@ -5303,16 +5418,20 @@ function transferVersion(value) {
     throw new Error(transferLabel('version'));
   }
   if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) {
-    if (workspaceNeedsRichTransfer(value) || boardNeedsRichTransfer(value.board ?? value)) throw new Error(transferLabel('version'));
+    if (workspaceNeedsStampTransfer(value) || boardNeedsStampTransfer(value.board ?? value) ||
+        workspaceNeedsRichTransfer(value) || boardNeedsRichTransfer(value.board ?? value)) throw new Error(transferLabel('version'));
     return false;
   }
-  if (value.app === 'FNS' && value.format === BOARD_FORMAT && value.version === BOARD_RICH_VERSION &&
+  if (value.app === 'FNS' && value.format === BOARD_FORMAT &&
+      [BOARD_RICH_VERSION, BOARD_STAMP_VERSION].includes(value.version) &&
+      (value.version === BOARD_STAMP_VERSION || !boardNeedsStampTransfer(value.board)) &&
       value.board && typeof value.board === 'object' && !Array.isArray(value.board) && Object.keys(value).length===4) return false;
   if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT ||
-      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION].includes(value.version) ||
+      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION, WORKSPACE_STAMP_VERSION].includes(value.version) ||
       !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes') ||
       (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length) ||
-      (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value))) {
+      (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value)) ||
+      (value.version < WORKSPACE_STAMP_VERSION && workspaceNeedsStampTransfer(value))) {
     throw new Error(transferLabel('version'));
   }
   return true;
@@ -5497,7 +5616,11 @@ async function exportBoard() {
   const source=db.boards.find(b=>b.id===state.id);
   const layers=window.fnsSketch?.currentLayers?.()??source?.sketchLayers;
   if(layers?.length || (source && Object.hasOwn(source,'sketchLayers')))content.board.sketchLayers=layers;
-  if(boardNeedsRichTransfer(content.board)){content.format=BOARD_FORMAT;content.version=BOARD_RICH_VERSION;}
+  if (boardNeedsStampTransfer(content.board)) {
+    content.format=BOARD_FORMAT; content.version=BOARD_STAMP_VERSION;
+  } else if (boardNeedsRichTransfer(content.board)) {
+    content.format=BOARD_FORMAT; content.version=BOARD_RICH_VERSION;
+  }
   if (FNS_NATIVE) return window.fnsWin.export(state.name, content);
   const blob = new Blob([JSON.stringify(content)], {type: 'application/json'});
   if (blob.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
@@ -5516,9 +5639,10 @@ function makeWorkspace() {
   const withDays = Object.keys(days).length > 0;
   const settings = portableSettings(db.settings);
   if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
-  const rich=workspaceNeedsRichTransfer({settings,boards:db.boards});
-  const content = {app:'FNS', format:WORKSPACE_FORMAT,
-    version:rich ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
+  const file = {settings, boards:db.boards};
+  const version = workspaceNeedsStampTransfer(file) ? WORKSPACE_STAMP_VERSION :
+    workspaceNeedsRichTransfer(file) ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION;
+  const content = {app:'FNS', format:WORKSPACE_FORMAT, version,
     boards: db.boards, boardLinks: db.boardLinks, settings,
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
   if (withDays) content.days = days;
@@ -12527,10 +12651,252 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }).catch(()=>{notice=7;}).finally(()=>{busy=false;labels();});
 })();
 
+/* Local Adobe Brush sampled-tip reader. Format interoperability references:
+   https://github.com/focale-editor/abrkit/blob/main/docs/ABR.md (modern samp)
+   Adobe Photoshop 6.0 File Formats Specification, tables 3-4/3-6 (legacy).
+   Descriptors, patterns, UUIDs, and preset actions are deliberately not imported. */
+(() => {
+  'use strict';
+  const limits=Object.freeze({fileBytes:16*1024*1024,maxSide:2048,maxBrushes:32,alphaBytes:8*1024*1024});
+  const maxSections=256,maxRecords=512,maxTail=8;
+  const corrupt=()=>{throw new RangeError('Corrupt ABR sampled brush');};
+  const unsupported=()=>{throw new RangeError('Unsupported ABR sampled brush format');};
+  const exceeds=()=>{throw new RangeError('ABR brush pack exceeds local limits');};
+
+  class Cursor {
+    constructor(bytes){
+      this.view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      this.pos=0;
+    }
+    get left(){return this.view.byteLength-this.pos;}
+    take(size){
+      if(!Number.isSafeInteger(size)||size<0||size>this.left)corrupt();
+      const start=this.pos;this.pos+=size;return start;
+    }
+    u8(){return this.view.getUint8(this.take(1));}
+    u16(){return this.view.getUint16(this.take(2));}
+    u32(){return this.view.getUint32(this.take(4));}
+    i32(){return this.view.getInt32(this.take(4));}
+    octets(size){
+      const start=this.take(size);
+      return new Uint8Array(this.view.buffer,this.view.byteOffset+start,size);
+    }
+    block(size){return new Cursor(this.octets(size));}
+    align(size){
+      // Some producers omit padding only at the end of their enclosing block.
+      if(this.left)this.take((4-size%4)%4);
+    }
+  }
+
+  function unpackRow(input,output,start,width){
+    const end=start+width;
+    let dest=start;
+    while(input.left){
+      const control=input.u8();
+      if(control===128)continue; // signed -128 is the PackBits no-op.
+      const length=control<128?control+1:257-control;
+      if(length>end-dest)corrupt();
+      if(control<128){
+        if(output)output.set(input.octets(length),dest);
+        else input.take(length);
+      }else{
+        const run=input.u8();
+        if(output)output.fill(run,dest,dest+length);
+      }
+      dest+=length;
+    }
+    if(dest!==end)corrupt();
+  }
+
+  function sample(input,keep,name){
+    const top=input.i32(),left=input.i32(),bottom=input.i32(),right=input.i32();
+    const width=right-left,height=bottom-top;
+    if(width<=0||height<=0)corrupt();
+    const depth=input.u16(),compression=input.u8();
+    if(depth!==8||compression>1)return null;
+    if(width>limits.maxSide||height>limits.maxSide)return null;
+    const size=width*height, collect=keep(size);
+    let alpha=null;
+    if(compression===0){
+      // Make an owned copy, never retain an entire untrusted file for one tip.
+      if(collect)alpha=new Uint8Array(input.octets(size));
+      else input.take(size);
+    }else{
+      const rowLengths=input.block(2*height);
+      if(collect)alpha=new Uint8Array(size);
+      for(let y=0;y<height;y++){
+        const row=input.block(rowLengths.u16());
+        unpackRow(row,alpha,y*width,width);
+      }
+    }
+    // Known modern producers can append a short opaque trailer to a sample.
+    if(input.left>maxTail)corrupt();
+    return name?{width,height,alpha,name}:{width,height,alpha};
+  }
+
+  function legacyName(input){
+    const units=input.u32(),data=input.octets(2*units);
+    if(!units||units>256)return '';
+    try{
+      const decoded=new TextDecoder('utf-16be',{fatal:true}).decode(data);
+      return Array.from(decoded.replace(/[\p{Cc}\p{Cf}]/gu,'').trim()).slice(0,64).join('');
+    }catch(_){return '';}
+  }
+
+  function parse(input){
+    const data=input instanceof Uint8Array?input:input instanceof ArrayBuffer?new Uint8Array(input):null;
+    if(!data)throw new TypeError('Expected ABR file bytes');
+    if(data.byteLength>limits.fileBytes)exceeds();
+    const reader=new Cursor(data);
+    const version=reader.u16(),number=reader.u16();
+    const modern=version===6||version===10;
+    const brushes=[];let alphaBytes=0,records=0,skipped=0,total=0,truncated=false;
+    function record(){if(++records>maxRecords)exceeds();}
+    function keep(bytes){
+      total++;
+      // Retain a true prefix: once a tip doesn't fit, later tips are only
+      // counted and validated so a smaller bitmap cannot jump the queue.
+      if(truncated||brushes.length===limits.maxBrushes||bytes>limits.alphaBytes-alphaBytes){
+        truncated=true;return false;
+      }
+      return true;
+    }
+    function add(value){
+      if(!value){skipped++;return;}
+      if(!value.alpha)return;
+      alphaBytes+=value.alpha.length;brushes.push(value);
+    }
+    if(modern){
+      if(number!==1&&number!==2)unsupported();
+      let sections=0;
+      while(reader.left){
+        if(++sections>maxSections)exceeds();
+        if(reader.u32()!==0x3842494d)corrupt(); // 8BIM
+        const key=reader.u32(),length=reader.u32(),section=reader.block(length);
+        reader.align(length);
+        if(key!==0x73616d70)continue; // samp
+        while(section.left){
+          record();
+          const length=section.u32(),entry=section.block(length);
+          section.align(length);
+          const idBytes=entry.u8();
+          entry.take(idBytes+(number===1?10:264));
+          add(sample(entry,keep));
+        }
+      }
+    }else if(version===1||version===2){
+      if(number>maxRecords)exceeds();
+      for(let i=0;i<number;i++){
+        record();
+        const kind=reader.u16(),entry=reader.block(reader.u32());
+        if(kind!==2){skipped++;continue;}
+        entry.take(6); // miscellaneous + spacing
+        const name=version===2?legacyName(entry):'';
+        entry.take(9); // antialias flag + short bounds; use the following long bounds
+        add(sample(entry,keep,name));
+      }
+      if(reader.left)corrupt();
+    }else unsupported();
+    if(!brushes.length)unsupported();
+    return {version,revision:modern?number:0,brushes,skipped,total,remaining:total-brushes.length,scanned:records,truncated};
+  }
+
+  const api=Object.freeze({parse,limits});
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  if(typeof window!=='undefined')Object.defineProperty(window,'fnsAbr',{value:api});
+})();
+
+/* Canonical, inert alpha-mask data and deterministic raster painting for FNS.
+   No file paths, URLs, markup, browser APIs, or executable data in presets. */
+(() => {
+  'use strict';
+  const EDGE=48, PIXEL_LIMIT=EDGE*EDGE;
+  function clean(raw){
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length!==3||
+       !['w','h','a'].every(k=>Object.hasOwn(raw,k)))return null;
+    const {w,h,a}=raw;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>EDGE||h>EDGE||
+       typeof a!=='string'||a.length!==4*Math.ceil(w*h/3)||!/^[A-Za-z0-9+/]+={0,2}$/.test(a))return null;
+    try{
+      const data=atob(a);
+      if(data.length!==w*h||btoa(data)!==a||!Array.from(data).some(c=>c.charCodeAt(0)>0))return null;
+      return {w,h,a};
+    }catch(_){return null;}
+  }
+  function canvas(doc,raw,color){
+    const mask=clean(raw);
+    if(!mask||typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))return null;
+    const node=doc.createElement('canvas');
+    node.width=mask.w;node.height=mask.h;
+    const c=node.getContext('2d');if(!c)return null;
+    const img=c.createImageData(mask.w,mask.h),alpha=atob(mask.a),rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    for(let i=0;i<alpha.length;i++){
+      const n=i*4;
+      img.data[n]=rgb[0];img.data[n+1]=rgb[1];img.data[n+2]=rgb[2];img.data[n+3]=alpha.charCodeAt(i);
+    }
+    c.putImageData(img,0,0);
+    return node;
+  }
+  function size(raw,width,pressure=1){
+    const k=width*Math.max(.1,Math.min(1,pressure))/Math.max(raw.width,raw.height);
+    return [k*raw.width,k*raw.height];
+  }
+  function dab(ctx,raw,x,y,width,pressure){
+    const [w,h]=size(raw,width,pressure);
+    ctx.drawImage(raw,x-w/2,y-h/2,w,h);
+  }
+  // Stroke distance is measured continuously across input events. Caps are
+  // deliberately per call; imported points cannot create unbounded work.
+  function segment(raw,to,width,spacing,carry,paint,limit=1500){
+    const dx=to.x-raw.x,dy=to.y-raw.y,len=Math.hypot(dx,dy);
+    if(!len||!Number.isFinite(len))return carry;
+    const step=Math.max(1,width*Math.max(5,Math.min(200,spacing))/100);
+    const first=step-Math.max(0,Math.min(step,carry||0));
+    for(let at=first,count=0;at<=len&&count<limit;at+=step,count++){
+      const mix=at/len;
+      paint(raw.x+dx*mix,raw.y+dy*mix,(raw.pressure??1)*(1-mix)+(to.pressure??1)*mix);
+    }
+    return ((carry||0)+len)%step;
+  }
+  function flood(image,x,y,rgba,tolerance=0){
+    const {width:w,height:h,data}=image;
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1024*1024||
+      data.length!==w*h*4||!Array.isArray(rgba)||rgba.length!==4||
+      !rgba.every(c=>Number.isInteger(c)&&c>=0&&c<=255))return false;
+    x=Math.floor(x);y=Math.floor(y);
+    if(x<0||y<0||x>=w||y>=h)return false;
+    const first=y*w+x,n=first*4,target=[...data.slice(n,n+4)];
+    if(rgba.every((c,i)=>c===target[i]))return false;
+    const tol=Math.min(64,Math.max(0,Number(tolerance)||0));
+    const seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
+    let at=0,end=0,changed=false;
+    const push=i=>{if(i>=0&&i<w*h&&!seen[i]){seen[i]=1;queue[end++]=i;}};
+    push(first);
+    while(at<end){
+      const i=queue[at++],p=i*4;
+      if(Math.abs(data[p+3]-target[3])>tol)continue;
+      if(target[3]!==0&&(Math.abs(data[p]-target[0])>tol||
+         Math.abs(data[p+1]-target[1])>tol||Math.abs(data[p+2]-target[2])>tol))continue;
+      data.set(rgba,p);changed=true;
+      if(i%w!==0)push(i-1);
+      if(i%w!==w-1)push(i+1);
+      push(i-w);push(i+w);
+    }
+    return changed;
+  }
+  const api=Object.freeze({clean,canvas,dab,segment,flood,PIXEL_LIMIT});
+  if(typeof module!=='undefined')module.exports=api;
+  if(typeof window!=='undefined')Object.defineProperty(window,'fnsStampTools',{value:api});
+})();
+
 /* FNS Studio: compact, offline vector drawings stored on their own board. */
 (() => {
   'use strict';
   const kinds=new Set(['pen','line','rect','ellipse']);
+  const stampTools=typeof window!=='undefined'?window.fnsStampTools:
+    typeof require==='function'?require('./stamp-tools.js'):null;
+  const STAMP_EDGE=48,DEFAULT_SPACING=25,MAX_DABS=2400;
+
   const brushKinds=['solid','marker','pencil'];
   const brushTips=['round','flat','square'];
   const brushNameOk=n=>typeof n==='string'&&n.trim().length>0&&[...n].length<=60&&
@@ -12581,7 +12947,16 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       if(v.type!=='pen'||!brushKinds.includes(v.brush))return null;
       stroke.brush=v.brush;
     }
-    if(Object.hasOwn(v,'tip')){
+    if(v.tip==='stamp'||Object.hasOwn(v,'stamp')||Object.hasOwn(v,'spacing')){
+      if(v.type!=='pen'||v.tip!=='stamp')return null;
+      const stamp=stampTools?.clean(v.stamp);
+      if(!stamp)return null;
+      stroke.tip='stamp';stroke.stamp=stamp;
+      if(Object.hasOwn(v,'spacing')){
+        if(!integer(v.spacing,5,200))return null;
+        stroke.spacing=v.spacing;
+      }
+    }else if(Object.hasOwn(v,'tip')){
       if(v.type!=='pen'||!brushTips.includes(v.tip))return null;
       stroke.tip=v.tip;
     }
@@ -12627,7 +13002,30 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     return Number.isFinite(x)?{x,y,r,b}:null;
   }
-  if(typeof module!=='undefined')module.exports={clean,bounds,cleanBrushPreset,cleanLayers,visibleSketch};
+  function resampleStamp(sample){
+    const {width:sw,height:sh,alpha}=sample||{};
+    if(!integer(sw,1,2048)||!integer(sh,1,2048)||!(alpha instanceof Uint8Array)||alpha.length!==sw*sh)return null;
+    const scale=Math.min(1,STAMP_EDGE/Math.max(sw,sh));
+    const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
+    const pixel=new Uint8Array(w*h),dx=sw/w,dy=sh/h;
+    // Area filtering retains fine texture rather than randomly skipping thin
+    // hairs in a Photoshop tip. Work is bounded by the validated source.
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const left=x*dx,right=Math.min(sw,(x+1)*dx),top=y*dy,bottom=Math.min(sh,(y+1)*dy);
+      let weighted=0;
+      for(let sy=Math.floor(top);sy<Math.ceil(bottom);sy++){
+        const py=Math.min(sy+1,bottom)-Math.max(sy,top);
+        for(let sx=Math.floor(left);sx<Math.ceil(right);sx++){
+          const px=Math.min(sx+1,right)-Math.max(sx,left);
+          weighted+=alpha[sy*sw+sx]*px*py;
+        }
+      }
+      pixel[y*w+x]=weighted>0?Math.max(1,Math.round(weighted/(dx*dy))):0;
+    }
+    const clean=stampTools?.clean({w,h,a:btoa(String.fromCharCode(...pixel))});
+    return clean?Object.freeze(clean):null;
+  }
+  if(typeof module!=='undefined')module.exports={clean,bounds,cleanBrushPreset,cleanLayers,visibleSketch,resampleStamp};
   if(typeof document==='undefined')return;
   const NS='http://www.w3.org/2000/svg';
   function svgEl(tag,attrs={}){
@@ -12647,9 +13045,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   };
   const labels={
     ru:{tools:'Рисование',hand:'Рука',select:'Выбрать и двигать',pen:'Перо',line:'Линия',rect:'Прямоугольник',ellipse:'Эллипс',erase:'Ластик',
-      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть файл кисти…',brushExport:'Сохранить кисть…',brushName:'Название кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushSaved:'Файл кисти сохранён.',brushSaveError:'Не удалось сохранить кисть.',brushOk:'Настройки кисти загружены.',brushError:'Нужен файл кисти FNS (.json), а не QR или ссылка.',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
+      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть ABR…',brushHeading:'Кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushOk:'Настройки кисти загружены.',brushError:'Нужен поддерживаемый локальный файл кистей ABR до 16 МиБ.',abrTip:'Кончики кистей ABR',abrBrush:'Кисть',abrReady:'Кистей загружено:',abrLimited:'Показано наконечников:',abrSkipped:'Пропущено:',abrHint:'Импорт растровых кончиков. Динамика и эффекты Photoshop не переносятся.',spacing:'Интервал отпечатков',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
     en:{tools:'Drawing',hand:'Hand',select:'Select and move',pen:'Pen',line:'Line',rect:'Rectangle',ellipse:'Ellipse',erase:'Eraser',
-      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open brush file…',brushExport:'Save brush…',brushName:'Brush name',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushSaved:'Brush file saved.',brushSaveError:'Could not save this brush.',brushOk:'Brush settings loaded.',brushError:'Choose an FNS brush JSON file, not a QR code or link.',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
+      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open ABR…',brushHeading:'Brushes',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushOk:'Brush settings loaded.',brushError:'Choose a supported local ABR brush file up to 16 MiB.',abrTip:'ABR brush tips',abrBrush:'Brush',abrReady:'Brushes loaded:',abrLimited:'Tips shown:',abrSkipped:'Skipped:',abrHint:'Imports sampled tips only. Photoshop dynamics and effects are not copied.',spacing:'Stamp spacing',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
   };
   const L=k=>(labels[document.documentElement.lang]||labels.en)[k]||k;
   const layer=svgEl('svg',{id:'fnsSketchLayer','aria-hidden':'true'});
@@ -12707,59 +13105,105 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const brush=makeField('Brush','select'),opacity=makeField('Opacity','range',{min:10,max:100,value:100}),
     stabilizer=makeField('Stabilizer','range',{min:0,max:85,value:20}),
     pressure=makeField('Pressure','checkbox',{checked:true}),fill=makeField('Fill','checkbox'),
-    tip=makeField('Tip','select'),brushName=makeField('BrushName','text',{maxLength:60});
-  const fieldLabels={};
-  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,brushName})){
-    const label=document.createElement('label'),text=document.createElement('span');
-    label.append(text,n);brushPane.append(label);fieldLabels[key]=text;
-  }
-  for(const key of brushKinds)brush.add(new Option(L(key),key));
-  for(const key of brushTips)tip.add(new Option(L(key),key));
+    tip=makeField('Tip','select'),spacing=makeField('Spacing','range',{min:5,max:200,value:DEFAULT_SPACING});
+  const header=document.createElement('header'), brushHeading=document.createElement('span');
+  brushHeading.id='fnsSketchBrushHeading';
   const importer=document.createElement('button');importer.type='button';importer.id='fnsSketchBrushImport';
-  const exporter=document.createElement('button');exporter.type='button';exporter.id='fnsSketchBrushExport';
-  brushPane.append(importer,exporter);
-  const file=makeField('BrushFile','file',{accept:'.json,.fns-brush,application/json',hidden:true});
+  header.append(brushHeading,importer);
+  const pack=document.createElement('section'),packTitle=document.createElement('div'),tips=document.createElement('div');
+  pack.id='fnsSketchAbrPack';pack.hidden=true;
+  packTitle.id='fnsSketchAbrTitle';tips.id='fnsSketchAbrTips';
+  pack.setAttribute('aria-labelledby',packTitle.id);pack.append(packTitle,tips);
+  const brushProps=document.createElement('div');brushProps.id='fnsSketchBrushProps';
+  const fieldLabels={};
+  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,spacing})){
+    const label=document.createElement('label'),text=document.createElement('span');
+    label.append(text,n);brushProps.append(label);fieldLabels[key]=text;
+  }
+  const spacingLabel=spacing.closest('label');spacingLabel.hidden=true;
+  const showSpacing=()=>spacing.setAttribute('aria-valuetext',spacing.value+'%');
+  spacing.addEventListener('input',showSpacing);showSpacing();
+  brushPane.setAttribute('aria-labelledby',brushHeading.id);
+  brushPane.append(header,pack,brushProps);
+  for(const key of brushKinds)brush.add(new Option(L(key),key));
+  const abrOption=new Option(L('abrTip'),'abr');
+  abrOption.disabled=true;abrOption.hidden=true;brush.add(abrOption);
+  for(const key of brushTips)tip.add(new Option(L(key),key));
+  const file=makeField('BrushFile','file',{accept:'.abr',hidden:true});
   importer.addEventListener('click',()=>file.click());
+  let activeStamp=null,brushNames=[],brushImportJob=0;
+  function cleanTipName(v,limit=60){
+    return typeof v==='string'?[...v.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/gu,'').trim()].slice(0,limit).join(''):'';
+  }
+  function labelTips(){
+    Array.from(tips.children).forEach((el,i)=>{
+      const name=brushNames[i]||L('abrBrush')+' '+(i+1);
+      el.lastElementChild.textContent=name;el.title=name;
+    });
+  }
+  function selectStamp(stamp,index=-1){
+    cancelGesture();
+    activeStamp=stamp;
+    spacingLabel.hidden=abrOption.hidden=!stamp;
+    if(stamp)brush.value='abr';
+    else if(brush.value==='abr')brush.value='solid';
+    Array.from(tips.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    if(stamp&&active!=='pen')setMode('pen');
+  }
   const setPreset=p=>{
+    selectStamp(null);
     brush.value=p.brush;width.value=p.width;opacity.value=p.opacity;stabilizer.value=p.stabilizer;pressure.checked=p.pressure;
-    tip.value=p.tip||'round';brushName.value=p.name||'';
+    tip.value=p.tip||'round';
     value.textContent=width.value+' px';
   };
   brush.addEventListener('change',()=>setPreset(brushPresets[brush.value]||brushPresets.solid));
+  tip.addEventListener('change',()=>selectStamp(null));
   file.addEventListener('change',async()=>{
     const f=file.files?.[0];file.value='';
     if(!f)return;
+    const token=++brushImportJob;
     try{
-      if(f.size<2||f.size>4096)throw Error();
-      const p=cleanBrushPreset(JSON.parse(await f.text()));
-      if(!p)throw Error();
-      setPreset(p);status.textContent=L('brushOk');
-    }catch(_){status.textContent=L('brushError');}
+      if(/\.abr$/i.test(f.name)){
+        if(!window.fnsAbr||!stampTools||f.size<4||f.size>(window.fnsAbr.limits?.fileBytes||16*1024*1024))throw Error();
+        const bytes=new Uint8Array(await f.arrayBuffer());
+        if(token!==brushImportJob)return;
+        const parsed=window.fnsAbr.parse(bytes), supported=[];
+        for(const candidate of parsed.brushes.slice(0,32)){
+          const mask=resampleStamp(candidate);if(mask)supported.push({mask,name:cleanTipName(candidate.name)});
+        }
+        if(!supported.length)throw Error();
+        brushNames=supported.map(entry=>entry.name);
+        tips.replaceChildren(...supported.map(({mask},index)=>{
+          const b=document.createElement('button');b.type='button';b.className='sketch-abr-tip';b.dataset.abrIndex=index;
+          const thumb=stampTools.canvas(document,mask,'#242831');
+          if(thumb){thumb.className='sketch-abr-thumb';thumb.setAttribute('aria-hidden','true');b.append(thumb);}
+          const name=document.createElement('span');name.className='sketch-abr-name';b.append(name);
+          b.addEventListener('click',()=>selectStamp(mask,index));return b;
+        }));
+        packTitle.textContent=cleanTipName(f.name)||L('abrTip');
+        pack.hidden=false;labelTips();
+        selectStamp(supported[0].mask,0);
+        const skipped=(Number.isSafeInteger(parsed.skipped)?parsed.skipped:0)+parsed.brushes.length-supported.length;
+        const shown=parsed.truncated===true&&Number.isSafeInteger(parsed.total)&&parsed.total>=supported.length
+          ? L('abrLimited')+' '+supported.length+' / '+parsed.total
+          : L('abrReady')+' '+supported.length;
+        status.textContent=shown+(skipped?' · '+L('abrSkipped')+' '+skipped:'');
+      }else{
+        // Migration only: users can reuse an existing old local preset, but
+        // there is no editor, export action or preset creation UI.
+        if(!/\.(?:json|fns-brush)$/i.test(f.name)||f.size<2||f.size>4096)throw Error();
+        const p=cleanBrushPreset(JSON.parse(await f.text()));
+        if(token!==brushImportJob)return;
+        if(!p)throw Error();
+        setPreset(p);status.textContent=L('brushOk');
+      }
+    }catch(_){if(token===brushImportJob)status.textContent=L('brushError');}
   });
+  const currentSpacing=()=>integer(+spacing.value,5,200)?+spacing.value:DEFAULT_SPACING;
   function currentBrush(){
-    const name=brushName.value.trim()||L('brushDefault');
-    return {format:'fns.brush',version:1,name,brush:brush.value,tip:tip.value,
+    return {format:'fns.brush',version:1,name:L('brushDefault'),brush:brushKinds.includes(brush.value)?brush.value:'solid',tip:tip.value,
       color:color.value,width:Number(width.value),opacity:Number(opacity.value),stabilizer:Number(stabilizer.value),pressure:pressure.checked};
   }
-  exporter.addEventListener('click',async()=>{
-    const preset=currentBrush();
-    delete preset.color; // A shared tip does not force the recipient's ink color.
-    if(!cleanBrushPreset(preset)){status.textContent=L('brushSaveError');return;}
-    exporter.disabled=true;
-    try{
-      const title=preset.name.replace(/[\\/:*?"<>|]/g,'').trim()||L('brushDefault');
-      if(window.fnsWin.native){
-        const saved=await window.fnsWin.export(title,preset,'fns-brush');
-        if(!saved)return;
-      }else{
-        const blob=new Blob([JSON.stringify(preset,null,2)],{type:'application/json'});
-        const a=document.createElement('a'),url=URL.createObjectURL(blob);
-        a.href=url;a.download=title+'.fns-brush';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
-      }
-      status.textContent=L('brushSaved');
-    }catch(_){status.textContent=L('brushSaveError');}
-    finally{exporter.disabled=false;}
-  });
   const layerPane=document.createElement('section');layerPane.id='fnsSketchLayers';layerPane.className='sketch-tool-row sketch-brush-settings';layerPane.hidden=true;
   const layerToggle=button('layers',()=>{layerPane.hidden=!layerPane.hidden;if(!layerPane.hidden)brushPane.hidden=true;sync();});
   layerToggle.setAttribute('aria-controls',layerPane.id);
@@ -12810,9 +13254,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     for(const [key,b] of Object.entries(btns))if(key!=='tool'){b.title=L(key);b.setAttribute('aria-label',L(key));}
     color.setAttribute('aria-label',L('color'));width.setAttribute('aria-label',L('width'));
     for(const [key,el] of Object.entries(fieldLabels))el.textContent=L(key);
-    for(const opt of brush.options)opt.textContent=L(opt.value);
+    for(const opt of brush.options)opt.textContent=L(opt===abrOption?'abrTip':opt.value);
     for(const opt of tip.options)opt.textContent=L(opt.value);
-    importer.textContent=L('brushImport');exporter.textContent=L('brushExport');brushName.placeholder=L('brushDefault');
+    importer.textContent=L('brushImport');importer.title=L('abrHint');brushHeading.textContent=L('brushHeading');
+    tips.setAttribute('aria-label',L('abrTip'));labelTips();
     layerSelect.setAttribute('aria-label',L('layer'));layerName.setAttribute('aria-label',L('layerName'));
     layerAdd.textContent=L('addLayer');visibility.textContent=L(canSee(layerId)?'hideLayer':'showLayer');
     raise.textContent=L('raiseLayer');lower.textContent=L('lowerLayer');
@@ -12838,7 +13283,47 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     wrap.dataset.sketchMode=active;
     labelTools();
   }
-  function node(s){
+  let stampCache=new WeakMap(),previewFrame=0;
+  function stampRaster(s,useCache){
+    if(useCache&&stampCache.has(s))return stampCache.get(s);
+    const raw=stampTools?.canvas(document,s.stamp,s.color);
+    if(!raw)return null;
+    const r=bounds([s]),w=Math.ceil(r.r-r.x+2),h=Math.ceil(r.b-r.y+2);
+    // Extremely long imported coordinates cannot request a giant backing
+    // bitmap. A normal stroke rasterizes at native board size.
+    const side=useCache?768:576;
+    const scale=Math.min(1,side/Math.max(w,h)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.ceil(w*scale));canvas.height=Math.max(1,Math.ceil(h*scale));
+    const ctx=canvas.getContext('2d');if(!ctx)return null;
+    ctx.setTransform(scale,0,0,scale,0,0);
+    const spacing=s.spacing??DEFAULT_SPACING;
+    const pts=s.points.map(([x,y],i)=>({x:x-r.x+1,y:y-r.y+1,pressure:s.pressure?(.28+.72*s.pressure[i]/100):1}));
+    const paint=(x,y,p)=>stampTools.dab(ctx,raw,x,y,s.width,p);
+    paint(pts[0].x,pts[0].y,pts[0].pressure);
+    let len=0;
+    for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+    const samplingWidth=Math.max(s.width,(len/MAX_DABS)*100/spacing);
+    let carry=0,painted=0;
+    const step=(x,y,p)=>{if(painted<MAX_DABS){paint(x,y,p);painted++;}};
+    for(let i=1;i<pts.length&&painted<MAX_DABS;i++)
+      carry=stampTools.segment(pts[i-1],pts[i],samplingWidth,spacing,carry,step,MAX_DABS-painted);
+    const image={class:'sketch-abr-stroke',x:r.x-1,y:r.y-1,width:canvas.width/scale,height:canvas.height/scale,
+      href:canvas.toDataURL('image/png'),opacity:(s.opacity??100)/100};
+    if(useCache)stampCache.set(s,image);
+    return image;
+  }
+  function repaintPreview(s){
+    if(!s.stamp){preview.replaceChildren(node(s,false));return;}
+    if(!previewFrame)previewFrame=requestAnimationFrame(()=>{
+      previewFrame=0;
+      if(pen?.stroke===s)preview.replaceChildren(node(s,false));
+    });
+  }
+  function node(s,useCache=true){
+    if(s.stamp){
+      const raster=stampRaster(s,useCache);
+      if(raster)return svgEl('image',raster);
+    }
     const [a,z]=[s.points[0],s.points.at(-1)];
     const common={fill:s.fill?s.color:'none',stroke:s.color,'stroke-width':s.width,'stroke-linecap':'round','stroke-linejoin':'round'};
     if(s.opacity!=null)common.opacity=s.opacity/100;
@@ -12903,7 +13388,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     const b=target();
     if(activeBoard!==b){
       if(pen)end(null,true);
-      activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';
+      activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';stampCache=new WeakMap();
       render();sync();
     }
     size();
@@ -13009,13 +13494,17 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       const ink=Number(opacity.value);
       if(ink!==100)sample.opacity=ink;
       if(active==='pen'){
-        if(brush.value!=='solid'||tip.value!=='round')sample.brush=brush.value;
-        if(tip.value!=='round')sample.tip=tip.value;
+        if(activeStamp){
+          sample.tip='stamp';sample.stamp=activeStamp;sample.spacing=currentSpacing();
+        }else{
+          if(brush.value!=='solid'||tip.value!=='round')sample.brush=brush.value;
+          if(tip.value!=='round')sample.tip=tip.value;
+        }
         pen.smooth=Number(stabilizer.value);
         if(pressure.checked&&e.pointerType==='pen')sample.pressure=[penForce(e)];
       }
       if((active==='rect'||active==='ellipse')&&fill.checked)sample.fill=true;
-      pen.stroke=sample;preview.replaceChildren(node(sample));
+      pen.stroke=sample;repaintPreview(sample);
     }
     if(active==='select'){
       selected=at(arr,p);pen.index=selected;drawSelection(arr);
@@ -13064,12 +13553,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       pen.stroke.points.push(p);
       if(pen.stroke.pressure)pen.stroke.pressure.push(final&&e.pressure===0?pen.stroke.pressure.at(-1):penForce(e));
     }else pen.stroke.points[1]=p;
-    preview.replaceChildren(node(pen.stroke));
+    repaintPreview(pen.stroke);
   }
   function end(e,abort){
     if(!pen||(e&&e.pointerId!==pen.id))return;
     if(e){if(!abort)drag(e,true);else take(e);}
     const last=pen;pen=null;
+    if(previewFrame){cancelAnimationFrame(previewFrame);previewFrame=0;}
     try{if(wrap.hasPointerCapture(last.id))wrap.releasePointerCapture(last.id);}catch(_){}
     preview.replaceChildren();
     if(last.mode==='select'&&last.index>=0){
@@ -13122,7 +13612,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   new MutationObserver(updateBoard).observe(board,{attributes:true,attributeFilter:['style'],childList:true});
   new MutationObserver(updateBoard).observe(logo,{characterData:true,childList:true,subtree:true});
   new MutationObserver(labelTools).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.fnsSketch=Object.freeze({clean,bounds,cleanLayers,visibleSketch,current:()=>target()?.sketch||[],currentLayers:()=>target()?.sketchLayers,currentBrush,boardChanged:updateBoard,cancelGesture});
+  window.fnsSketch=Object.freeze({clean,bounds,cleanLayers,visibleSketch,current:()=>target()?.sketch||[],currentLayers:()=>target()?.sketchLayers,currentBrush,currentStamp:()=>activeStamp,currentSpacing,boardChanged:updateBoard,cancelGesture});
   sync();
 })();
 
@@ -13612,6 +14102,29 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       if(!path?.length)continue;
       c.save();
       c.globalAlpha=item.opacity==null?1:Math.max(.1,Math.min(1,num(item.opacity,100)/100));
+      if(item.tip==='stamp'&&item.stamp&&window.fnsStampTools){
+        const art=window.fnsStampTools.canvas(document,item.stamp,color(item.color,'#a8c8e8'));
+        if(art){
+          const width=Math.max(2/scale,Math.min(32,num(item.width,2)));
+          const length=path.reduce((sum,p,i)=>i?sum+Math.hypot(p[0]-path[i-1][0],p[1]-path[i-1][1]):sum,0);
+          // Preview only: follow the whole outline without letting a distant
+          // point or huge pack fill the event loop with thumbnail dabs.
+          const step=Math.max(length/128,width*Math.max(5,Math.min(200,num(item.spacing,25)))/100,1);
+          let next=step,travelled=0,painted=0;
+          const pressure=i=>.25+.75*num(item.pressure?.[i],100)/100;
+          window.fnsStampTools.dab(c,art,path[0][0],path[0][1],width,pressure(0));
+          for(let i=1;i<path.length&&painted<128;i++){
+            const [a,b]=path[i-1],[x,y]=path[i],dist=Math.hypot(x-a,y-b);
+            while(dist>0&&next<=travelled+dist&&painted<128){
+              const d=(next-travelled)/dist;
+              window.fnsStampTools.dab(c,art,a+(x-a)*d,b+(y-b)*d,width,pressure(i-1)*(1-d)+pressure(i)*d);
+              next+=step;painted++;
+            }
+            travelled+=dist;
+          }
+          c.restore();continue;
+        }
+      }
       if(['round','flat','square'].includes(item.tip))c.lineCap=item.tip==='flat'?'butt':item.tip;
       c.beginPath();c.strokeStyle=color(item.color,'#a8c8e8');c.fillStyle=c.strokeStyle;
       c.lineWidth=Math.max(2/scale,Math.min(32,num(item.width,2)));
@@ -13958,7 +14471,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
    document as a standard raster figure, not as executable or vector data. */
 (() => {
   'use strict';
-  const W=640,H=400,UNDO=12,MAX_URI=1024*1024;
+  const W=640,H=400,UNDO=12,MAX_LAYERS=6,MAX_URI=1024*1024;
+  const blends=['source-over','multiply','screen','overlay'];
   const words={
     ru:['Рисунок','Перо','Ластик','Отменить ход','Очистить','Цвет','Толщина','Белый фон','Вставить рисунок','Закрыть','Поле рисунка','Рисуй мышью, пальцем или пером. На клавиатуре: стрелки двигают курсор, пробел включает и выключает перо.','Сначала нарисуй что-нибудь.','Не удалось вставить рисунок.','Рисование включено','Рисование остановлено'],
     en:['Drawing','Pen','Eraser','Undo stroke','Clear','Color','Width','White background','Insert drawing','Close','Drawing area','Draw with a mouse, touch or stylus. With a keyboard, arrows move and Space lowers or lifts the pen.','Draw something first.','Could not insert the drawing.','Pen down','Pen up'],
@@ -13969,7 +14483,25 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     hi:['चित्र','पेन','रबर','स्ट्रोक वापस लें','साफ़ करें','रंग','मोटाई','सफ़ेद पृष्ठभूमि','चित्र जोड़ें','बंद करें','चित्र बनाने की जगह','माउस, स्पर्श या स्टाइलस से बनाएँ। तीर कर्सर चलाते हैं और स्पेस पेन उठाता या रखता है।','पहले कुछ बनाएँ।','चित्र नहीं जोड़ा जा सका।','पेन नीचे','पेन ऊपर'],
     ja:['お絵描き','ペン','消しゴム','線を元に戻す','消去','色','太さ','白い背景','絵を挿入','閉じる','描画領域','マウスやタッチ、ペンで描けます。矢印キーで移動し、スペースキーでペンを上げ下げします。','まず絵を描いてください。','絵を挿入できませんでした。','ペンを下げました','ペンを上げました']
   };
-  const labels=()=>words[lang()]||words.en;
+  const extras={
+    ru:['Заливка','Пипетка','Вернуть ход','Кончики .abr','Здесь нет цвета.'],
+    en:['Fill','Eyedropper','Redo','ABR tip','There is no color here.'],
+    be:['Заліўка','Піпетка','Вярнуць штрых','Канец ABR','Тут няма колеру.'],
+    de:['Füllen','Pipette','Wiederholen','ABR-Spitze','Hier ist keine Farbe.'],
+    fr:['Remplir','Pipette','Rétablir','Pointe ABR','Il n’y a pas de couleur ici.'],
+    zh:['填充','吸管','重做','ABR 笔尖','这里没有颜色。'],
+    hi:['भराव','रंग चुनें','फिर करें','ABR नोक','यहाँ कोई रंग नहीं है।'],
+    ja:['塗りつぶし','スポイト','やり直す','ABR ブラシ先端','ここに色はありません。']
+  };
+  const layerWords={
+    ru:['Слои','Слой','Новый слой','Скрыть слой','Показать слой','Непрозрачность слоя','Смешивание','Обычный','Умножение','Экран','Перекрытие','Выше','Ниже','Симметрия','Сначала покажи выбранный слой.','Очистить слой'],
+    en:['Layers','Layer','New layer','Hide layer','Show layer','Layer opacity','Blend','Normal','Multiply','Screen','Overlay','Up','Down','Mirror','Show the selected layer first.','Clear layer']
+  };
+  const shapeWords={
+    ru:['Форма','Свободная линия','Прямая','Прямоугольник','Эллипс','Залить фигуру'],
+    en:['Shape','Freehand','Line','Rectangle','Ellipse','Fill shape']
+  };
+  const labels=()=>[...(words[lang()]||words.en),...(extras[lang()]||extras.en),...(layerWords[lang()]||layerWords.en),...(shapeWords[lang()]||shapeWords.en)];
   let ui=null,session=null,stroke=null;
   const node=(tag,id=null)=>{const a=document.createElement(tag);if(id)a.id=id;return a;};
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -13986,7 +14518,28 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     const r=live.cloneRange();r.collapse(false);return r;
   }
   function control(id,index,fn){
-    const b=node('button',id);b.type='button';b.dataset.ndLabel=index;b.addEventListener('click',fn);return b;
+    const b=node('button',id);b.type='button';b.dataset.ndLabel=index;
+    // Some mobile WebViews suppress the synthetic click immediately after
+    // scrolling the dialog to its footer, despite delivering a real tap.
+    // Handle a primary, still-inside, non-sliding tap just once.
+    let pending=null,lastTouch=-Infinity;
+    b.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'&&e.isPrimary&&!b.disabled)pending={id:e.pointerId,x:e.clientX,y:e.clientY};
+    });
+    b.addEventListener('pointercancel',e=>{if(pending?.id===e.pointerId)pending=null;});
+    b.addEventListener('pointerup',e=>{
+      if(pending?.id!==e.pointerId)return;
+      const d=pending;pending=null;
+      const rect=b.getBoundingClientRect();
+      if(b.disabled||Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||
+         e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
+      lastTouch=performance.now();fn(e);
+    });
+    b.addEventListener('click',e=>{
+      if(e.detail&&performance.now()-lastTouch<500&&
+        (e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents))return;
+      fn(e);
+    });return b;
   }
   function field(type,id,index){
     const label=node('label'), text=node('span'), input=node('input',id);
@@ -13998,6 +14551,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(!ui)return;
     const t=labels();
     for(const n of ui.dialog.querySelectorAll('[data-nd-label]'))n.textContent=t[n.dataset.ndLabel];
+    for(const [i,opt] of [...ui.shape.select.options].entries())opt.textContent=t[38+i];
+    if(session)syncLayers();
     ui.canvas.setAttribute('aria-label',t[10]);
     if(ui.status.dataset.ndStatus)ui.status.textContent=t[ui.status.dataset.ndStatus];
   }
@@ -14007,28 +14562,87 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }
   function sync(){
     if(!session)return;
-    const {erase,history,hasInk}=session;
-    ui.pen.setAttribute('aria-pressed',String(!erase));
-    ui.eraser.setAttribute('aria-pressed',String(erase));
+    const {erase,history,hasInk,special,tip}=session;
+    ui.pen.setAttribute('aria-pressed',String(!erase&&!special));
+    ui.eraser.setAttribute('aria-pressed',String(erase&&!special));
+    ui.bucket.setAttribute('aria-pressed',String(special==='fill'));
+    ui.dropper.setAttribute('aria-pressed',String(special==='pick'));
+    ui.stamp.label.hidden=!tip;
     ui.undo.disabled=!history.length||!!stroke;
-    ui.clear.disabled=!hasInk||!!stroke;
+    ui.redo.disabled=!session.redos.length||!!stroke;
+    ui.clear.disabled=!layer().visible||!!stroke;
     ui.insert.disabled=!hasInk||!!stroke;
     ui.stage.dataset.opaque=String(ui.white.checked);
     ui.size.setAttribute('aria-valuetext',ui.size.value+' px');
   }
-  function snapshot(){return {pixels:ui.ctx.getImageData(0,0,W,H),ink:session.hasInk};}
-  function remember(before){
+  function makeLayer(){
+    const a=node('canvas');a.width=W;a.height=H;
+    return {image:a,ctx:a.getContext('2d',{alpha:true,willReadFrequently:true}),visible:true,opacity:1,blend:'source-over'};
+  }
+  function layer(){return session.layers[session.layer];}
+  function composite(refreshInk=false){
+    ui.ctx.clearRect(0,0,W,H);
+    ui.ctx.save();
+    for(const entry of session.layers){
+      if(!entry.visible||!entry.opacity)continue;
+      ui.ctx.globalAlpha=entry.opacity;
+      ui.ctx.globalCompositeOperation=entry.blend;
+      ui.ctx.drawImage(entry.image,0,0);
+    }
+    ui.ctx.restore();
+    if(refreshInk)session.hasInk=hasPixels();
+  }
+  function syncLayers(){
+    if(!session)return;
+    const t=labels();
+    const l=layer();
+    ui.layerMenu.replaceChildren(...session.layers.map((entry,i)=>new Option(t[22]+' '+entry.number+(entry.visible?'':' · '+t[25]),String(i))));
+    ui.layerMenu.value=String(session.layer);
+    ui.layerMenu.setAttribute('aria-label',t[22]);
+    ui.visibility.textContent=t[l.visible?24:25];
+    ui.opacity.input.value=Math.round(l.opacity*100);
+    ui.blend.select.value=l.blend;
+    ui.addLayer.disabled=session.layers.length>=MAX_LAYERS;
+    ui.raise.disabled=session.layer>=session.layers.length-1;
+    ui.lower.disabled=session.layer<=0;
+    for(const [i,opt] of [...ui.blend.select.options].entries())opt.textContent=t[28+i];
+  }
+  function layerAction(action){
+    if(!session)return;
+    finishStroke(true);action();composite(true);syncLayers();sync();
+  }
+  function bumpLayer(step){
+    layerAction(()=>{
+      const i=session.layer,next=i+step;
+      if(next<0||next>=session.layers.length)return;
+      [session.layers[i],session.layers[next]]=[session.layers[next],session.layers[i]];
+      session.layer=next;
+    });
+  }
+  function snapshot(entry=layer()){return {entry,pixels:entry.ctx.getImageData(0,0,W,H)};}
+  function restore(snap){snap.entry.ctx.putImageData(snap.pixels,0,0);composite(true);}
+
+  function remember(before,reset=true){
     session.history.push(before);
     if(session.history.length>UNDO)session.history.shift();
+    if(reset)session.redos=[];
   }
   function hasPixels(){
     const data=ui.ctx.getImageData(0,0,W,H).data;
     for(let i=3;i<data.length;i+=4)if(data[i])return true;
     return false;
   }
-  function dot(from,to,gesture){
-    const c=ui.ctx;
+  function dab(from,to,gesture,mirrored=false){
+    const c=gesture.entry.ctx;
     c.save();c.globalCompositeOperation=gesture.erase?'destination-out':'source-over';
+    if(gesture.stamp){
+      if(from){
+        const key=mirrored?'mirrorCarry':'carry';
+        gesture[key]=window.fnsStampTools.segment(from,to,gesture.width,gesture.spacing,gesture[key],
+          (x,y,pressure)=>window.fnsStampTools.dab(c,gesture.stamp,x,y,gesture.width,pressure));
+      }else window.fnsStampTools.dab(c,gesture.stamp,to.x,to.y,gesture.width,to.pressure);
+      c.restore();return;
+    }
     c.strokeStyle=c.fillStyle=gesture.color;c.lineWidth=gesture.width;c.lineJoin=c.lineCap='round';
     c.beginPath();
     if(from){
@@ -14038,10 +14652,39 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     c.restore();
   }
+  function drawShape(p,a,gesture){
+    const c=gesture.entry.ctx,w=p.x-a.x,h=p.y-a.y;
+    c.save();c.lineWidth=gesture.width;c.fillStyle=c.strokeStyle=gesture.color;c.lineCap='round';
+    c.beginPath();
+    if(gesture.shape==='line'){c.moveTo(a.x,a.y);c.lineTo(p.x,p.y);}
+    if(gesture.shape==='rect')c.rect(a.x,a.y,w,h);
+    if(gesture.shape==='ellipse')c.ellipse(a.x+w/2,a.y+h/2,Math.max(.5,Math.abs(w)/2),Math.max(.5,Math.abs(h)/2),0,0,Math.PI*2);
+    if(gesture.shape!=='line'&&gesture.fill)c.fill();
+    c.stroke();c.restore();
+  }
+  function dot(from,to,gesture){
+    if(gesture.shape!=='freehand'){
+      gesture.entry.ctx.putImageData(gesture.before.pixels,0,0);
+      drawShape(to,gesture.start,gesture);
+      if(gesture.mirror)drawShape({...to,x:W-to.x},{...gesture.start,x:W-gesture.start.x},gesture);
+      composite();return;
+    }
+    dab(from,to,gesture);
+    if(gesture.mirror&&(!from||from.x!==W/2||to.x!==W/2)){
+      const flip=p=>p&&({...p,x:W-p.x});
+      dab(flip(from),flip(to),gesture,true);
+    }
+    composite();
+  }
   function startStroke(point,source,id){
-    if(!session||stroke||session.erase&&!session.hasInk)return false;
-    stroke={source,id,before:snapshot(),erase:session.erase,color:ui.color.value,
-      width:clamp(Number(ui.size.value)||7,2,40),point};
+    if(!session||stroke)return false;
+    if(!layer().visible){status(35);return false;}
+    const stamp=!session.erase&&ui.stamp.input.checked&&session.tip
+      ?window.fnsStampTools?.canvas(document,session.tip,ui.color.value):null;
+    stroke={source,id,before:snapshot(),entry:layer(),erase:session.erase,color:ui.color.value,
+      width:clamp(Number(ui.size.value)||7,2,40),point,stamp,spacing:session.spacing,carry:0,
+      mirror:ui.mirror.input.checked,mirrorCarry:0,start:point,
+      shape:session.erase?'freehand':ui.shape.select.value,fill:ui.shapeFill.input.checked};
     dot(null,point,stroke);status(null);sync();return true;
   }
   function extend(point){
@@ -14055,26 +14698,52 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       try{if(ui.canvas.hasPointerCapture(g.id))ui.canvas.releasePointerCapture(g.id);}catch(_){}
     }
     if(keep){
-      remember(g.before);session.hasInk=!g.erase||hasPixels();
-    }else{
-      ui.ctx.putImageData(g.before.pixels,0,0);session.hasInk=g.before.ink;
-    }
+      remember(g.before);composite(true);
+    }else restore(g.before);
     sync();
   }
-  function setTool(erase){if(!session)return;finishStroke(true);session.erase=erase;sync();}
+  function setTool(erase,special=null){if(!session)return;finishStroke(true);session.erase=erase;session.special=special;sync();}
   function undo(){
     if(!session)return;
     if(stroke){finishStroke(false);return;}
     const last=session.history.pop();
-    if(last){ui.ctx.putImageData(last.pixels,0,0);session.hasInk=last.ink;status(null);sync();}
+    if(last){
+      session.redos.push(snapshot(last.entry));restore(last);status(null);sync();
+    }
+  }
+  function redo(){
+    if(!session||stroke)return;
+    const next=session.redos.pop();
+    if(next){
+      remember(snapshot(next.entry),false);restore(next);status(null);sync();
+    }
+  }
+  function pointOperation(p){
+    if(!session?.special)return false;
+    const x=Math.floor(p.x),y=Math.floor(p.y);
+    if(session.special==='pick'){
+      const d=ui.ctx.getImageData(x,y,1,1).data;
+      if(d[3]){ui.color.value='#'+Array.from(d.slice(0,3),n=>n.toString(16).padStart(2,'0')).join('');status(null);}
+      else status(20);
+      return true;
+    }
+    if(!layer().visible){status(35);return true;}
+    const before=snapshot(), rgb=[1,3,5].map(i=>parseInt(ui.color.value.slice(i,i+2),16));
+    // flood mutates its target. Keep the independent snapshot for Undo.
+    const filled=layer().ctx.getImageData(0,0,W,H);
+    if(window.fnsStampTools?.flood(filled,x,y,[...rgb,255],0)){
+      remember(before);layer().ctx.putImageData(filled,0,0);composite(true);status(null);sync();
+    }
+    return true;
   }
   function clear(){
-    if(!session?.hasInk||stroke)return;
-    remember(snapshot());ui.ctx.clearRect(0,0,W,H);session.hasInk=false;status(null);sync();
+    if(!session||stroke||!layer().visible)return;
+    remember(snapshot());layer().ctx.clearRect(0,0,W,H);composite(true);status(null);sync();
   }
   function pointer(e){
     const r=ui.canvas.getBoundingClientRect();
-    return {x:clamp((e.clientX-r.left)*W/r.width,1,W-1),y:clamp((e.clientY-r.top)*H/r.height,1,H-1)};
+    return {x:clamp((e.clientX-r.left)*W/r.width,1,W-1),y:clamp((e.clientY-r.top)*H/r.height,1,H-1),
+      pressure:e.pointerType==='pen'&&e.pressure>0?e.pressure:1};
   }
   function cursor(show){
     ui.cursor.hidden=!show;
@@ -14094,6 +14763,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       cursor(true);
     }else if(e.key===' '||e.key==='Enter'){
       e.preventDefault();if(e.repeat)return;
+      if(pointOperation(session.point)){cursor(true);return;}
       if(stroke?.source==='keyboard'){finishStroke(true);status(15);}
       else if(startStroke(session.point,'keyboard'))status(14);
       cursor(true);
@@ -14155,10 +14825,44 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     header.append(title,control('fnsNoteDrawClose',9,()=>finish()));
     const tools=node('div','fnsNoteDrawTools');
     const pen=control('fnsNoteDrawPen',1,()=>setTool(false)), eraser=control('fnsNoteDrawErase',2,()=>setTool(true));
-    const undoButton=control('fnsNoteDrawUndo',3,undo), clearButton=control('fnsNoteDrawClear',4,clear);
+    const undoButton=control('fnsNoteDrawUndo',3,undo), clearButton=control('fnsNoteDrawClear',36,clear);
     const color=field('color','fnsNoteDrawColor',5), size=field('range','fnsNoteDrawSize',6);
     size.input.min=2;size.input.max=40;size.input.step=1;
-    tools.append(pen,eraser,undoButton,clearButton,color.label,size.label);
+    const bucket=control('fnsNoteDrawFill',16,()=>setTool(false,'fill')),
+      dropper=control('fnsNoteDrawEyedropper',17,()=>setTool(false,'pick')),
+      redoButton=control('fnsNoteDrawRedo',18,redo),
+      stamp=field('checkbox','fnsNoteDrawStamp',19);
+    const mirror=field('checkbox','fnsNoteDrawMirror',34),shapeFill=field('checkbox','fnsNoteDrawShapeFill',42);
+    const shape={label:node('label'),select:node('select','fnsNoteDrawShape')},shapeText=node('span');
+    shapeText.dataset.ndLabel=37;shape.label.append(shapeText,shape.select);
+    for(const mode of ['freehand','line','rect','ellipse'])shape.select.add(new Option(mode,mode));
+    shape.select.addEventListener('change',()=>{
+      finishStroke(true);shapeFill.input.disabled=['freehand','line'].includes(shape.select.value);
+      setTool(false);
+    });
+    const layerBox=node('details','fnsNoteDrawLayerBox'),layerSummary=node('summary');layerSummary.dataset.ndLabel=21;
+    const controls=node('div','fnsNoteDrawLayerTools'),layerMenu=node('select','fnsNoteDrawLayerSelect'),
+      addLayer=control('fnsNoteDrawLayerAdd',23,()=>layerAction(()=>{
+        if(session.layers.length<MAX_LAYERS){
+          session.layers.push({...makeLayer(),number:session.layers.length+1});session.layer=session.layers.length-1;
+        }
+      })),
+      visibility=control('fnsNoteDrawLayerVisibility',24,()=>layerAction(()=>{layer().visible=!layer().visible;})),
+      raise=control('fnsNoteDrawLayerUp',32,()=>bumpLayer(1)),
+      lower=control('fnsNoteDrawLayerDown',33,()=>bumpLayer(-1)),
+      opacity=field('range','fnsNoteDrawLayerOpacity',26);
+    opacity.input.min=0;opacity.input.max=100;opacity.input.step=1;
+    const blend={label:node('label'),select:node('select','fnsNoteDrawLayerBlend')},blendLabel=node('span');
+    blendLabel.dataset.ndLabel=27;blend.label.append(blendLabel,blend.select);
+    for(const mode of blends)blend.select.add(new Option(mode,mode));
+    layerMenu.addEventListener('change',()=>layerAction(()=>{session.layer=Number(layerMenu.value);}));
+    opacity.input.addEventListener('input',()=>{
+      if(session){layer().opacity=Number(opacity.input.value)/100;composite(true);sync();}
+    });
+    blend.select.addEventListener('change',()=>layerAction(()=>{layer().blend=blend.select.value;}));
+    controls.append(layerMenu,addLayer,visibility,raise,lower,opacity.label,blend.label);
+    layerBox.append(layerSummary,controls);
+    tools.append(pen,eraser,bucket,dropper,undoButton,redoButton,clearButton,color.label,size.label,stamp.label,mirror.label,shape.label,shapeFill.label);
     const stage=node('div','fnsNoteDrawStage'), canvas=node('canvas','fnsNoteDrawCanvas'), pointerHint=node('span','fnsNoteDrawCursor');
     canvas.width=W;canvas.height=H;canvas.tabIndex=0;
     canvas.setAttribute('aria-describedby','fnsNoteDrawHelp');pointerHint.setAttribute('aria-hidden','true');
@@ -14167,16 +14871,18 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     stage.append(canvas,pointerHint);
     const foot=node('footer'),white=field('checkbox','fnsNoteDrawWhite',7), insertButton=control('fnsNoteDrawInsert',8,insert);
     foot.append(white.label,insertButton);
-    dialog.append(header,tools,stage,info,live,foot);
+    dialog.append(header,tools,layerBox,stage,info,live,foot);
     const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
     if(!ctx)return;
     document.body.append(dialog);
     ui={dialog,canvas,ctx,stage,cursor:pointerHint,status:live,pen,eraser,undo:undoButton,clear:clearButton,
-      insert:insertButton,color:color.input,size:size.input,white:white.input};
+      insert:insertButton,color:color.input,size:size.input,white:white.input,bucket,dropper,redo:redoButton,stamp,mirror,shape,shapeFill,layerMenu,addLayer,visibility,raise,lower,opacity,blend,layerBox};
     canvas.addEventListener('pointerdown',e=>{
       if(!session||e.button!==0||!e.isPrimary||stroke?.source==='pointer')return;
       e.preventDefault();finishStroke(true);cursor(false);canvas.focus({preventScroll:true});
-      if(startStroke(pointer(e),'pointer',e.pointerId)){
+      const p=pointer(e);
+      if(pointOperation(p))return;
+      if(startStroke(p,'pointer',e.pointerId)){
         try{canvas.setPointerCapture(e.pointerId);}catch(_){}
       }
     });
@@ -14195,8 +14901,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       if(e.key==='Escape'){
         e.preventDefault();e.stopPropagation();
         if(stroke){finishStroke(false);cursor(true);status(15);}else finish();
-      }else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){
-        e.preventDefault();undo();
+      }else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){
+        e.preventDefault();e.shiftKey?redo():undo();
       }
     });
     dialog.addEventListener('cancel',e=>{e.preventDefault();finish();});
@@ -14209,12 +14915,17 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(!active()||session||document.querySelector('dialog[open]'))return false;
     if(!ui)mount();
     if(!ui)return false;
-    session={note:focusNote,board:state.id,origin,range:captureRange(),point:{x:W/2,y:H/2},history:[],hasInk:false,erase:false};
+    const tip=window.fnsStampTools?.clean(window.fnsSketch?.currentStamp?.())||null;
+    session={note:focusNote,board:state.id,origin,range:captureRange(),point:{x:W/2,y:H/2},history:[],redos:[],
+      hasInk:false,erase:false,special:null,tip,spacing:window.fnsSketch?.currentSpacing?.()||25,
+      layers:[{...makeLayer(),number:1}],layer:0};
     const brush=window.fnsSketch?.currentBrush?.();
+    ui.stamp.input.checked=!!tip;
     ui.color.value=/^#[0-9a-f]{6}$/i.test(brush?.color||'')?brush.color:'#2d6ed0';
     ui.size.value=Number.isFinite(brush?.width)?clamp(Math.round(brush.width),2,40):7;
-    ui.white.checked=false;
-    ui.ctx.clearRect(0,0,W,H);cursor(false);status(null);sync();
+    ui.white.checked=false;ui.mirror.input.checked=false;ui.layerBox.open=false;
+    ui.shape.select.value='freehand';ui.shapeFill.input.checked=false;ui.shapeFill.input.disabled=true;
+    ui.ctx.clearRect(0,0,W,H);cursor(false);status(null);syncLayers();sync();
     ui.dialog.showModal();ui.canvas.focus({preventScroll:true});
     return true;
   }

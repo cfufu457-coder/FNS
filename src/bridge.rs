@@ -204,9 +204,7 @@ fn export_action(id: u64, raw: &str) -> Result<Action, String> {
         mut content,
         format,
     } = serde_json::from_str(raw).map_err(|_| "Неверные данные экспорта.")?;
-    let (suffix, bytes) = if format.as_deref() == Some("fns-brush") {
-        (".fns-brush".to_owned(), exports::brush_export(&content)?)
-    } else if let Some(fmt) = format.as_deref().filter(|s| *s != "json") {
+    let (suffix, bytes) = if let Some(fmt) = format.as_deref().filter(|s| *s != "json") {
         let info = exports::format_info(fmt).ok_or("Неизвестный формат экспорта.")?;
         (
             format!(".{}", info.extension.trim_start_matches('.')),
@@ -486,27 +484,6 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::{fs, time::Duration};
-
-    #[test]
-    fn exact_brush_export_is_small_plain_data_not_a_path_or_url() {
-        let brush = json!({"format":"fns.brush","version":1,"name":"My brush","tip":"square",
-            "brush":"marker","width":22,"opacity":35,"stabilizer":40,"pressure":true});
-        let raw = json!({"name":"My brush","format":"fns-brush","content":brush}).to_string();
-        let Action::Export { name, bytes, .. } = export_action(1, &raw).unwrap() else {
-            panic!()
-        };
-        assert_eq!(name, "My brush.fns-brush");
-        assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), brush);
-        for (field, bad) in [
-            ("tip", json!("remote")),
-            ("width", json!(33)),
-            ("url", json!("https://invalid.invalid/")),
-        ] {
-            let mut clone = brush.clone();
-            clone[field] = bad;
-            assert!(exports::brush_export(&clone).is_err());
-        }
-    }
 
     #[test]
     fn glass_uses_a_closed_payload_and_replies_only_after_the_host() {

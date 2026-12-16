@@ -625,10 +625,6 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
         Some("pptx") => (w!("PowerPoint (*.pptx)\0*.pptx\0"), w!("pptx")),
         Some("md") => (w!("Markdown (*.md)\0*.md\0"), w!("md")),
         Some("txt") => (w!("Text (*.txt)\0*.txt\0"), w!("txt")),
-        Some("fns-brush") => (
-            w!("FNS Brush (*.fns-brush)\0*.fns-brush\0"),
-            w!("fns-brush"),
-        ),
         _ => (w!("FNS / JSON (*.json)\0*.json\0"), w!("json")),
     };
     let mut buffer = vec![0u16; 32_768];

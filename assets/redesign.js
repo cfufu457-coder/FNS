@@ -231,6 +231,29 @@
       if(!path?.length)continue;
       c.save();
       c.globalAlpha=item.opacity==null?1:Math.max(.1,Math.min(1,num(item.opacity,100)/100));
+      if(item.tip==='stamp'&&item.stamp&&window.fnsStampTools){
+        const art=window.fnsStampTools.canvas(document,item.stamp,color(item.color,'#a8c8e8'));
+        if(art){
+          const width=Math.max(2/scale,Math.min(32,num(item.width,2)));
+          const length=path.reduce((sum,p,i)=>i?sum+Math.hypot(p[0]-path[i-1][0],p[1]-path[i-1][1]):sum,0);
+          // Preview only: follow the whole outline without letting a distant
+          // point or huge pack fill the event loop with thumbnail dabs.
+          const step=Math.max(length/128,width*Math.max(5,Math.min(200,num(item.spacing,25)))/100,1);
+          let next=step,travelled=0,painted=0;
+          const pressure=i=>.25+.75*num(item.pressure?.[i],100)/100;
+          window.fnsStampTools.dab(c,art,path[0][0],path[0][1],width,pressure(0));
+          for(let i=1;i<path.length&&painted<128;i++){
+            const [a,b]=path[i-1],[x,y]=path[i],dist=Math.hypot(x-a,y-b);
+            while(dist>0&&next<=travelled+dist&&painted<128){
+              const d=(next-travelled)/dist;
+              window.fnsStampTools.dab(c,art,a+(x-a)*d,b+(y-b)*d,width,pressure(i-1)*(1-d)+pressure(i)*d);
+              next+=step;painted++;
+            }
+            travelled+=dist;
+          }
+          c.restore();continue;
+        }
+      }
       if(['round','flat','square'].includes(item.tip))c.lineCap=item.tip==='flat'?'butt':item.tip;
       c.beginPath();c.strokeStyle=color(item.color,'#a8c8e8');c.fillStyle=c.strokeStyle;
       c.lineWidth=Math.max(2/scale,Math.min(32,num(item.width,2)));

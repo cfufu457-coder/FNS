@@ -98,7 +98,6 @@ fn main() -> Result<(), String> {
                         "fns.json"
                             | "fns-note.json"
                             | "fns-backup.json"
-                            | "fns-brush"
                             | "pdf"
                             | "docx"
                             | "pptx"

@@ -21,15 +21,10 @@ def run(browser, html):
         expect(v("#fnsSketchWidth")).to_have_value("22")
         expect(v("#fnsSketchOpacity")).to_have_value("35")
         expect(v("#fnsSketchPressure")).to_be_checked()
-        v("#fnsSketchBrushName").fill("Тушь крафт")
+        expect(v("#fnsSketchBrushName, #fnsSketchBrushExport")).to_have_count(0)
         v("#fnsSketchTip").select_option("square")
-        v("#fnsSketchBrushExport").click()
-        page.wait_for_function("""()=>qaRequests.some(q=>q.cmd==='export'&&q.data.format==='fns-brush')""")
-        out=page.evaluate("qaRequests.find(q=>q.cmd==='export'&&q.data.format==='fns-brush').data")
-        assert out["name"]=="Тушь крафт" and out["content"]["tip"]=="square"
-        assert out["content"]["width"]==22 and "color" not in out["content"]
         file.set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"uri":"https://invalid.invalid/"}'})
-        expect(v(".sketch-status")).to_contain_text("Нужен файл")
+        expect(v(".sketch-status")).to_contain_text("файл кистей ABR")
         expect(v("#fnsSketchWidth")).to_have_value("22")
         v("#fnsSketchFill").check()
         v("[data-sketch=layers]").click()

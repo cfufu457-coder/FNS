@@ -49,12 +49,109 @@ body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools .sket
 #fnsSketchTools .sketch-brush-settings label{display:flex;align-items:center;gap:6px;min-height:34px}
 #fnsSketchTools .sketch-brush-settings input[type=range]{width:70px;accent-color:var(--des-accent,#ffd27e)}
 #fnsSketchTools .sketch-brush-settings select{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:3px}
-#fnsSketchBrushImport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
 #fnsSketchLayers>button{padding-inline:7px;min-height:36px;font:inherit;border-color:var(--des-border,#3b4150)}
 #fnsSketchLayerName{width:min(118px,35vw);min-height:34px;background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
-#fnsSketchBrushExport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
-#fnsSketchBrushName{width:min(112px,32vw);background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
 /* The dock uses one bounded track; popovers cannot widen the canvas toolbar. */
 #fnsSketchTools{width:min(780px,calc(100% - 20px));grid-template-columns:minmax(0,1fr);justify-items:center}
 #fnsSketchTools .sketch-tool-row{min-width:0;justify-self:center}
 @media (max-width:540px){#fnsSketchTools{width:calc(100% - 12px)}}
+
+/* The brush pane and pack scroll inside the existing dock, without changing
+   the board coordinate system or making the toolbar exceed the viewport. */
+#fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])){
+ max-height:calc(100% - 18px);grid-template-rows:auto auto minmax(0,1fr) auto
+}
+#fnsSketchTools #fnsSketchBrushSettings[hidden],#fnsSketchTools #fnsSketchAbrPack[hidden],
+#fnsSketchTools #fnsSketchBrushSettings [hidden]{display:none!important}
+/* Keep the live status mounted for assistive tech, without laying out a blank row. */
+#fnsSketchTools .sketch-status:empty{position:absolute;width:1px;height:1px;overflow:hidden}
+#fnsSketchTools #fnsSketchBrushSettings:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;justify-items:stretch;align-content:start;
+ width:min(520px,100%);min-height:0;max-height:100%;padding:11px;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px;touch-action:pan-y;
+ color:var(--des-text,#f5f6f9);background:var(--des-panel,#1c2028)
+}
+#fnsSketchTools #fnsSketchBrushSettings>header{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px;min-width:0
+}
+#fnsSketchTools #fnsSketchBrushHeading{
+ margin:0;color:var(--des-text,#f5f6f9);font:700 calc(15px * var(--des-scale,1))/1.3 var(--des-font,Montserrat,system-ui,sans-serif);
+ overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushImport{
+ display:inline-flex;align-items:center;justify-self:start;gap:6px;width:auto;min-width:44px;min-height:44px;
+ padding:6px 11px;border:1px solid var(--des-border,#3b4150);
+ color:var(--des-text,#f5f6f9);background:var(--des-card,#232732);font:650 calc(12px * var(--des-scale,1))/1.35 var(--des-font,Montserrat,system-ui,sans-serif);
+ text-align:start;overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushImport:hover{border-color:var(--des-accent,#ffd27e)}
+#fnsSketchTools #fnsSketchAbrPack:not([hidden]){
+ display:grid;gap:7px;min-width:0;padding:9px 0;border-block:1px solid var(--des-border,#3b4150)
+}
+#fnsSketchTools #fnsSketchAbrTitle{
+ margin:0;color:var(--des-muted,#adb6ca);font:650 calc(12px * var(--des-scale,1))/1.35 var(--des-font,Montserrat,system-ui,sans-serif);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0
+}
+#fnsSketchTools #fnsSketchAbrTips{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-tip{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:stretch;
+ min-width:0;min-height:44px;gap:6px;padding:5px 5px 7px;border:1px solid var(--des-border,#3b4150);
+ background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);text-align:start;
+ font:650 calc(11px * var(--des-scale,1))/1.28 var(--des-font,Montserrat,system-ui,sans-serif)
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-tip[aria-pressed=true]{
+ border-color:var(--des-accent,#ffd27e);
+ box-shadow:inset 0 0 0 1px var(--des-accent,#ffd27e)
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-tip:hover:not([aria-pressed=true]){
+ background:color-mix(in srgb,var(--des-text,#f5f6f9) 9%,var(--des-card,#232732))
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-thumb{
+ display:block;width:100%;height:44px;object-fit:contain;
+ border-radius:5px;background:#edf0f5;pointer-events:none
+}
+#fnsSketchTools #fnsSketchAbrTips .sketch-abr-name{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ min-width:0;margin-inline:2px;white-space:normal;overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushProps{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;min-width:0
+}
+#fnsSketchTools #fnsSketchBrushProps label{
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:center;align-items:center;gap:5px;
+ min-width:0;min-height:44px;padding:5px 8px;border:1px solid var(--des-border,#3b4150);
+ border-radius:8px;color:var(--des-text,#f5f6f9);
+ font:600 calc(12px * var(--des-scale,1))/1.3 var(--des-font,Montserrat,system-ui,sans-serif);
+ overflow-wrap:anywhere
+}
+#fnsSketchTools #fnsSketchBrushProps label:has(>input[type=checkbox]){
+ grid-template-columns:minmax(0,1fr) auto
+}
+#fnsSketchTools #fnsSketchBrushProps select,
+#fnsSketchTools #fnsSketchBrushProps input[type=range]{width:100%;min-width:0;margin:0}
+#fnsSketchTools #fnsSketchBrushProps input[type=range]{min-height:23px}
+#fnsSketchTools #fnsSketchBrushProps input[type=checkbox]{width:17px;height:17px;margin:0}
+@media(max-width:500px){
+ #fnsSketchTools #fnsSketchAbrTips{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #fnsSketchTools #fnsSketchBrushSettings:not([hidden]){padding:9px;gap:8px}
+}
+/* The board zoom bar remains usable beside a long pack. On short screens,
+   keep the brush switch, size, colour and layers in one compact upper row. */
+@media(max-width:1060px){
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])){
+  max-height:calc(100% - 68px - env(safe-area-inset-bottom,0px))
+ }
+}
+#fnsSketchTools #fnsSketchMainTools button[data-sketch=brush][aria-expanded=true]{
+ border-color:var(--des-accent,#ffd27e)
+}
+@media(max-height:460px){
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])){
+  grid-template-rows:auto minmax(0,1fr) auto
+ }
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])) > button[data-sketch=tool],
+ #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])) > #fnsSketchMainTools >
+  button:not([data-sketch=brush],[data-sketch=layers]){display:none}
+}

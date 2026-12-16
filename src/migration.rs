@@ -24,10 +24,14 @@ pub(super) const WORKSPACE_FORMAT: &str = "fns-workspace";
 const WORKSPACE_V1: u64 = 1;
 const WORKSPACE_V2: u64 = 2;
 const WORKSPACE_V3: u64 = 3;
+const WORKSPACE_V4: u64 = 4;
 const BOARD_FORMAT: &str = "fns-board";
 const BOARD_V2: u64 = 2;
+const BOARD_V3: u64 = 3;
 #[path = "daily_transfer.rs"]
 mod daily;
+#[path = "stamp_mask.rs"]
+mod stamp_mask;
 
 const PORTABLE_SETTINGS: &[&str] = &[
     "lang",
@@ -346,6 +350,22 @@ fn validate_font(settings: &Value) -> Checked<()> {
 
 // Match interchange.js. Adding a reader for a new field is not enough:
 // older apps must reject enriched copies rather than open and strip them.
+fn board_needs_stamp_transfer(board: &Value) -> bool {
+    board["sketch"].as_array().is_some_and(|strokes| {
+        strokes.iter().any(|stroke| {
+            stroke.get("stamp").is_some()
+                || stroke.get("spacing").is_some()
+                || stroke["tip"].as_str() == Some("stamp")
+        })
+    })
+}
+
+fn workspace_needs_stamp_transfer(workspace: &Value) -> bool {
+    workspace["boards"]
+        .as_array()
+        .is_some_and(|boards| boards.iter().any(board_needs_stamp_transfer))
+}
+
 fn board_needs_rich_transfer(board: &Value) -> bool {
     board.get("sketchLayers").is_some()
         || board["sketch"].as_array().is_some_and(|strokes| {
@@ -384,8 +404,13 @@ pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
     let version = value["version"].as_u64();
     if value["app"].as_str() != Some("FNS")
         || value["format"].as_str() != Some(WORKSPACE_FORMAT)
-        || !matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3))
-        || (version != Some(WORKSPACE_V3) && workspace_needs_rich_transfer(value))
+        || !matches!(
+            version,
+            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4)
+        )
+        || (matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2))
+            && workspace_needs_rich_transfer(value))
+        || (version != Some(WORKSPACE_V4) && workspace_needs_stamp_transfer(value))
         || (version == Some(WORKSPACE_V1) && daily::contains_content(&value["days"]))
         || value.get("board").is_some()
         || value.get("notes").is_some()
@@ -565,10 +590,12 @@ pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
     let versioned = content.get("format").is_some() || content.get("version").is_some();
     let valid_envelope = if versioned {
         content["format"].as_str() == Some(BOARD_FORMAT)
-            && content["version"].as_u64() == Some(BOARD_V2)
+            && matches!(content["version"].as_u64(), Some(BOARD_V2 | BOARD_V3))
+            && (content["version"].as_u64() == Some(BOARD_V3) || !board_needs_stamp_transfer(board))
             && content.as_object().is_some_and(|fields| fields.len() == 4)
     } else {
         !board_needs_rich_transfer(board)
+            && !board_needs_stamp_transfer(board)
             && content.as_object().is_some_and(|fields| fields.len() == 2)
     };
     if content["app"].as_str() != Some("FNS") || !valid_envelope {
@@ -674,11 +701,23 @@ fn validate_sketch(board: &Value) -> Checked<()> {
             _ => false,
         };
         let kind = stroke["type"].as_str();
+        let tip = stroke["tip"].as_str();
+        let has_stamp = tip == Some("stamp");
+        // "stamp" is a new tip (not an optional hint on an old tip), so
+        // older builds also refuse to overwrite a newer on-device profile.
+        let stamp_ok = if has_stamp {
+            kind == Some("pen")
+                && stamp_mask::valid(&stroke["stamp"])
+                && stroke.get("spacing").is_none_or(stamp_mask::spacing)
+        } else {
+            stroke.get("stamp").is_none() && stroke.get("spacing").is_none()
+        };
         let style_ok = stroke.get("layer").is_none_or(|v| {
             int(v, 0.0, 63.0) && v.as_f64().is_some_and(|n| layer_ids.contains(&(n as u8)))
         }) && stroke.get("opacity").is_none_or(|v| int(v, 10.0, 100.0))
             && stroke.get("tip").is_none_or(|v| {
-                kind == Some("pen") && matches!(v.as_str(), Some("round" | "flat" | "square"))
+                kind == Some("pen")
+                    && matches!(v.as_str(), Some("round" | "flat" | "square" | "stamp"))
             })
             && stroke.get("brush").is_none_or(|v| {
                 kind == Some("pen") && matches!(v.as_str(), Some("solid" | "marker" | "pencil"))
@@ -694,6 +733,7 @@ fn validate_sketch(board: &Value) -> Checked<()> {
             });
         if !correct_count
             || !style_ok
+            || !stamp_ok
             || total > MAX_POINTS
             || !int(&stroke["width"], 1.0, 32.0)
             || !stroke["color"].as_str().is_some_and(|color| {
@@ -870,7 +910,9 @@ pub(super) fn merge(
         }
         validate_workspace_file(&incoming)?;
     } else if workspace_needs_rich_transfer(&incoming)
+        || workspace_needs_stamp_transfer(&incoming)
         || board_needs_rich_transfer(incoming.get("board").unwrap_or(&incoming))
+        || board_needs_stamp_transfer(incoming.get("board").unwrap_or(&incoming))
     {
         return Err("Неизвестная версия рабочего пространства FNS".into());
     }
@@ -1018,10 +1060,10 @@ pub(super) fn merge(
             &note_ids,
             &prefix,
         )?;
-        if matches!(
-            incoming["version"].as_u64(),
-            Some(WORKSPACE_V2 | WORKSPACE_V3)
-        ) {
+        if incoming["version"]
+            .as_u64()
+            .is_some_and(|version| version >= WORKSPACE_V2)
+        {
             daily::merge(&mut current, incoming["days"].take())?;
         }
         if fresh {
