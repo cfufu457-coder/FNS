@@ -35,19 +35,19 @@ def main():
     parser.add_argument("apk", type=Path)
     parser.add_argument("--unsigned", action="store_true")
     parser.add_argument("--preview", action="store_true")
-    parser.add_argument("--icon-preview", action="store_true")
+    parser.add_argument("--mobile-preview", action="store_true")
     args = parser.parse_args()
     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
     tools = sdk / "build-tools/35.0.0"
     ui = Path(__file__).resolve().parents[1] / "assets/index.html"
 
     badging = run([tools / "aapt2", "dump", "badging", args.apk])
-    pkg = "org.fnsvault.fns" + (".iconpreview" if args.icon_preview else ".preview" if args.preview else "")
-    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='23001'.*versionName='2\.3\.1'", badging)
+    pkg = "org.fnsvault.fns" + (".mobilepreview" if args.mobile_preview else ".preview" if args.preview else "")
+    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='24000'.*versionName='2\.4\.0'", badging)
     if args.preview:
         assert "application-label:'FNS Preview'" in badging
-    if args.icon_preview:
-        assert "application-label:'FNS 2.3.1'" in badging
+    if args.mobile_preview:
+        assert "application-label:'FNS 2.4'" in badging
 
     assert re.search(r"(?m)^(?:minSdkVersion|sdkVersion):'24'$", badging) and "targetSdkVersion:'35'" in badging
     assert "launchable-activity: name='org.fnsvault.fns.MainActivity'" in badging

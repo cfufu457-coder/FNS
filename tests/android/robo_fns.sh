@@ -18,6 +18,6 @@ mkdir -p "$testdir/classes" "$testdir/com/android/tools"
 printf 'android_merged_manifest=%s\nandroid_resource_apk=%s\nandroid_custom_package=org.fnsvault.fns\n' \
    "$src/AndroidManifest.xml" "$p" > "$testdir/com/android/tools/test_config.properties"
 cp=$(find "$deps" -name '*.jar' ! -name 'android-all-*' | paste -sd:)
-"$javac" --release 8 -encoding UTF-8 -cp "$app_classes:$sdk:$cp" -d "$testdir/classes" "$base/AndroidEntryTest.java"
+"$javac" --release 8 -encoding UTF-8 -cp "$app_classes:$sdk:$cp" -d "$testdir/classes" "$base/AndroidEntryTest.java" "$base/BrowserMobileTest.java"
 (cd "$testdir"; java -Xmx1000m -Drobolectric.offline=true -Drobolectric.dependency.dir="$deps" \
-   -Djava.library.path="$native" -cp ".:classes:$app_classes:$cp:$sdk" org.junit.runner.JUnitCore org.fnsvault.fns.AndroidEntryTest)
+   -Djava.library.path="$native" -cp ".:classes:$app_classes:$cp:$sdk" org.junit.runner.JUnitCore org.fnsvault.fns.AndroidEntryTest org.fnsvault.fns.BrowserMobileTest)

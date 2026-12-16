@@ -82,7 +82,7 @@ def font_settings(page, fonts):
     panel_height = panel.bounding_box()
     viewport_height = page.viewport_size["height"]
     assert panel_height["y"] + panel_height["height"] <= viewport_height + 1
-    page.touchscreen.tap(0, 0)
+    tap(page, "#fnsPhoneSettingsClose")
     expect(panel).to_be_hidden()
 
 
@@ -98,7 +98,7 @@ def touch_trace(page, points):
 def mobile_workflow(page, shot_dir=None):
     v = page.locator
     assert page.evaluate("matchMedia('(pointer:coarse)').matches")
-    buttons = v("#hubBtns > *")
+    buttons = v("#hubTop button:visible, #fnsNavigator > button:visible")
     for button in buttons.all():
         box = button.bounding_box()
         assert box and box["x"] >= 0 and box["x"]+box["width"] <= WIDTH+1 and box["height"]>=34, (box,button.inner_text())
@@ -110,6 +110,7 @@ def mobile_workflow(page, shot_dir=None):
     expect(v("#nfEditor")).to_be_editable()
     v("#nfEditor").fill("Свидетель вернётся завтра в 17:20")
     assert "Свидетель" in v("#nfEditor").inner_text()
+    tap(page, '#nfDock [data-group=insert]')
     with page.expect_file_chooser() as picker:
         v("#nfTools").get_by_text("📷", exact=True).tap()
     picker.value.set_files({"name":"fixture.png","mimeType":"image/png","buffer":PIXEL})
@@ -121,6 +122,7 @@ def mobile_workflow(page, shot_dir=None):
         page.wait_for_timeout(20)
     else:
         raise AssertionError("image did not decode")
+    tap(page,"#nfFold")
     if shot_dir:
         page.screenshot(path=str(shot_dir/"FNS-Android-editor.png"), animations="disabled")
     assert page.evaluate("window.__fnsBackNative()") is True
@@ -144,10 +146,11 @@ def mobile_workflow(page, shot_dir=None):
     tap(page, "#resetV")
     # Constrained viewport approximating landscape keyboard/inset pressure.
     page.set_viewport_size({"width":750,"height":393})
-    tap(page, "#themeBtn")
+    tap(page,"#navToggle")
+    tap(page, "#navSettings")
     layout = v("#themePanel").bounding_box()
     assert layout["y"] + layout["height"] <= 394, layout
-    page.touchscreen.tap(0,0)
+    tap(page, "#fnsPhoneSettingsClose")
     page.set_viewport_size({"width":WIDTH,"height":HEIGHT})
     if shot_dir:
         page.screenshot(path=str(shot_dir/"FNS-Android-board.png"), animations="disabled")

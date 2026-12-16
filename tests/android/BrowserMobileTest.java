@@ -1,0 +1,185 @@
+package org.fnsvault.fns;
+
+import android.app.AlertDialog;
+import android.app.KeyguardManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowToast;
+import org.robolectric.shadows.ShadowWebView;
+import static org.junit.Assert.*;
+
+/** Exercises Android chrome and its WebView boundary, not a live site. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=35, qualifiers="ru-rRU-w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class BrowserMobileTest {
+    public static class Browser extends BrowserActivity {
+        // JVM test process cannot be Android's private :browser process.
+        @Override protected boolean configureProfile() { return true; }
+    }
+
+    private static View layout(Browser activity, int width, int height) {
+        View root=((ViewGroup)activity.findViewById(android.R.id.content)).getChildAt(0);
+        root.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+        root.layout(0,0,width,height);
+        return root;
+    }
+
+    private static void shot(View root, String path) throws Exception {
+        String dir = System.getProperty("fns.renderDir");
+        if (dir == null) return;
+        Bitmap frame = Bitmap.createBitmap(root.getWidth(),root.getHeight(),Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(frame));
+        try(FileOutputStream file = new FileOutputStream(new File(dir,path + ".png"))) {
+            assertTrue(frame.compress(Bitmap.CompressFormat.PNG,100,file));
+        }
+        frame.recycle();
+    }
+
+    @Test public void fitsSmallAndTallPhones() throws Exception {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            for(int[] size : new int[][]{{320,560},{360,800},{430,932},{700,350}}) {
+                View root=layout(a,size[0],size[1]);
+                for(int id:new int[]{R.id.browser_close,R.id.browser_go,R.id.browser_back,
+                        R.id.browser_forward,R.id.browser_reload,R.id.browser_passwords,R.id.browser_quick_note}) {
+                    View v=a.findViewById(id);
+                    assertTrue(v.getContentDescription()+" width "+v.getWidth(),v.getWidth()>=48);
+                    assertTrue(v.getContentDescription()+" height "+v.getHeight(),v.getHeight()>=48);
+                    int[] xy=new int[2];
+                    v.getLocationInWindow(xy);
+                    int[] start=new int[2];
+                    root.getLocationInWindow(start);
+                    int x=xy[0]-start[0], y=xy[1]-start[1];
+                    assertTrue(v.getContentDescription()+" x="+x,x>=0 && x+v.getWidth()<=size[0]);
+                    assertTrue(v.getContentDescription()+" y="+y,y>=0 && y+v.getHeight()<=size[1]);
+                    assertTrue(v.getContentDescription().length()>0);
+                    assertTrue(v.isShown());
+                }
+                shot(root,"browser-"+size[0]);
+            }
+        }
+    }
+
+    @Test public void largeSystemFontAndEnglishFit() throws Exception {
+        org.robolectric.RuntimeEnvironment.setQualifiers("en-rUS-w320dp-h640dp-mdpi");
+        org.robolectric.RuntimeEnvironment.setFontScale(1.5f);
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            View root=layout(a,320,640);
+            assertTrue(a.findViewById(R.id.browser_quick_note).isShown());
+            assertTrue(a.findViewById(R.id.browser_security).isShown());
+            assertTrue(a.findViewById(R.id.browser_passwords).getWidth()>=96);
+            EditText input=a.findViewById(R.id.browser_address);
+            int room=input.getWidth()-input.getCompoundPaddingLeft()-input.getCompoundPaddingRight();
+            assertTrue(input.getPaint().measureText(input.getHint().toString())<=room);
+            shot(root,"browser-english-large");
+        } finally {
+            org.robolectric.RuntimeEnvironment.setFontScale(1.0f);
+        }
+    }
+
+    @Test public void keyboardReleasesHeightAndControlsRecover() {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            layout(a,640,176);
+            assertTrue(a.findViewById(R.id.browser_address).isShown());
+            assertTrue(a.findViewById(R.id.browser_security).isShown());
+            assertTrue(a.findViewById(R.id.browser_close).isShown());
+            assertFalse(a.findViewById(R.id.browser_quick_note).isShown());
+            assertFalse(a.findViewById(R.id.browser_passwords).isShown());
+            layout(a,640,360);
+            assertTrue(a.findViewById(R.id.browser_quick_note).isShown());
+            assertTrue(a.findViewById(R.id.browser_passwords).isShown());
+        }
+    }
+
+    @Test public void submitOnlyNoBridgeAndNeverFillUntilTrusted() {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            WebView web=a.findViewById(R.id.browser_content);
+            ShadowWebView tab=Shadows.shadowOf(web);
+            assertNull(tab.getJavascriptInterface("__fnsAndroid"));
+            assertFalse(web.getSettings().getAllowContentAccess());
+            assertFalse(web.getSettings().getAllowFileAccess());
+            EditText input=a.findViewById(R.id.browser_address);
+            input.setText("заметки с телефона");
+            assertNull(tab.getLastLoadedUrl());
+            a.findViewById(R.id.browser_go).performClick();
+            String url=tab.getLastLoadedUrl();
+            assertEquals(BrowserAddress.fromInput("заметки с телефона"),url);
+            assertTrue(((TextView)a.findViewById(R.id.browser_security)).getText().toString().contains("duckduckgo.com"));
+            a.findViewById(R.id.browser_passwords).performClick();
+            assertEquals(a.getString(R.string.browser_vault_open_site),ShadowToast.getTextOfLatestToast());
+            tab.getWebViewClient().onPageStarted(web,url,null);
+            tab.getWebViewClient().onPageCommitVisible(web,url);
+            Shadows.shadowOf(a.getSystemService(KeyguardManager.class)).setIsDeviceSecure(false);
+            a.findViewById(R.id.browser_passwords).performClick();
+            assertEquals(a.getString(R.string.browser_vault_screen_lock),ShadowToast.getTextOfLatestToast());
+            assertNull(tab.getLastEvaluatedJavascript());
+            input.setText("http://insecure.invalid");
+            a.findViewById(R.id.browser_go).performClick();
+            assertEquals(url,tab.getLastLoadedUrl());
+            assertNotNull(input.getError());
+        }
+    }
+
+    @Test public void noteOverSitePreservesPageAndQueuesOnlyTypedText() throws Exception {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            EditText input=a.findViewById(R.id.browser_address);
+            input.setText("example.org/path?private=yes");
+            a.findViewById(R.id.browser_go).performClick();
+            WebView web=a.findViewById(R.id.browser_content);
+            ShadowWebView tab=Shadows.shadowOf(web);
+            String url=tab.getLastLoadedUrl();
+            a.findViewById(R.id.browser_quick_note).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();
+            assertTrue(dialog.isShowing());
+            EditText field=dialog.findViewById(R.id.browser_quick_note_text);
+            Button save=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            View prompt=dialog.getWindow().getDecorView();
+            if (prompt.getWidth()>0 && prompt.getHeight()>0) shot(prompt,"quick-note");
+            save.performClick();
+            assertNotNull(field.getError());
+            field.setText("Идея для главы");
+            save.performClick();
+            long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(6);
+            while(dialog.isShowing() && System.nanoTime()<until) {
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(15));
+                Thread.sleep(12);
+            }
+            assertFalse(dialog.isShowing());
+            assertEquals(url,tab.getLastLoadedUrl());
+            assertEquals(View.VISIBLE,web.getVisibility());
+            JSONArray notes=new JSONArray(BrowserNotes.read(a));
+            assertEquals(1,notes.length());
+            assertEquals("Идея для главы",notes.getJSONObject(0).getString("text"));
+            assertFalse(notes.toString().contains("example.org"));
+            assertFalse(a.isFinishing());
+        }
+    }
+}

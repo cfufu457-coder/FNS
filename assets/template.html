@@ -264,6 +264,10 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:onboarding.css -->
 <!-- include:assistant-profile.css -->
 <!-- include:shortcuts.css -->
+<!-- include:mobile-editor.css -->
+<!-- include:mobile-board.css -->
+<!-- include:mobile-shell.css -->
+<!-- include:mobile-utility.css -->
 @FNS_MASCOT_CSS@
 </style>
 </head>
@@ -1052,6 +1056,7 @@ function openNoteFocus(n,skipFade){
     document.body.classList.add('focus-note');
     noteFocus.classList.add('show');
     board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
+    if(window.fnsMobileEditor?.open())return;
     if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)focusEnd(nfEditor);
     else setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
   };
@@ -1423,6 +1428,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
 <!-- include:photo-transfer.js -->
 <!-- include:shortcuts.js -->
 <!-- include:browser-notes.js -->
+<!-- include:mobile-editor.js -->
+<!-- include:mobile-shell.js -->
+<!-- include:mobile-utility.js -->
 </script>
 
 <script>

@@ -1,0 +1,113 @@
+/* One strip above the IME. The original toolbar and paper controls are reused. */
+#noteFocus.pocket.show{
+  display:grid;grid-template-columns:56px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  inset:var(--nf-y,0px) 0 auto;height:100vh;height:var(--fns-view-height,100dvh);
+  background:#171326;color:#fbf8ff;isolation:isolate;overflow:hidden;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px)
+          env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)
+}
+#noteFocus.pocket #nfTop{
+  display:grid;grid-area:1/1/2/-1;align-items:center;overflow:visible;
+  grid-template-columns:48px minmax(0,1fr) auto auto;grid-template-rows:25px 23px;
+  padding:6px 10px;gap:0 6px;max-height:none;background:#171326;border:none
+}
+#noteFocus.pocket #nfTitle,#noteFocus.pocket #nfStats{
+  grid-column:2;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#noteFocus.pocket #nfTitle{grid-row:1;align-self:end;font-size:15px;line-height:20px}
+#noteFocus.pocket #nfStats{grid-row:2;align-self:start;color:#b8afcf;font-size:11px;line-height:19px}
+#noteFocus.pocket #nfTop button{
+  grid-row:1/3;min-height:48px;width:48px;height:48px;
+  position:relative;display:grid;place-items:center;min-width:0;padding:0;
+  color:#e7dcff;font-size:0;line-height:0;border:1px solid #453a5f;
+  border-radius:14px;background:#241e39;box-shadow:none;margin:0
+}
+#noteFocus.pocket #nfTop button::before{
+  content:"";width:22px;height:22px;background:center/contain no-repeat var(--nf-icon)
+}
+#noteFocus.pocket #nfBack{grid-column:1}
+#noteFocus.pocket #planner-launch-nfTop{grid-column:3}
+#noteFocus.pocket #fnsDocNote{grid-column:4}
+#noteFocus.pocket #nfTop .has-dates::after{
+  content:"";position:absolute;top:6px;right:6px;border-radius:50%;width:7px;height:7px;
+  background:#ffb389;box-shadow:0 0 0 2px #241e39
+}
+#noteFocus.pocket #nfBody{display:contents}
+#noteFocus.pocket #nfScroll{
+  grid-area:2/1/3/-1;padding:0 10px;overflow:auto;overscroll-behavior:contain;
+  scroll-padding:12px;scrollbar-width:thin;min-height:0;min-width:0;display:flex
+}
+#noteFocus.pocket #nfPaper{
+  align-self:flex-start;width:100%;min-height:100%;display:flex;flex-direction:column;
+  border:1px solid;border-radius:16px;padding:32px 16px 24px;min-width:0;
+  box-shadow:inset 0 1px 0 #ffffff0f;overflow-wrap:anywhere
+}
+#noteFocus.pocket #nfMeta{left:16px;right:auto;top:10px;font-size:11px;opacity:.76}
+#noteFocus.pocket #nfEditor{
+  min-height:42px;width:100%;flex:1 0 auto;overflow-wrap:anywhere;white-space:pre-wrap;
+  font-size:24px;line-height:39px;caret-color:currentColor;user-select:text;-webkit-user-select:text
+}
+body[data-note-font]:not([data-note-font=classic]) #noteFocus.pocket #nfEditor{font-size:18px}
+#noteFocus.pocket #nfEditor img{max-width:100%;height:auto}
+#noteFocus.pocket #nfEditor pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#noteFocus.pocket #nfEditor .todo-chk{display:inline-block;padding-inline:5px;min-width:32px}
+#noteFocus.pocket #nfEditor .doc-img{min-width:min(100%,152px);max-width:100%;margin-inline:0!important}
+#noteFocus.pocket #nfEditor .doc-img.align-center{margin-inline:auto!important}
+#noteFocus.pocket .img-bar{flex-wrap:wrap}
+#noteFocus.pocket .img-bar button{min-width:44px;min-height:44px}
+#noteFocus.pocket .img-drag{padding-block:11px}
+#noteFocus.pocket button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#noteFocus.pocket button:focus-visible{outline:2px solid #c2a9ff;outline-offset:-2px}
+#nfDock{
+  display:grid;grid-area:3/1/4/-1;grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:6px 10px;gap:4px;align-items:center
+}
+#nfDock button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;
+  height:52px;color:#e7dcff;font:600 11px/1.15 Montserrat,system-ui,sans-serif;
+  gap:4px;padding:0 1px;border:none;border-radius:14px;background:transparent
+}
+#nfDock button::before{content:"";width:22px;height:22px;background:center/contain no-repeat var(--nf-icon)}
+#nfDock button:active,#noteFocus.pocket #nfTop button:active{background:#453a5f}
+#nfDock button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#noteFocus.pocket #nfTools,#noteFocus.pocket #nfTplPanel,#nfDock button[hidden],
+#noteFocus.pocket .nf-grp[hidden],#noteFocus.pocket .nf-grp-lbl,#noteFocus.pocket #nfTplLbl{display:none}
+#noteFocus.pocket[data-palette] #nfDock{
+  grid-column:1;grid-template-columns:1fr;padding:6px 0 6px 8px
+}
+#nfDock #nfFold{background:#342a4b;border:1px solid #594674}
+#noteFocus.pocket #nfTools,#noteFocus.pocket #nfTplPanel{
+  grid-area:3/2/4/-1;background:transparent;border:0;min-width:0;min-height:0;
+  padding:6px 8px;max-height:none;overflow:hidden
+}
+#noteFocus.pocket[data-palette=text] #nfTools,#noteFocus.pocket[data-palette=insert] #nfTools,
+#noteFocus.pocket[data-palette=style] #nfTools{display:flex}
+#noteFocus.pocket[data-palette=paper] #nfTplPanel,#noteFocus.pocket .nf-grp{
+  display:flex;flex-direction:row;align-items:center;gap:6px;flex-wrap:nowrap;width:100%;
+  overflow:auto hidden;overscroll-behavior:contain;scrollbar-width:none;min-height:52px
+}
+#noteFocus.pocket #nfTplGrid{display:flex;gap:6px;flex-shrink:0}
+#noteFocus.pocket #nfTplPanel>*{flex:none}
+#noteFocus.pocket .nf-grp::-webkit-scrollbar,#noteFocus.pocket #nfTplPanel::-webkit-scrollbar{display:none}
+#noteFocus.pocket .nfb,#noteFocus.pocket .nf-tpl,#noteFocus.pocket #nfTplCustom,#noteFocus.pocket .nf-lines-lbl{
+  flex:none;border-radius:12px;height:48px;min-width:48px;padding:0 9px;width:auto;
+  border:1px solid #453a5f;background:#241e39;font-size:17px;color:#fbf8ff
+}
+#noteFocus.pocket #nfTplCustom,#noteFocus.pocket .nf-lines-lbl{font-size:13px}
+#noteFocus.pocket .nf-lines-lbl input{width:20px;height:20px;accent-color:#c2a9ff}
+#noteFocus.pocket .nf-tpl{width:78px;aspect-ratio:auto}
+#noteFocus.pocket .nf-tpl span{
+  font:600 11px/1.4 Montserrat,sans-serif;background:#171326b5;bottom:0;padding:2px;border-radius:0 0 10px 10px
+}
+#noteFocus.pocket .nf-tpl.on{border:2px solid #ffb389;box-shadow:none}
+#noteFocus.pocket .nfb[aria-pressed=true],#noteFocus.pocket .nfb:active{background:#c2a9ff;color:#251739}
+#noteFocus.pocket .nf-grp:first-child .nfb:nth-child(2){font-weight:800}
+#noteFocus.pocket .nf-grp:first-child .nfb:nth-child(3){font-style:italic}
+#noteFocus.pocket .nf-grp:first-child .nfb:nth-child(4){text-decoration:underline}
+#noteFocus.pocket .nf-grp:first-child .nfb:nth-child(5){text-decoration:line-through}
+#noteFocus.pocket.nf-short #nfTop,#noteFocus.pocket.nf-short #nfDock,
+#noteFocus.pocket.nf-short #nfTools,#noteFocus.pocket.nf-short #nfTplPanel{padding-block:1px}
+#noteFocus.pocket.nf-short #nfDock button span{display:none}
+#noteFocus.pocket.nf-short #nfPaper{padding-bottom:10px}
+
