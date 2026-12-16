@@ -112,7 +112,7 @@ def mobile_workflow(page, shot_dir=None):
     assert "Свидетель" in v("#nfEditor").inner_text()
     tap(page, '#nfDock [data-group=insert]')
     with page.expect_file_chooser() as picker:
-        v("#nfTools").get_by_text("📷", exact=True).tap()
+        v("#nfTools [data-fns-icon=photo]").tap()
     picker.value.set_files({"name":"fixture.png","mimeType":"image/png","buffer":PIXEL})
     img = v("#nfEditor .doc-img img")
     expect(img).to_have_count(1)

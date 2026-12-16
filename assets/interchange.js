@@ -255,6 +255,8 @@ async function exportBoard() {
   snapshotEditor();
   save();
   const content = {app: 'FNS', board: {name: state.name, notes: state.notes, links: state.links}};
+  const sketch=window.fnsSketch?.current();
+  if(sketch?.length)content.board.sketch=sketch;
   if (FNS_NATIVE) return window.fnsWin.export(state.name, content);
   const blob = new Blob([JSON.stringify(content, null, 1)], {type: 'application/json'});
   const el = document.createElement('a');

@@ -47,14 +47,14 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Thin Android host; no remote pages, Internet permission or broad file access. */
+/** Offline workspace. Network pages live in the separate :browser profile. */
 public class MainActivity extends Activity {
     static final String APP_URL = "https://appassets.androidplatform.net/index.html";
     static final String FONT_CATALOG = "https://fonts.google.com/";
     static final String CREATOR_TWITCH = "https://www.twitch.tv/cfufix_ktf";
     static final int PICK_FILE = 102, SAVE_FILE = 103, NOTIFICATION_PERMISSION = 104;
     static final int MAX_BYTES = 64 * 1024 * 1024;
-    private static final int BACKGROUND = Color.rgb(20, 10, 40);
+    private static final int BACKGROUND = Color.rgb(22, 24, 30);
     private final AtomicInteger incoming = new AtomicInteger();
 
     private FrameLayout frame;
@@ -300,7 +300,7 @@ public class MainActivity extends Activity {
         if (destroyed || !trusted || web == null || isFinishing()) return;
         switch (command.optString("kind")) {
             case "script": evaluate(command.optString("script")); break;
-            case "close": finish(); break;
+            case "close": finishWorkspace(); break;
             case "cancelClose": askingCloseAt = 0; break;
             case "fontCatalog": openExternal(FONT_CATALOG); break;
             case "creatorTwitch": openExternal(CREATOR_TWITCH); break;
@@ -344,10 +344,11 @@ public class MainActivity extends Activity {
     }
 
     private void openBrowser() {
+        if (!foreground || !loaded) return;
         if (Build.VERSION.SDK_INT >= 28) {
             // Only primitive chrome colors cross over. No workspace contents,
             // URL, or user-controlled Intent data leave the offline WebView.
-            startActivity(browserPalette.putOn(new Intent(this, BrowserActivity.class)));
+            startActivity(browserPalette.putOn(BrowserActivity.tab(this, BrowserActivity.class)));
             return;
         }
         new AlertDialog.Builder(this).setTitle(R.string.browser_title)
@@ -562,14 +563,14 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (!trusted || !loaded || web == null) {
-            finish();
+            finishWorkspace();
             return;
         }
         if (askingCloseAt != 0 && SystemClock.elapsedRealtime() - askingCloseAt > 15000L) {
             new AlertDialog.Builder(this).setTitle(R.string.app_name)
                     .setMessage(R.string.confirm_force_close)
                     .setNegativeButton(android.R.string.cancel, (d,w) -> askingCloseAt = 0)
-                    .setPositiveButton(R.string.force_close, (d,w) -> finish()).show();
+                    .setPositiveButton(R.string.force_close, (d,w) -> finishWorkspace()).show();
             return;
         }
         web.evaluateJavascript("(function(){if(window.__fnsBackNative?.()===true)return true;"
@@ -578,11 +579,18 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void finishWorkspace() {
+        // A retained browser tab can sit below the board. Once the normal FNS
+        // save/close flow completes, do not reveal it again on app exit.
+        if (isTaskRoot()) finish();
+        else finishAffinity();
+    }
+
     private void showFailure(String message) {
         if (!destroyed && !isFinishing()) {
             new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(message)
-                    .setPositiveButton(android.R.string.ok, (d, w) -> finish())
-                    .setOnCancelListener(d -> finish()).show();
+                    .setPositiveButton(android.R.string.ok, (d, w) -> finishWorkspace())
+                    .setOnCancelListener(d -> finishWorkspace()).show();
         }
     }
 

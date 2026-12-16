@@ -54,8 +54,9 @@ fn start() -> Result<(), String> {
     desktop::run(App::new(storage)?)
 }
 
-// Only a fixed, explicit flag is sent by the trusted notes window.
+// Only the Linux WebKit host still uses an independent browser process.
 // The child branches before loading or locking the workspace.
+#[cfg(target_os = "linux")]
 fn launch_browser() -> Result<(), String> {
     use std::process::{Command, Stdio};
     // Starting the native window is occasional. A reaper thread owns the
@@ -74,17 +75,22 @@ fn launch_browser() -> Result<(), String> {
     Ok(())
 }
 
-fn start_browser() -> Result<(), String> {
-    #[cfg(target_os = "linux")]
-    return linux_browser::run_browser(None);
-    #[cfg(windows)]
-    return browser_win::run();
+#[cfg(target_os = "linux")]
+fn start_linux() -> Result<(), String> {
+    let mut args = env::args_os().skip(1);
+    let browser = args.next().is_some_and(|arg| arg == "--browser") && args.next().is_none();
+    if browser {
+        linux_browser::run_browser(None)
+    } else {
+        start()
+    }
 }
 
 fn main() -> ExitCode {
-    let mut args = env::args_os().skip(1);
-    let browser = args.next().is_some_and(|arg| arg == "--browser") && args.next().is_none();
-    let result = if browser { start_browser() } else { start() };
+    #[cfg(target_os = "linux")]
+    let result = start_linux();
+    #[cfg(windows)]
+    let result = start();
     if let Err(message) = result {
         desktop::alert(&message);
         ExitCode::FAILURE

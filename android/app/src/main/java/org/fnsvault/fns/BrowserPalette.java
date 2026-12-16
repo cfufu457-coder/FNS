@@ -17,16 +17,16 @@ final class BrowserPalette {
     final boolean lightSystemBars;
 
     private BrowserPalette() {
-        base = 0xff171326;
-        panel = 0xff241e39;
-        button = 0xff342a4b;
-        border = 0xff453a5f;
-        baseInk = panelInk = buttonInk = 0xfffbf8ff;
-        baseMuted = panelMuted = 0xffb8afcf;
-        panelDisabled = 0xff877e9f;
+        base = 0xff16181e;
+        panel = 0xff232732;
+        button = 0xff303543;
+        border = 0xff373d4a;
+        baseInk = panelInk = buttonInk = 0xfff5f6f9;
+        baseMuted = panelMuted = 0xffadb6ca;
+        panelDisabled = 0xff858fa5;
         warning = 0xffffb389;
-        accent = actionText = panelFocus = progress = 0xffc2a9ff;
-        onAccent = 0xff251739;
+        accent = actionText = panelFocus = progress = 0xffffd27e;
+        onAccent = 0xff282011;
         lightSystemBars = false;
     }
 

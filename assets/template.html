@@ -240,7 +240,6 @@ body.inhub #toolbar,body.inhub #wrap,body.inhub #zoomer{display:none}
 #nfEditor hr{border:none;border-top:1px dashed currentColor;opacity:.35;margin:18px 0}
 #nfMeta{position:absolute;top:14px;right:18px;font-size:11px;opacity:.55;font-family:'Montserrat',sans-serif}
 .doc-img .img-drag{cursor:grab;padding:5px 8px;font-size:11px;font-family:'Montserrat',sans-serif;font-weight:600;text-align:center;background:rgba(0,0,0,.25);color:inherit;opacity:.8}
-.doc-img .img-drag::before{content:'↕ '}
 body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-events:none;opacity:.12}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:linear-gradient(#7c3aed,#a855f7);border-radius:6px}
@@ -269,6 +268,10 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:mobile-shell.css -->
 <!-- include:mobile-utility.css -->
 <!-- include:design.css -->
+<!-- include:icons.css -->
+<!-- include:redesign-planner.css -->
+<!-- include:sketch.css -->
+<!-- include:redesign.css -->
 @FNS_MASCOT_CSS@
 </style>
 </head>
@@ -278,21 +281,21 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <canvas id="bg"></canvas>
 <div id="blurOverlay"></div>
 <div id="fade"></div>
-<div id="loadtip"><div id="loadBox"><div id="loadTitle"></div><div id="loadText"></div></div></div>
+<div id="loadtip"><div id="loadBox"><div id="loadTitle" data-fns-icon="idea"></div><div id="loadText"></div></div></div>
 
 <div id="langPick">
   <div id="langPanel">
-    <h4>🌐 Language · Язык · Мова</h4>
+    <h4 data-fns-icon="language">Language · Язык · Мова</h4>
     <p id="langSub">Choose your language · Выбери язык · Абяры мову · 选择语言 · 言語を選択</p>
     <div id="langBtns">
-      <button type="button" data-lang="ru">🇷🇺 Русский</button>
-      <button type="button" data-lang="be">🇧🇾 Беларуская</button>
-      <button type="button" data-lang="en">🇬🇧 English</button>
-      <button type="button" data-lang="de">🇩🇪 Deutsch</button>
-      <button type="button" data-lang="fr">🇫🇷 Français</button>
-      <button type="button" data-lang="zh">🇨🇳 中文</button>
-      <button type="button" data-lang="hi">🇮 हिन्दी</button>
-      <button type="button" data-lang="ja">🇯🇵 日本語</button>
+      <button type="button" data-lang="ru">Русский</button>
+      <button type="button" data-lang="be">Беларуская</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="de">Deutsch</button>
+      <button type="button" data-lang="fr">Français</button>
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="hi">हिन्दी</button>
+      <button type="button" data-lang="ja">日本語</button>
     </div>
   </div>
 </div>
@@ -325,8 +328,8 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <div id="guide">
   <div id="guidePanel">
     <div id="guideHead">
-      <h4 id="guideTitle"></h4>
-      <button type="button" class="mini" id="guideClose">✖</button>
+      <h4 id="guideTitle" data-fns-icon="book"></h4>
+      <button type="button" class="mini" id="guideClose" data-fns-icon="close"></button>
     </div>
     <div id="guideBody"></div>
   </div>
@@ -337,11 +340,11 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
     <div id="hubTitle">FNS</div>
     <div id="hubSub"></div>
     <div id="hubBtns">
-      <button type="button" class="btn" id="newBoard"></button>
-      <button type="button" class="btn pink" id="linkBoards"></button>
-      <button type="button" class="btn blue" id="importBtn"></button>
-      <button type="button" class="btn blue" id="themeBtnHub"></button>
-      <button type="button" class="btn blue" id="helpBtnHub">❔</button>
+      <button type="button" class="btn" id="newBoard" data-fns-icon="plus"></button>
+      <button type="button" class="btn pink" id="linkBoards" data-fns-icon="map"></button>
+      <button type="button" class="btn blue" id="importBtn" data-fns-icon="download"></button>
+      <button type="button" class="btn blue" id="themeBtnHub" data-fns-icon="settings"></button>
+      <button type="button" class="btn blue" id="helpBtnHub" data-fns-icon="help"></button>
     </div>
     <div id="hubHint"></div>
   </div>
@@ -354,14 +357,14 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 </div>
 
 <div id="toolbar">
-  <button type="button" class="btn blue" id="home"></button>
+  <button type="button" class="btn blue" id="home" data-fns-icon="back"></button>
   <span id="logo" contenteditable="true" spellcheck="false">Доска</span>
-  <button type="button" class="btn" id="add"></button>
-  <button type="button" class="btn pink" id="link"></button>
-  <button type="button" class="btn blue" id="wipe">🗑</button>
-  <button type="button" class="btn blue" id="shareBtn"></button>
-  <button type="button" class="btn blue" id="themeBtn">⚙️</button>
-  <button type="button" class="btn blue" id="helpBtn">❔</button>
+  <button type="button" class="btn" id="add" data-fns-icon="plus"></button>
+  <button type="button" class="btn pink" id="link" data-fns-icon="link"></button>
+  <button type="button" class="btn blue" id="wipe" data-fns-icon="trash"></button>
+  <button type="button" class="btn blue" id="shareBtn" data-fns-icon="upload"></button>
+  <button type="button" class="btn blue" id="themeBtn" data-fns-icon="settings"></button>
+  <button type="button" class="btn blue" id="helpBtn" data-fns-icon="help"></button>
   <input id="search">
   <span id="count"></span>
   <span id="hint"></span>
@@ -369,7 +372,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <div id="wrap"><div id="board"><svg id="lines"></svg></div></div>
 
 <div id="themePanel">
-  <h4 id="setT">⚙️</h4>
+  <h4 id="setT" data-fns-icon="settings"></h4>
   <div class="tp-sec" id="secBg"></div>
   <div class="tp-row"><span id="lb1"></span><button type="button" class="swatch" id="sw1"></button></div>
   <div class="tp-row"><span id="lb2"></span><button type="button" class="swatch" id="sw2"></button></div>
@@ -422,7 +425,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 
 <div id="noteFocus">
   <div id="nfTop">
-    <button type="button" id="nfBack">← Назад</button>
+    <button type="button" id="nfBack" data-fns-icon="back">Назад</button>
     <span id="nfTitle">Заметка</span>
     <span id="nfStats"></span>
   </div>
@@ -431,12 +434,12 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
     <div id="nfTplPanel">
       <div class="nf-tpl-lbl" id="nfTplLbl">Фон</div>
       <div id="nfTplGrid"></div>
-      <button type="button" id="nfTplCustom">🎨 Свой цвет</button>
+      <button type="button" id="nfTplCustom" data-fns-icon="palette">Свой цвет</button>
       <label class="nf-lines-lbl"><input type="checkbox" id="nfLinesChk" checked> <span id="nfLinesLbl">Линовка</span></label>
     </div>
     <div id="nfScroll">
       <div id="nfPaper">
-        <div id="nfMeta"></div>
+        <div id="nfMeta" data-fns-icon="edit"></div>
         <div id="nfEditor" contenteditable="true" spellcheck="true"></div>
       </div>
     </div>
@@ -445,13 +448,13 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 
 <div id="zoomer">
   <div class="row">
-    <button type="button" class="zbtn" id="zoomOut">−</button>
+    <button type="button" class="zbtn" id="zoomOut" data-fns-icon="minus"></button>
     <button type="button" class="zbtn pct" id="zoomPct">100%</button>
-    <button type="button" class="zbtn" id="zoomIn">+</button>
+    <button type="button" class="zbtn" id="zoomIn" data-fns-icon="plus"></button>
   </div>
   <div class="row">
-    <button type="button" class="zbtn" id="toFirst">🎯</button>
-    <button type="button" class="zbtn" id="resetV">⌂</button>
+    <button type="button" class="zbtn" id="toFirst" data-fns-icon="target"></button>
+    <button type="button" class="zbtn" id="resetV" data-fns-icon="reset"></button>
   </div>
 </div>
 
@@ -459,6 +462,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <script>
+<!-- include:icons.js -->
 <!-- include:bridge.js -->
 </script>
 <script>
@@ -500,55 +504,71 @@ frame();
 
 /* ===== переводы: 8 языков ===== */
 const STR={
-ru:{hubSub:'Создавай доски, собирай записи, связывай доски между собой',newBoard:'➕ Создать доску',linkBoards:'🧵 Связать доски',importBtn:'📥 Импорт',settings:'⚙️ Настройки',hubHint:'Нажми на доску — открыть · Тяни пустое место — двигаться',hubHintLink:'Кликни две доски по очереди — появится нитка. Те же две ещё раз — убрать.',empty:'Пока нет досок — нажми «➕ Создать доску»',open:'Открыть →',pickLink:'🧵 выбери для связи',delBoard:'Удалить доску',sure:'Точно?',rename:'Кликни, чтобы переименовать',home:'🏠 Доски',addNote:'➕ Заметка',linkModeB:'🧵 Связывать',wipe:'🗑 Очистить',wipeArm:'Точно? Кликни ещё раз',share:'📤 Экспорт',searchPh:'🔍 Поиск...',found:'Найдено',hint:'Кликни заметку — писать · Тяни фон — двигать карту · Колесо — зум',hintLink:'Режим связи: кликай две заметки по очереди.',setT:'⚙️ Настройки',secColors:'Цвета фона и ниток',secApp:'Окно и фон',blob1:'Пятно 1',blob2:'Пятно 2',blob3:'Пятно 3',threadC:'Цвет ниток',resetC:'Сбросить цвета',transT:'Плавное затемнение',shapesT:'Фигуры на фоне',blobsT:'Цветные пятна',bgOpT:'Прозрачность фона',appOpT:'Прозрачность окна',onTopT:'Поверх всех окон',blurT:'Блюр фона в неактивном окне',cutsceneT:'Заставка при запуске',todoT:'Галочка',nfBack:'← На доску',nfTitle:'Редактор заметки',nfWords:n=>'Слов: '+n,nfOpen:'Открыть',nfTpl:'Фон заметки',nfTplCustom:'🎨 Свой цвет',nfLines:'Линовка',grpText:'Текст',grpInsert:'Вставить',grpStyle:'Стиль',stickers:'Стикеры',insertDate:'Дата',insertHr:'Линия',highlight:'Маркер',strike:'Зачёркнутый',h1:'Заголовок',h2:'Подзаголовок',quote:'Цитата',mood:'Настроение',diary:'Дневник',alignL:'Влево',alignC:'Центр',alignR:'Вправо',listB:'Список',listN:'Нумерация',fontUp:'Крупнее',fontDn:'Мельче',langL:'Язык',pick:'Выбери цвет',ok:'Готово',cancel:'Отмена',hL:'Тон',sL:'Насыщ.',lL:'Яркость',zOut:'Отдалить',zIn:'Приблизить',zPct:'100%',zFirst:'К первой заметке',zReset:'Сбросить вид',ph:'Начни писать здесь...',noname:'Без названия',fb:'Доска',photo:'Фото',exp:'Открыть',del:'Удалить',mmT:'📍 Метки на заметке',markT:'Метка: тяни — двигать · клик — связать',flagT:'Флажок — цвет карточки',rsT:'Уголок ◢ — размер',bold:'Жирный',italic:'Курсив',under:'Подчёркнутый',colorT:'Цвет текста',storageFull:'Место закончилось — удали фото.',importErr:'Не удалось прочитать файл.',imported:'Импорт',factT:'💡 Подсказка',guideIntro:'FNS — это доски с заметками. Всё просто: создай доску → добавь заметку → пиши. Ниже — пошаговая инструкция.',boardN:i=>'Доска №'+i,notesW:n=>{const m=n%10,h=n%100;if(m===1&&h!==11)return 'заметка';if(m>=2&&m<=4&&(h<10||h>=20))return 'заметки';return 'заметок';},
-trainAsk:'Показать обучение?',trainYes:'Да, показать',trainNo:'Не сейчас',trainToggle:'Спрашивать при запуске',guideTitle:'📖 Как пользоваться FNS',
-guide:[{t:'Шаг 1 — Начало работы',i:['Нажми «➕ Создать доску» — появится новая доска.','Кликни по доске — откроется рабочее пространство.','Название доски можно изменить — просто кликни по нему.']},
-{t:'Шаг 2 — Заметки',i:['Нажми «➕ Заметка» или дважды кликни по пустому месту — появится заметка.','Кликни по заметке — откроется большой редактор на весь экран.','Пиши текст как в Word: жирный, список, фото, дата.','Нажми «← На доску» или Esc — вернуться к доске.']},
-{t:'Шаг 3 — Фото и оформление',i:['В редакторе нажми 📷 — добавь фото прямо в текст.','Перетащи фото — текст сдвинется и обтекает его.','Слева выбери фон: бумага, ночь, закат и другие шаблоны.','Галочка «Линовка» — линии как в тетради.']},
-{t:'Шаг 4 — Доска',i:['Тяни заметку — переместить. Уголок ◢ — изменить размер.','Тяни фон — двигать карту. Колесо мыши — приблизить/отдалить (1%–250%), как на картах.','🔍 Поиск — найти заметку по тексту.','🧵 Связывать — соединить две заметки ниткой.']},
-{t:'Шаг 5 — Сохранение',i:['Всё сохраняется автоматически — ничего нажимать не нужно.','📤 Экспорт — сохранить доску в файл .fns.json.','📥 Импорт — загрузить доску из файла.','⚙️ Настройки — фон, прозрачность, язык.']}]},
-be:{hubSub:'Стварай дошкі, збірай нататкі, звязвай дошкі паміж сабой',newBoard:'➕ Стварыць дошку',linkBoards:'🧵 Звязаць дошкі',importBtn:'📥 Імпарт',settings:'⚙️ Налады',hubHint:'Клік — адкрыць · Цягні фон або свайп — перамяшчацца · Доўгі націск — перацягнуць дошку',hubHintLink:'Клікай дзве дошкі па чарзе — паміж імі працягнецца нітка. Паўторна тыя ж дзве — прыбраць.',empty:'Пакуль няма ніводнай дошкі — націсні «➕ Стварыць дошку» 👀',open:'Адкрыць →',pickLink:'🧵 абяры для сувязі',delBoard:'Выдаліць дошку',sure:'Дакладна?',rename:'Клікай, каб перайменаваць',home:'🏠 Дошкі',addNote:'➕ Нататка',linkModeB:'🧵 Звязваць',wipe:'🗑 Ачысціць',wipeArm:'Дакладна? Клікай яшчэ раз',share:'📤 Экспарт',searchPh:'🔍 Пошук па нататках...',found:'Знойдзена',hint:'Кола — зум · Цягні фон — ехаць па карце',hintLink:'Рэжым сувязі: пісаць нельга. Клікай дзве нататкі па чарзе.',setT:'⚙️ Налады',secColors:'Колеры фону і нітак',blob1:'Пляма 1',blob2:'Пляма 2',blob3:'Пляма 3',threadC:'Колер нітак',resetC:'Скінуць колеры',transT:'Плыўнае зацемненне пры пераходзе',langL:'Мова',pick:'Абяры колер',ok:'Гатова',cancel:'Адмена',hL:'Тон',sL:'Насыч.',lL:'Яркасць',zOut:'Аддаліць',zIn:'Наблізіць',zPct:'Скінуць маштаб да 100%',zFirst:'Вярнуцца да першай нататкі',zReset:'Скінуць выгляд',ph:'Напішы што-небудзь...',noname:'Без назвы',fb:'Дошка',photo:'Дадаць фота',exp:'Разгарнуць / згарнуць',del:'Выдаліць нататку',mmT:'Пазнакі: у рэжыме — ставіць, цягаць, звязваць; па-за рэжымам клік — колер',markT:'У рэжыме: цягні — рухаць · клік — звязаць. Па-за рэжымам: клік — колер · правы клік — выдаліць',flagT:'Клік — абраць колер, правы клік — прыбраць',rsT:'Пацягні — зменіш шырыню і вышыню',bold:'Тлусты',italic:'Курсіў',under:'Падкрэслены',colorT:'Колер тэксту',storageFull:'Не атрымалася захаваць даныя — выдалі пару фота.',importErr:'Не атрымалася прачытаць файл — гэта дакладна дошка FNS?',imported:'Імпартаваная дошка',factT:'💡 Цікавы факт',boardN:i=>'Дошка №'+i,notesW:n=>{const m=n%10,h=n%100;if(m===1&&h!==11)return 'нататка';if(m>=2&&m<=4&&(h<10||h>=20))return 'нататкі';return 'нататак';},
-trainAsk:'Прайсці навучанне?',trainYes:'Так, прайсці',trainNo:'Пазней',trainToggle:'Пытацца пра навучанне пры запуску',guideTitle:'❔ Навучанне',
-guide:[{t:'🏠 Галоўны экран',i:['➕ Стварыць дошку — новая пустая дошка.','Клік па дошцы — адкрыць. Клік па назве — перайменаваць.','Цягні фон мышшу або свайпай — перамяшчэнне па «пакоі».','Доўгі націск на дошку + цягнуць — пераставіць яе.','🧵 Звязаць дошкі — клікай дзве па чарзе: з\'явіцца нітка. Тыя ж дзве яшчэ раз — прыбраць.','✖ на дошцы — выдаліць (трэба пацвердзіць).','📥 Імпарт і 📤 Экспарт — перанос дошак файлам .fns.json.']},
-{t:'🗒️ Дошка і выгляд',i:['Падвойны клік па фоне — новая нататка.','Цягні фон — перамяшчэнне.','Кола мышы або кнопкі ➖ / ➕ — зум (1%–250%), як на картах. Кнопка «100%» — скід.','🎯 — вярнуцца да першай нататкі. ⌂ — скінуць выгляд.','🔍 Пошук — падсвечвае нататкі з тэкстам, астатнія зацемняе.','🧵 Звязваць — рэжым сувязі: клікай дзве нататкі па чарзе, цягнецца нітка.','Правы клік па нітцы — выдаліць яе.','🗑 Ачысціць — ачышчае дошку; другі націск — пацверджанне.']},
-{t:'📝 Нататкі',i:['Цягні нататку — перамясціць. Куток ◢ справа ўнізе — шырыня і вышыня.','Клік па тэксце — разгарнуць і пісаць. ⤢ — згарнуць (бачна ~800 сімвалаў).','Вылучы тэкст і цісні B / I / U — тлусты / курсіў / падкрэслены.','A — колер тэксту для вылучанага кавалка.','📷 — дадаць фота.','📍 — рэжым пазнак: клік па нататцы ставіць кропку; тут жа кропку можна перацягваць; правы клік — выдаліць.','📍 у рэжыме: клік па метцы (без руху), затым па другой — нітка. Па-за рэжымам клік па метцы — колер.','Сцяжок у кутку нататкі: клік — абраць колер, правы клік — прыбраць.','✏️ ўнізе справа — час стварэння і апошняй змены.','✖ — выдаліць нататку.']},
-{t:'⚙️ Налады і іншае',i:['⚙️ — колеры фону і нітак, мова (8 моў), плыўнае зацемненне, навучанне.','❔ — адкрыць навучанне.','Esc — зачыніць акно або зняць вылучэнне.','Змены аўтаматычна захоўваюцца на гэтай прыладзе. Для пераносу выкарыстоўвай файл .fns.json.','Пры пераходзе на дошку падчас зацемнення паказваюцца выпадковыя факты і парады.']}]},
-en:{hubSub:'Create boards, collect notes, link them together',newBoard:'➕ New board',linkBoards:'🧵 Link boards',importBtn:'📥 Import',settings:'⚙️ Settings',hubHint:'Click — open · Drag background or swipe — pan · Long-press — drag a board',hubHintLink:'Click two boards one after another to connect them. Click the same two again to remove.',empty:'No boards yet — press "➕ New board" 👀',open:'Open →',pickLink:'🧵 pick to link',delBoard:'Delete board',sure:'Sure?',rename:'Click to rename',home:'🏠 Boards',addNote:'➕ Note',linkModeB:'🧵 Link',wipe:'🗑 Clear',wipeArm:'Sure? Click again',share:'📤 Export',searchPh:'🔍 Search notes...',found:'Found',hint:'Wheel — zoom · Drag background — pan',hintLink:'Link mode: typing disabled. Click two notes in a row.',setT:'⚙️ Settings',secColors:'Background & thread colors',secApp:'Window & background',blob1:'Blob 1',blob2:'Blob 2',blob3:'Blob 3',threadC:'Thread color',resetC:'Reset colors',transT:'Smooth fade transition',shapesT:'Background shapes',blobsT:'Color blobs',bgOpT:'Background opacity',appOpT:'Window opacity',onTopT:'Always on top',blurT:'Blur background when inactive',cutsceneT:'Startup animation',todoT:'Checkbox (done)',nfBack:'← Back',nfWords:n=>'Words: '+n,nfOpen:'Open note',nfClose:'Close (Esc)',stickers:'Stickers',insertDate:'Insert date',insertHr:'Divider',highlight:'Highlight',strike:'Strikethrough',h1:'Heading',h2:'Subheading',quote:'Quote',mood:'Mood',paper:'Lined paper',alignL:'Left',alignC:'Center',alignR:'Right',listB:'Bullet list',listN:'Numbered',fontUp:'Larger',fontDn:'Smaller',langL:'Language',pick:'Pick a color',ok:'Done',cancel:'Cancel',hL:'Hue',sL:'Sat.',lL:'Light',zOut:'Zoom out',zIn:'Zoom in',zPct:'Reset zoom to 100%',zFirst:'Back to first note',zReset:'Reset view',ph:'Write something...',noname:'Untitled',fb:'Board',photo:'Add photo',exp:'Expand / collapse',del:'Delete note',mmT:'Marks: in mode — place, drag, link; out of mode click — color',markT:'In mode: drag — move · click — link. Out of mode: click — color · right-click — delete',flagT:'Click — note color · right-click — remove',rsT:'Drag — resize width & height',bold:'Bold',italic:'Italic',under:'Underline',colorT:'Text color',storageFull:'Could not save the data — remove some photos.',importErr:'Could not read the file — is it really an FNS board?',imported:'Imported board',factT:'💡 Interesting fact',boardN:i=>'Board #'+i,notesW:n=>n===1?'note':'notes',
-trainAsk:'Take the tutorial?',trainYes:"Yes, let's go",trainNo:'Later',trainToggle:'Ask about tutorial on startup',guideTitle:'❔ Tutorial',
-guide:[{t:'🏠 Home screen',i:['➕ New board — creates an empty board.','Click a board — open. Click its name — rename.','Drag the background or swipe — pan around the room.','Long-press a board and drag — move it.','🧵 Link boards — click two boards in a row: a thread appears. Same two again — remove.','✖ on a board — delete (asks to confirm).','📥 Import &  Export — transfer boards via a .fns.json file.']},
-{t:'🗒️ Board & view',i:['Double-click the background — new note.','Drag the background — pan.','Mouse wheel or ➖ / ➕ — zoom (1%–250%), just like a map. "100%" button — reset.','🎯 — back to the first note. ⌂ — reset view.','🔍 Search — highlights notes containing the text, dims the rest.','🧵 Link — link mode: click two notes in a row to connect them with a thread.','Right-click a thread — delete it.','🗑 Clear — wipes the board; second click confirms.']},
-{t:'📝 Notes',i:['Drag a note — move it. The ◢ corner at bottom-right — width & height.','Click the text — expand & type. ⤢ — collapse (shows ~800 chars).','Select text and press B / I / U — bold / italic / underline.','A — text color for the selected fragment.','📷 — attach a photo.','📍 — marks mode: click the note to place a dot; here you can drag dots; right-click — delete.','📍 in mode: click a mark (without moving), then another — a thread. Out of mode, clicking a mark — color.','Corner flag: click — pick a color, right-click — remove.','✏️ bottom-right — created & last-modified time.','✖ — delete the note.']},
-{t:'⚙️ Settings & misc',i:['⚙️ — background & thread colors, language (8 languages), fade transition, tutorial.','❔ — open the tutorial.','Esc — close dialogs or cancel selection.','Changes are saved automatically on this device. Use a .fns.json file to transfer a board.','When entering a board, the fade shows random facts & tips.']}]},
-de:{hubSub:'Erstelle Boards, sammle Notizen, verbinde Boards miteinander',newBoard:'➕ Neues Board',linkBoards:'🧵 Boards verbinden',importBtn:'📥 Import',settings:'⚙️ Einstellungen',hubHint:'Klick — öffnen · Hintergrund ziehen oder wischen — bewegen · Lang drücken — Board verschieben',hubHintLink:'Zwei Boards nacheinander anklicken — ein Faden erscheint. Gleiche zwei erneut — entfernen.',empty:'Noch keine Boards — drücke „➕ Neues Board" 👀',open:'Öffnen →',pickLink:'🧵 zum Verbinden wählen',delBoard:'Board löschen',sure:'Sicher?',rename:'Klicken, um umzubenennen',home:'🏠 Boards',addNote:'➕ Notiz',linkModeB:'🧵 Verbinden',wipe:'🗑 Leeren',wipeArm:'Sicher? Nochmal klicken',share:'📤 Export',searchPh:'🔍 Notizen durchsuchen...',found:'Gefunden',hint:'Rad — Zoom · Hintergrund ziehen — bewegen',hintLink:'Verbindungsmodus: Tippen gesperrt. Zwei Notizen nacheinander anklicken.',setT:'⚙️ Einstellungen',secColors:'Hintergrund- & Fadenfarben',blob1:'Fleck 1',blob2:'Fleck 2',blob3:'Fleck 3',threadC:'Fadenfarbe',resetC:'Farben zurücksetzen',transT:'Sanfte Überblendung',langL:'Sprache',pick:'Farbe wählen',ok:'Fertig',cancel:'Abbrechen',hL:'Ton',sL:'Sätt.',lL:'Hellig.',zOut:'Verkleinern',zIn:'Vergrößern',zPct:'Zoom auf 100%',zFirst:'Zur ersten Notiz',zReset:'Ansicht zurücksetzen',ph:'Schreibe etwas...',noname:'Ohne Namen',fb:'Board',photo:'Foto anhängen',exp:'Auf-/zuklappen',del:'Notiz löschen',mmT:'Markierungen: im Modus — setzen, ziehen, verbinden; außerhalb Klick — Farbe',markT:'Im Modus: ziehen — bewegen · Klick — verbinden. Außerhalb: Klick — Farbe · Rechtsklick — löschen',flagT:'Klick — Farbe, Rechtsklick — entfernen',rsT:'Ziehen — Breite & Höhe',bold:'Fett',italic:'Kursiv',under:'Unterstrichen',colorT:'Textfarbe',storageFull:'Speichern fehlgeschlagen — entferne einige Fotos.',importErr:'Datei nicht lesbar — ist das eine FNS-Board?',imported:'Importiertes Board',factT:'💡 Interessanter Fakt',boardN:i=>'Board '+i,notesW:n=>n===1?'Notiz':'Notizen',
-trainAsk:'Tutorial starten?',trainYes:'Ja, los!',trainNo:'Später',trainToggle:'Beim Start nach Tutorial fragen',guideTitle:'❔ Tutorial',
-guide:[{t:'🏠 Startbildschirm',i:['➕ Neues Board — erstellt ein leeres Board.','Klick auf ein Board — öffnen. Klick auf den Namen — umbenennen.','Hintergrund ziehen oder wischen — durch den Raum bewegen.','Board lang drücken + ziehen — verschieben.','🧵 Boards verbinden — zwei Boards nacheinander anklicken: ein Faden. Erneut — entfernen.','✖ am Board — löschen (mit Bestätigung).','📥 Import &  Export — Boards per .fns.json-Datei übertragen.']},
-{t:'🗒️ Board & Ansicht',i:['Doppelklick auf den Hintergrund — neue Notiz.','Hintergrund ziehen — bewegen.','Mausrad oder ➖ / ➕ — Zoom (1%–250%), wie bei einer Karte. „100%" — zurücksetzen.','🎯 — zur ersten Notiz. ⌂ — Ansicht zurücksetzen.','🔍 Suche — hebt Notizen mit dem Text hervor, dunkelt andere ab.','🧵 Verbinden — Modus: zwei Notizen nacheinander anklicken, ein Faden entsteht.','Rechtsklick auf einen Faden — löschen.','🗑 Leeren — leert das Board; zweiter Klick bestätigt.']},
-{t:'📝 Notizen',i:['Notiz ziehen — verschieben. Ecke ◢ unten rechts — Breite & Höhe.','Klick auf den Text — aufklappen & schreiben. ⤢ — zuklappen (~800 Zeichen).','Text markieren, B / I / U — fett / kursiv / unterstrichen.','A — Textfarbe für die Markierung.','📷 — Foto anhängen.','📍 — Markierungsmodus: Klick auf die Notiz setzt einen Punkt; hier lassen sich Punkte ziehen; Rechtsklick — löschen.','📍 im Modus: Klick auf eine Markierung (ohne Bewegung), dann auf eine andere — ein Faden. Außerhalb des Modus: Klick — Farbe.','Ecken-Fähnchen: Klick — Farbe, Rechtsklick — entfernen.','✏️ unten rechts — Erstellungs- & Änderungszeit.','✖ — Notiz löschen.']},
-{t:'⚙️ Einstellungen & Sonstiges',i:['⚙️ — Hintergrund- & Fadenfarben, Sprache (8 Sprachen), Überblendung, Tutorial.','❔ — dieses Tutorial öffnen.','Esc — Fenster schließen oder Auswahl aufheben.','Änderungen werden automatisch auf diesem Gerät gespeichert. Boards lassen sich per .fns.json übertragen.','Beim Betreten eines Boards zeigt die Überblendung zufällige Fakten & Tipps.']}]},
-fr:{hubSub:'Crée des tableaux, collecte des notes, relie-les entre eux',newBoard:'➕ Nouveau tableau',linkBoards:'🧵 Relier les tableaux',importBtn:'📥 Importer',settings:'⚙️ Réglages',hubHint:'Clic — ouvrir · Glisser le fond ou balayer — se déplacer · Appui long — déplacer un tableau',hubHintLink:'Clique deux tableaux à la suite — un fil apparaît. Encore les mêmes deux — retirer.',empty:'Aucun tableau — appuie sur «➕ Nouveau tableau» 👀',open:'Ouvrir →',pickLink:'🧵 choisir à relier',delBoard:'Supprimer le tableau',sure:'Sûr ?',rename:'Cliquer pour renommer',home:'🏠 Tableaux',addNote:'➕ Note',linkModeB:'🧵 Relier',wipe:'🗑 Effacer',wipeArm:'Sûr ? Reclique',share:'📤 Export',searchPh:'🔍 Rechercher...',found:'Trouvé',hint:'Molette — zoom · Glisser le fond — déplacer',hintLink:'Mode lien : saisie désactivée. Clique deux notes à la suite.',setT:'⚙️ Réglages',secColors:'Couleurs du fond et des fils',blob1:'Tache 1',blob2:'Tache 2',blob3:'Tache 3',threadC:'Couleur des fils',resetC:'Réinitialiser',transT:'Fondu en douceur',langL:'Langue',pick:'Choisis une couleur',ok:'OK',cancel:'Annuler',hL:'Teinte',sL:'Sat.',lL:'Lum.',zOut:'Zoom arrière',zIn:'Zoom avant',zPct:'Zoom à 100%',zFirst:'Première note',zReset:'Réinitialiser la vue',ph:'Écris quelque chose...',noname:'Sans nom',fb:'Tableau',photo:'Joindre une photo',exp:'Déplier / replier',del:'Supprimer la note',mmT:'Repères : en mode — poser, glisser, relier; hors mode clic — couleur',markT:'En mode : glisser — déplacer · clic — relier. Hors mode : clic — couleur · clic droit — supprimer',flagT:'Clic — couleur, clic droit — retirer',rsT:'Tirer — largeur & hauteur',bold:'Gras',italic:'Italique',under:'Souligné',colorT:'Couleur du texte',storageFull:'Échec de la sauvegarde — retire quelques photos.',importErr:'Fichier illisible — est-ce un tableau FNS ?',imported:'Tableau importé',factT:'💡 Fait intéressant',boardN:i=>'Tableau '+i,notesW:n=>n===1?'note':'notes',
-trainAsk:'Suivre le tutoriel ?',trainYes:'Oui !',trainNo:'Plus tard',trainToggle:'Proposer le tutoriel au démarrage',guideTitle:'❔ Tutoriel',
-guide:[{t:'🏠 Écran d\'accueil',i:['➕ Nouveau tableau — crée un tableau vide.','Clic sur un tableau — ouvrir. Clic sur le nom — renommer.','Glisser le fond ou balayer — se déplacer dans la pièce.','Appui long sur un tableau + glisser — le déplacer.','🧵 Relier — clique deux tableaux à la suite : un fil. Encore — retirer.','✖ sur un tableau — supprimer (avec confirmation).','📥 Importer & 📤 Exporter — transfert via fichier .fns.json.']},
-{t:'🗒️ Tableau & vue',i:['Double-clic sur le fond — nouvelle note.','Glisser le fond — déplacer.','Molette ou ➖ / ➕ — zoom (1%–250%), comme sur une carte. «100%» — reset.','🎯 — première note. ⌂ — réinitialiser la vue.','🔍 Recherche — surligne les notes contenant le texte.','🧵 Relier — mode lien : clique deux notes, un fil se tend.','Clic droit sur un fil — supprimer.','🗑 Effacer — vide le tableau; 2e clic confirme.']},
-{t:'📝 Notes',i:['Glisser une note — déplacer. Coin ◢ en bas — largeur & hauteur.','Clic sur le texte — déplier et écrire. ⤢ — replier (~800 caractères).','Sélectionne puis B / I / U — gras / italique / souligné.','A — couleur du texte sélectionné.','📷 — joindre une photo.','📍 — mode repères : clic sur la note pose un point; ici on peut glisser les points; clic droit — supprimer.','📍 en mode : clic sur un repère (sans bouger) puis un autre — un fil. Hors mode : clic sur un repère — couleur.','Drapeau en coin : clic — couleur, clic droit — retirer.','✏️ en bas à droite — heures de création/modification.','✖ — supprimer la note.']},
-{t:'⚙️ Réglages & divers',i:['⚙️ — couleurs du fond et des fils, langue (8 langues), fondu, tutoriel.','❔ — ouvrir ce tutoriel.','Esc — fermer ou annuler la sélection.','Les modifications sont enregistrées automatiquement sur cet appareil. Utilisez un fichier .fns.json pour transférer un tableau.','En entrant dans un tableau, le fondu montre des faits & astuces aléatoires.']}]},
-zh:{hubSub:'创建看板、收集笔记、把看板连起来',newBoard:'➕ 新建看板',linkBoards:'🧵 连接看板',importBtn:'📥 导入',settings:'⚙️ 设置',hubHint:'点击 — 打开 · 拖动背景或滑动 — 移动 · 长按 — 拖动看板',hubHintLink:'依次点击两个看板出现连线;再点同样两个移除。',empty:'还没有看板 — 点「➕ 新建看板」👀',open:'打开 →',pickLink:'🧵 选择以连接',delBoard:'删除看板',sure:'确定?',rename:'点击重命名',home:'🏠 看板',addNote:'➕ 笔记',linkModeB:'🧵 连接',wipe:'🗑 清空',wipeArm:'确定?再点一次',share:'📤 导出',searchPh:'🔍 搜索笔记...',found:'找到',hint:'滚轮 — 缩放 · 拖动背景 — 移动',hintLink:'连接模式:不能输入。依次点击两条笔记。',setT:'⚙️ 设置',secColors:'背景与连线颜色',blob1:'色块 1',blob2:'色块 2',blob3:'色块 3',threadC:'连线颜色',resetC:'重置颜色',transT:'平滑暗化过渡',langL:'语言',pick:'选择颜色',ok:'完成',cancel:'取消',hL:'色相',sL:'饱和',lL:'亮度',zOut:'缩小',zIn:'放大',zPct:'缩放到 100%',zFirst:'回到第一条笔记',zReset:'重置视图',ph:'写点什么...',noname:'未命名',fb:'看板',photo:'添加照片',exp:'展开 / 折叠',del:'删除笔记',mmT:'标记:模式中 — 放置、拖动、连线;模式外点击 — 颜色',markT:'模式中:拖动 — 移动 · 点击 — 连线。模式外:点击 — 颜色 · 右键 — 删除',flagT:'点击 — 选色,右键 — 移除',rsT:'拖动 — 调整宽高',bold:'粗体',italic:'斜体',under:'下划线',colorT:'文字颜色',storageFull:'保存失败 — 删几张照片。',importErr:'无法读取文件 — 这真是 FNS 看板吗?',imported:'导入的看板',factT:'💡 有趣的事实',boardN:i=>'看板 '+i,notesW:()=>'条笔记',
-trainAsk:'要开始教程吗?',trainYes:'好!',trainNo:'以后',trainToggle:'启动时询问教程',guideTitle:'❔ 教程',
-guide:[{t:'🏠 主屏幕',i:['➕ 新建看板 — 创建空看板。','点击看板 — 打开;点击名称 — 重命名。','拖动背景或滑动 — 在房间内移动。','长按看板并拖动 — 移动它。','🧵 连接看板 — 依次点击两个看板出现连线;再点同样两个移除。','看板上的 ✖ — 删除(需确认)。','📥 导入 和 📤 导出 — 通过 .fns.json 文件转移看板。']},
-{t:'🗒️ 看板与视图',i:['双击背景 — 新笔记。','拖动背景 — 移动。','滚轮 或 ➖ / ➕ — 缩放(1%–250%),就像地图一样;「100%」— 重置。','🎯 — 回到第一条笔记;⌂ — 重置视图。','🔍 搜索 — 高亮包含文字的笔记,其余变暗。','🧵 连接 — 连接模式:依次点击两条笔记,出现连线。','右键点击连线 — 删除。','🗑 清空 — 清空看板;再次点击确认。']},
-{t:'📝 笔记',i:['拖动笔记 — 移动;右下角 ◢ — 宽度和高度。','点击文字 — 展开输入;⤢ — 折叠(显示约800字符)。','选中文字按 B / I / U — 粗体/斜体/下划线。','A — 选中文本的颜色。','📷 — 添加照片。','📍 — 标记模式:点击笔记放点;在此模式下可拖动点;右键 — 删除。','📍 模式中:点击一个标记(不移动)再点另一个 — 连线。模式外点击标记 — 颜色。','角落小旗:点击 — 选色,右键 — 移除。','✏️ 右下角 — 创建与修改时间。','✖ — 删除笔记。']},
-{t:'⚙️ 设置与其他',i:['⚙️ — 背景与连线颜色、语言(8 种)、过渡暗化、教程。','❔ — 打开本教程。','Esc — 关闭窗口或取消选择。','更改会自动保存在本机。通过 .fns.json 文件可将看板转移到其他设备。','进入看板时,暗化画面会显示随机事实和提示。']}]},
-hi:{hubSub:'बोर्ड बनाओ, नोट्स जमा करो, बोर्डों को जोड़ो',newBoard:'➕ नया बोर्ड',linkBoards:'🧵 बोर्ड जोड़ें',importBtn:'📥 आयात',settings:'⚙️ सेटिंग्स',hubHint:'क्लिक — खोलें · पृष्ठभूमि खींचें/स्वाइप — घूमें · देर दबाएँ — बोर्ड खिसकाएँ',hubHintLink:'दो बोर्ड पर बारी-बारी क्लिक — धागा बनेगा। फिर वही दो — हटेगा।',empty:'अभी कोई बोर्ड नहीं — «➕ नया बोर्ड» दबाएँ 👀',open:'खोलें →',pickLink:'🧵 जोड़ने के लिए चुनें',delBoard:'बोर्ड हटाएँ',sure:'पक्का?',rename:'नाम बदलने के लिए क्लिक करें',home:'🏠 बोर्ड',addNote:'➕ नोट',linkModeB:'🧵 जोड़ें',wipe:'🗑 साफ़ करें',wipeArm:'पक्का? फिर क्लिक करें',share:'📤 निर्यात',searchPh:'🔍 नोट्स खोजें...',found:'मिला',hint:'व्हील — ज़ूम · पृष्ठभूमि खींचें — घूमें',hintLink:'लिंक मोड: लिखना बंद। दो नोट्स पर बारी-बारी क्लिक करें।',setT:'⚙️ सेटिंग्स',secColors:'पृष्ठभूमि व धागे के रंग',blob1:'धब्बा 1',blob2:'धब्बा 2',blob3:'धब्बा 3',threadC:'धागे का रंग',resetC:'रंग रीसेट',transT:'स्मूद ट्रांज़िशन',langL:'भाषा',pick:'रंग चुनें',ok:'ठीक',cancel:'रद्द',hL:'रंग',sL:'संतृप्ति',lL:'चमक',zOut:'ज़ूम आउट',zIn:'ज़ूम इन',zPct:'100% पर रीसेट',zFirst:'पहली नोट पर',zReset:'दृश्य रीसेट',ph:'कुछ लिखें...',noname:'बिना नाम',fb:'बोर्ड',photo:'फोटो जोड़ें',exp:'खोलें / समेटें',del:'नोट हटाएँ',mmT:'निशान: मोड में — रखना, खींचना, जोड़ना; बाहर क्लिक — रंग',markT:'मोड में: खींचें — हटाएँ · क्लिक — जोड़ें। बाहर: क्लिक — रंग · राइट-क्लिक — हटाएँ',flagT:'क्लिक — रंग चुनें, राइट-क्लिक — हटाएँ',rsT:'खींचें — चौड़ाई व ऊँचाई',bold:'बोल्ड',italic:'इटैलिक',under:'अंडरलाइन',colorT:'टेक्स्ट रंग',storageFull:'सहेज नहीं पाए — कुछ फोटो हटाएँ।',importErr:'फ़ाइल नहीं पढ़ी गई — क्या यह FNS बोर्ड है?',imported:'आयातित बोर्ड',factT:'💡 दिलचस्प तथ्य',boardN:i=>'बोर्ड '+i,notesW:n=>n===1?'नोट':'नोट्स',
-trainAsk:'ट्यूटोरियल करें?',trainYes:'हाँ!',trainNo:'बाद में',trainToggle:'शुरुआत में ट्यूटोरियल पूछें',guideTitle:'❔ ट्यूटोरियल',
-guide:[{t:'🏠 मुख्य स्क्रीन',i:['➕ नया बोर्ड — खाली बोर्ड बनाता है।','बोर्ड पर क्लिक — खोलें; नाम पर क्लिक — नाम बदलें।','पृष्ठभूमि खींचें या स्वाइप — कमरे में घूमें।','बोर्ड को देर दबाकर खींचें — उसे हटाएँ।','🧵 बोर्ड जोड़ें — दो बोर्ड पर बारी-बारी क्लिक: धागा दिखेगा। फिर वही दो — हटें।','बोर्ड पर ✖ — हटाएँ (पुष्टि के साथ)।','📥 आयात और 📤 निर्यात — .fns.json फ़ाइल से बोर्ड ले जाएँ।']},
-{t:'🗒️ बोर्ड और दृश्य',i:['पृष्ठभूमि पर डबल क्लिक — नया नोट।','पृष्ठभूमि खींचें — घूमें।','माउस व्हील या ➖ / ➕ — ज़ूम (1%–250%), नक्शे की तरह; "100%" — रीसेट।','🎯 — पहली नोट पर वापस; ⌂ — दृश्य रीसेट।','🔍 खोज — जिस नोट में पाठ है उसे उजागर, बाकी धुंधले।','🧵 जोड़ें — लिंक मोड: दो नोट्स पर बारी-बारी क्लिक, धागा बनेगा।','धागे पर राइट-क्लिक — हटाएँ।','🗑 साफ़ करें — बोर्ड खाली; दूसरा क्लिक पुष्टि।']},
-{t:'📝 नोट्स',i:['नोट खींचें — हटाएँ; नीचे-दाएँ ◢ — चौड़ाई व ऊँचाई।','पाठ पर क्लिक — खोलकर लिखें; ⤢ — समेटें (~800 अक्षर दिखें)।','पाठ चुनकर B / I / U — बोल्ड / इटैलिक / अंडरलाइन।','A — चुने हिस्से का रंग।','📷 — फोटो जोड़ें।','📍 — निशान मोड: नोट पर क्लिक — बिंदु; यहीं बिंदु खींच सकते हैं; राइट-क्लिक — हटाएँ।','📍 मोड में: बिंदु पर क्लिक (बिना हिलाए), फिर दूसरे पर — धागा। मोड के बाहर क्लिक — रंग।','कोने का झंडा: क्लिक — रंग, राइट-क्लिक — हटाएँ।','✏️ नीचे दाएँ — बनाने व बदलने का समय।','✖ — नोट हटाएँ।']},
-{t:'⚙️ सेटिंग्स व अन्य',i:['⚙️ — पृष्ठभूमि व धागे के रंग, भाषा (8 भाषाएँ), स्मूद ट्रांज़िशन, ट्यूटोरियल।','❔ — यह ट्यूटोरियल खोलें।','Esc — विंडो बंद करें या चयन रद्द करें।','बदलाव इस डिवाइस पर अपने आप सहेजे जाते हैं। बोर्ड स्थानांतरित करने के लिए .fns.json फ़ाइल का उपयोग करें।','बोर्ड में प्रवेश करते समय धुंधलाहट में रैंडम तथ्य व सुझाव दिखते हैं।']}]},
-ja:{hubSub:'ボードを作り、メモを集め、ボード同士を繋げよう',newBoard:'➕ 新規ボード',linkBoards:'🧵 ボードを連結',importBtn:'📥 インポート',settings:'⚙️ 設定',hubHint:'クリック — 開く · 背景ドラッグ/スワイプ — 移動 · 長押し — ボードを移動',hubHintLink:'2つのボードを順にクリックで糸。同じ2つをもう一度で解除。',empty:'ボードがありません — 「➕ 新規ボード」を押して 👀',open:'開く →',pickLink:'🧵 連結先に選択',delBoard:'ボードを削除',sure:'本当?',rename:'クリックで名前変更',home:'🏠 ボード',addNote:'➕ メモ',linkModeB:'🧵 連結',wipe:'🗑 クリア',wipeArm:'本当?もう一度クリック',share:'📤 エクスポート',searchPh:'🔍 メモを検索...',found:'検出',hint:'ホイール — ズーム · 背景をドラッグ — 移動',hintLink:'リンクモード:入力不可。メモ2つを順にクリック。',setT:'⚙️ 設定',secColors:'背景と糸の色',blob1:'ブロブ 1',blob2:'ブロブ 2',blob3:'ブロブ 3',threadC:'糸の色',resetC:'色をリセット',transT:'スムーズな切替',langL:'言語',pick:'色を選択',ok:'完了',cancel:'キャンセル',hL:'色相',sL:'彩度',lL:'明度',zOut:'縮小',zIn:'拡大',zPct:'ズーム100%',zFirst:'最初のメモへ',zReset:'表示リセット',ph:'何か書いて...',noname:'無題',fb:'ボード',photo:'写真を添付',exp:'展開 / 畳む',del:'メモを削除',mmT:'マーク:モードON — 配置・ドラッグ・連結;OFFでクリック — 色',markT:'モードON:ドラッグ — 移動 · クリック — 連結。OFF:クリック — 色 · 右クリック — 削除',flagT:'クリック — 色、右クリック — 解除',rsT:'ドラッグ — 幅と高さ',bold:'太字',italic:'斜体',under:'下線',colorT:'文字色',storageFull:'保存に失敗 — 写真を削除して。',importErr:'ファイルを読めません — FNSのボードですか?',imported:'インポートしたボード',factT:'💡 面白い事実',boardN:i=>'ボード '+i,notesW:()=>'件のメモ',
-trainAsk:'チュートリアルを始めますか?',trainYes:'はい!',trainNo:'あとで',trainToggle:'起動時にチュートリアルを確認',guideTitle:'❔ チュートリアル',
-guide:[{t:'🏠 ホーム画面',i:['➕ 新規ボード — 空のボードを作成。','ボードをクリック — 開く;名前をクリック — 名前変更。','背景をドラッグ/スワイプ — 部屋の中を移動。','ボードを長押ししてドラッグ — 移動。','🧵 ボードを連結 — 2つを順にクリック:糸が表示。同じ2つをもう一度 — 解除。','ボードの ✖ — 削除(確認あり)。','📥 インポート / 📤 エクスポート — .fns.json ファイルでボードを移動。']},
-{t:'🗒️ ボードと表示',i:['背景をダブルクリック — 新しいメモ。','背景ドラッグ — 移動。','ホイール または ➖ / ➕ — 地図のようにズーム(1%–250%)。「100%」— リセット。','🎯 — 最初のメモへ;⌂ — 表示リセット。','🔍 検索 — テキストを含むメモを強調、他は暗く。','🧵 連結 — リンクモード:メモ2つを順にクリックで糸。','糸を右クリック — 削除。','🗑 クリア — ボードを消去;2回目のクリックで確認。']},
-{t:'📝 メモ',i:['メモをドラッグ — 移動;右下の ◢ — 幅と高さ。','テキストをクリック — 展開して入力;⤢ — 畳む(約800文字表示)。','選択して B / I / U — 太字/斜体/下線。','A — 選択部分の色。','📷 — 写真を添付。','📍 — マークモード:メモをクリックで点;このモードで点をドラッグ可能;右クリック — 削除。','📍 モードON:マークをクリック(動かさず)、別のマークをクリック — 糸。モードOFFでクリック — 色。','角の旗:クリック — 色、右クリック — 解除。','✏️ 右下 — 作成・更新時刻。','✖ — メモを削除。']},
-{t:'⚙️ 設定その他',i:['⚙️ — 背景と糸の色、言語(8言語)、フェード、チュートリアル。','❔ — このチュートリアルを開く。','Esc — ウィンドウを閉じる/選択解除。','変更はこの端末に自動保存されます。ボードの移行には .fns.json ファイルを使用します。','ボードに入るとき、フェード中にランダムな事実とヒントが表示されます。']}]}
+ru:{close:'Закрыть',dragPhoto:'Перетащи в нужное место',
+  stickerLabels:'Искры|Огонь|Идея|Цель|Сердце|Звезда|Луна|Солнце|Праздник|Фиолетовое сердце|Цветок|Клевер|Бабочка|Записка|Кофе'.split('|'),
+  hubSub:'Создавай доски, собирай записи, связывай доски между собой',newBoard:'Создать доску',linkBoards:'Связать доски',importBtn:'Импорт',settings:'Настройки',hubHint:'Нажми на доску — открыть · Тяни пустое место — двигаться',hubHintLink:'Кликни две доски по очереди — появится нитка. Те же две ещё раз — убрать.',empty:'Пока нет досок — нажми «Создать доску»',open:'Открыть',pickLink:'выбери для связи',delBoard:'Удалить доску',sure:'Точно?',rename:'Кликни, чтобы переименовать',home:'Доски',addNote:'Заметка',linkModeB:'Связывать',wipe:'Очистить',wipeArm:'Точно? Кликни ещё раз',share:'Экспорт',searchPh:'Поиск...',found:'Найдено',hint:'Кликни заметку — писать · Тяни фон — двигать карту · Колесо — зум',hintLink:'Режим связи: кликай две заметки по очереди.',setT:'Настройки',secColors:'Цвета фона и ниток',secApp:'Окно и фон',blob1:'Пятно 1',blob2:'Пятно 2',blob3:'Пятно 3',threadC:'Цвет ниток',resetC:'Сбросить цвета',transT:'Плавное затемнение',shapesT:'Фигуры на фоне',blobsT:'Цветные пятна',bgOpT:'Прозрачность фона',appOpT:'Прозрачность окна',onTopT:'Поверх всех окон',blurT:'Блюр фона в неактивном окне',cutsceneT:'Заставка при запуске',todoT:'Галочка',nfBack:'На доску',nfTitle:'Редактор заметки',nfWords:n=>'Слов: '+n,nfOpen:'Открыть',nfTpl:'Фон заметки',nfTplCustom:'Свой цвет',nfLines:'Линовка',grpText:'Текст',grpInsert:'Вставить',grpStyle:'Стиль',stickers:'Стикеры',insertDate:'Дата',insertHr:'Линия',highlight:'Маркер',strike:'Зачёркнутый',h1:'Заголовок',h2:'Подзаголовок',quote:'Цитата',mood:'Настроение',diary:'Дневник',alignL:'Влево',alignC:'Центр',alignR:'Вправо',listB:'Список',listN:'Нумерация',fontUp:'Крупнее',fontDn:'Мельче',langL:'Язык',pick:'Выбери цвет',ok:'Готово',cancel:'Отмена',hL:'Тон',sL:'Насыщ.',lL:'Яркость',zOut:'Отдалить',zIn:'Приблизить',zPct:'100%',zFirst:'К первой заметке',zReset:'Сбросить вид',ph:'Начни писать здесь...',noname:'Без названия',fb:'Доска',photo:'Фото',exp:'Открыть',del:'Удалить',mmT:'Метки на заметке',markT:'Метка: тяни — двигать · клик — связать',flagT:'Флажок — цвет карточки',rsT:'Уголок — размер',bold:'Жирный',italic:'Курсив',under:'Подчёркнутый',colorT:'Цвет текста',storageFull:'Место закончилось — удали фото.',importErr:'Не удалось прочитать файл.',imported:'Импорт',factT:'Подсказка',guideIntro:'FNS — это доски с заметками. Всё просто: создай доску → добавь заметку → пиши. Ниже — пошаговая инструкция.',boardN:i=>'Доска №'+i,notesW:n=>{const m=n%10,h=n%100;if(m===1&&h!==11)return 'заметка';if(m>=2&&m<=4&&(h<10||h>=20))return 'заметки';return 'заметок';},
+trainAsk:'Показать обучение?',trainYes:'Да, показать',trainNo:'Не сейчас',trainToggle:'Спрашивать при запуске',guideTitle:'Как пользоваться FNS',
+guide:[{t:'Шаг 1 — Начало работы',i:['Нажми «[[plus]] Создать доску» — появится новая доска.','Кликни по доске — откроется рабочее пространство.','Название доски можно изменить — просто кликни по нему.']},
+{t:'Шаг 2 — Заметки',i:['Нажми «[[plus]] Заметка» или дважды кликни по пустому месту — появится заметка.','Кликни по заметке — откроется большой редактор на весь экран.','Пиши текст как в Word: жирный, список, фото, дата.','Нажми «[[back]] На доску» или Esc — вернуться к доске.']},
+{t:'Шаг 3 — Фото и оформление',i:['В редакторе нажми [[photo]] — добавь фото прямо в текст.','Перетащи фото — текст сдвинется и обтекает его.','Слева выбери фон: бумага, ночь, закат и другие шаблоны.','Галочка «Линовка» — линии как в тетради.']},
+{t:'Шаг 4 — Доска',i:['Тяни заметку — переместить. Уголок [[resize]] — изменить размер.','Тяни фон — двигать карту. Колесо мыши — приблизить/отдалить (1%–250%), как на картах.','[[search]] Поиск — найти заметку по тексту.','[[link]] Связывать — соединить две заметки ниткой.']},
+{t:'Шаг 5 — Сохранение',i:['Всё сохраняется автоматически — ничего нажимать не нужно.','[[upload]] Экспорт — сохранить доску в файл .fns.json.','[[download]] Импорт — загрузить доску из файла.','[[settings]] Настройки — фон, прозрачность, язык.']}]},
+be:{close:'Закрыць',nfBack:'На дошку',nfTitle:'Рэдактар нататкі',nfOpen:'Адкрыць',nfTpl:'Фон нататкі',nfTplCustom:'Свой колер',nfLines:'Лініі',grpText:'Тэкст',grpInsert:'Уставіць',grpStyle:'Стыль',stickers:'Стыкеры',insertDate:'Дата',insertHr:'Лінія',highlight:'Маркер',strike:'Закрэслены',h1:'Загаловак',h2:'Падзагаловак',quote:'Цытата',mood:'Настрой',diary:'Дзённік',alignL:'Злева',alignC:'Па цэнтры',alignR:'Справа',listB:'Спіс',listN:'Нумарацыя',fontUp:'Павялічыць',fontDn:'Паменшыць',todoT:'Сцяжок',dragPhoto:'Перацягніце ў патрэбнае месца',
+  stickerLabels:'Іскры|Агонь|Ідэя|Мэта|Сэрца|Зорка|Месяц|Сонца|Свята|Фіялетавае сэрца|Кветка|Канюшына|Матылёк|Запіска|Кава'.split('|'),
+  hubSub:'Стварай дошкі, збірай нататкі, звязвай дошкі паміж сабой',newBoard:'Стварыць дошку',linkBoards:'Звязаць дошкі',importBtn:'Імпарт',settings:'Налады',hubHint:'Клік — адкрыць · Цягні фон або свайп — перамяшчацца · Доўгі націск — перацягнуць дошку',hubHintLink:'Клікай дзве дошкі па чарзе — паміж імі працягнецца нітка. Паўторна тыя ж дзве — прыбраць.',empty:'Пакуль няма ніводнай дошкі — націсні «Стварыць дошку»',open:'Адкрыць',pickLink:'абяры для сувязі',delBoard:'Выдаліць дошку',sure:'Дакладна?',rename:'Клікай, каб перайменаваць',home:'Дошкі',addNote:'Нататка',linkModeB:'Звязваць',wipe:'Ачысціць',wipeArm:'Дакладна? Клікай яшчэ раз',share:'Экспарт',searchPh:'Пошук па нататках...',found:'Знойдзена',hint:'Кола — зум · Цягні фон — ехаць па карце',hintLink:'Рэжым сувязі: пісаць нельга. Клікай дзве нататкі па чарзе.',setT:'Налады',secColors:'Колеры фону і нітак',blob1:'Пляма 1',blob2:'Пляма 2',blob3:'Пляма 3',threadC:'Колер нітак',resetC:'Скінуць колеры',transT:'Плыўнае зацемненне пры пераходзе',langL:'Мова',pick:'Абяры колер',ok:'Гатова',cancel:'Адмена',hL:'Тон',sL:'Насыч.',lL:'Яркасць',zOut:'Аддаліць',zIn:'Наблізіць',zPct:'Скінуць маштаб да 100%',zFirst:'Вярнуцца да першай нататкі',zReset:'Скінуць выгляд',ph:'Напішы што-небудзь...',noname:'Без назвы',fb:'Дошка',photo:'Дадаць фота',exp:'Разгарнуць / згарнуць',del:'Выдаліць нататку',mmT:'Пазнакі: у рэжыме — ставіць, цягаць, звязваць; па-за рэжымам клік — колер',markT:'У рэжыме: цягні — рухаць · клік — звязаць. Па-за рэжымам: клік — колер · правы клік — выдаліць',flagT:'Клік — абраць колер, правы клік — прыбраць',rsT:'Пацягні — зменіш шырыню і вышыню',bold:'Тлусты',italic:'Курсіў',under:'Падкрэслены',colorT:'Колер тэксту',storageFull:'Не атрымалася захаваць даныя — выдалі пару фота.',importErr:'Не атрымалася прачытаць файл — гэта дакладна дошка FNS?',imported:'Імпартаваная дошка',factT:'Цікавы факт',boardN:i=>'Дошка №'+i,notesW:n=>{const m=n%10,h=n%100;if(m===1&&h!==11)return 'нататка';if(m>=2&&m<=4&&(h<10||h>=20))return 'нататкі';return 'нататак';},
+trainAsk:'Прайсці навучанне?',trainYes:'Так, прайсці',trainNo:'Пазней',trainToggle:'Пытацца пра навучанне пры запуску',guideTitle:'Навучанне',
+guide:[{t:'[[grid]] Галоўны экран',i:['[[plus]] Стварыць дошку — новая пустая дошка.','Клік па дошцы — адкрыць. Клік па назве — перайменаваць.','Цягні фон мышшу або свайпай — перамяшчэнне па «пакоі».','Доўгі націск на дошку + цягнуць — пераставіць яе.','[[link]] Звязаць дошкі — клікай дзве па чарзе: з\'явіцца нітка. Тыя ж дзве яшчэ раз — прыбраць.','[[trash]] на дошцы — выдаліць (трэба пацвердзіць).','[[download]] Імпарт і [[upload]] Экспарт — перанос дошак файлам .fns.json.']},
+{t:'[[board]] Дошка і выгляд',i:['Падвойны клік па фоне — новая нататка.','Цягні фон — перамяшчэнне.','Кола мышы або кнопкі [[minus]] / [[plus]] — зум (1%–250%), як на картах. Кнопка «100%» — скід.','[[target]] — вярнуцца да першай нататкі. [[reset]] — скінуць выгляд.','[[search]] Пошук — падсвечвае нататкі з тэкстам, астатнія зацемняе.','[[link]] Звязваць — рэжым сувязі: клікай дзве нататкі па чарзе, цягнецца нітка.','Правы клік па нітцы — выдаліць яе.','[[trash]] Ачысціць — ачышчае дошку; другі націск — пацверджанне.']},
+{t:'[[note]] Нататкі',i:['Цягні нататку — перамясціць. Куток [[resize]] справа ўнізе — шырыня і вышыня.','Клік па тэксце — разгарнуць і пісаць. [[expand]] — згарнуць (бачна ~800 сімвалаў).','Вылучы тэкст і цісні B / I / U — тлусты / курсіў / падкрэслены.','A — колер тэксту для вылучанага кавалка.','[[photo]] — дадаць фота.','[[pin]] — рэжым пазнак: клік па нататцы ставіць кропку; тут жа кропку можна перацягваць; правы клік — выдаліць.','[[pin]] у рэжыме: клік па метцы (без руху), затым па другой — нітка. Па-за рэжымам клік па метцы — колер.','Сцяжок у кутку нататкі: клік — абраць колер, правы клік — прыбраць.','[[edit]] ўнізе справа — час стварэння і апошняй змены.','[[trash]] — выдаліць нататку.']},
+{t:'[[settings]] Налады і іншае',i:['[[settings]] — колеры фону і нітак, мова (8 моў), плыўнае зацемненне, навучанне.','[[help]] — адкрыць навучанне.','Esc — зачыніць акно або зняць вылучэнне.','Змены аўтаматычна захоўваюцца на гэтай прыладзе. Для пераносу выкарыстоўвай файл .fns.json.','Пры пераходзе на дошку падчас зацемнення паказваюцца выпадковыя факты і парады.']}]},
+en:{close:'Close',nfTitle:'Note editor',nfTpl:'Paper',nfTplCustom:'Custom color',nfLines:'Ruled',grpText:'Text',grpInsert:'Insert',grpStyle:'Style',diary:'Journal',dragPhoto:'Drag to reposition',
+  stickerLabels:'Sparkles|Fire|Idea|Target|Heart|Star|Moon|Sun|Celebration|Purple heart|Flower|Clover|Butterfly|Memo|Coffee'.split('|'),
+  hubSub:'Create boards, collect notes, link them together',newBoard:'New board',linkBoards:'Link boards',importBtn:'Import',settings:'Settings',hubHint:'Click — open · Drag background or swipe — pan · Long-press — drag a board',hubHintLink:'Click two boards one after another to connect them. Click the same two again to remove.',empty:'No boards yet — press "New board"',open:'Open',pickLink:'pick to link',delBoard:'Delete board',sure:'Sure?',rename:'Click to rename',home:'Boards',addNote:'Note',linkModeB:'Link',wipe:'Clear',wipeArm:'Sure? Click again',share:'Export',searchPh:'Search notes...',found:'Found',hint:'Wheel — zoom · Drag background — pan',hintLink:'Link mode: typing disabled. Click two notes in a row.',setT:'Settings',secColors:'Background & thread colors',secApp:'Window & background',blob1:'Blob 1',blob2:'Blob 2',blob3:'Blob 3',threadC:'Thread color',resetC:'Reset colors',transT:'Smooth fade transition',shapesT:'Background shapes',blobsT:'Color blobs',bgOpT:'Background opacity',appOpT:'Window opacity',onTopT:'Always on top',blurT:'Blur background when inactive',cutsceneT:'Startup animation',todoT:'Checkbox (done)',nfBack:'Back',nfWords:n=>'Words: '+n,nfOpen:'Open note',nfClose:'Close (Esc)',stickers:'Stickers',insertDate:'Insert date',insertHr:'Divider',highlight:'Highlight',strike:'Strikethrough',h1:'Heading',h2:'Subheading',quote:'Quote',mood:'Mood',paper:'Lined paper',alignL:'Left',alignC:'Center',alignR:'Right',listB:'Bullet list',listN:'Numbered',fontUp:'Larger',fontDn:'Smaller',langL:'Language',pick:'Pick a color',ok:'Done',cancel:'Cancel',hL:'Hue',sL:'Sat.',lL:'Light',zOut:'Zoom out',zIn:'Zoom in',zPct:'Reset zoom to 100%',zFirst:'Back to first note',zReset:'Reset view',ph:'Write something...',noname:'Untitled',fb:'Board',photo:'Add photo',exp:'Expand / collapse',del:'Delete note',mmT:'Marks: in mode — place, drag, link; out of mode click — color',markT:'In mode: drag — move · click — link. Out of mode: click — color · right-click — delete',flagT:'Click — note color · right-click — remove',rsT:'Drag — resize width & height',bold:'Bold',italic:'Italic',under:'Underline',colorT:'Text color',storageFull:'Could not save the data — remove some photos.',importErr:'Could not read the file — is it really an FNS board?',imported:'Imported board',factT:'Interesting fact',boardN:i=>'Board #'+i,notesW:n=>n===1?'note':'notes',
+trainAsk:'Take the tutorial?',trainYes:"Yes, let's go",trainNo:'Later',trainToggle:'Ask about tutorial on startup',guideTitle:'Tutorial',
+guide:[{t:'[[grid]] Home screen',i:['[[plus]] New board — creates an empty board.','Click a board — open. Click its name — rename.','Drag the background or swipe — pan around the room.','Long-press a board and drag — move it.','[[link]] Link boards — click two boards in a row: a thread appears. Same two again — remove.','[[trash]] on a board — delete (asks to confirm).','[[download]] Import &  Export — transfer boards via a .fns.json file.']},
+{t:'[[board]] Board & view',i:['Double-click the background — new note.','Drag the background — pan.','Mouse wheel or [[minus]] / [[plus]] — zoom (1%–250%), just like a map. "100%" button — reset.','[[target]] — back to the first note. [[reset]] — reset view.','[[search]] Search — highlights notes containing the text, dims the rest.','[[link]] Link — link mode: click two notes in a row to connect them with a thread.','Right-click a thread — delete it.','[[trash]] Clear — wipes the board; second click confirms.']},
+{t:'[[note]] Notes',i:['Drag a note — move it. The [[resize]] corner at bottom-right — width & height.','Click the text — expand & type. [[expand]] — collapse (shows ~800 chars).','Select text and press B / I / U — bold / italic / underline.','A — text color for the selected fragment.','[[photo]] — attach a photo.','[[pin]] — marks mode: click the note to place a dot; here you can drag dots; right-click — delete.','[[pin]] in mode: click a mark (without moving), then another — a thread. Out of mode, clicking a mark — color.','Corner flag: click — pick a color, right-click — remove.','[[edit]] bottom-right — created & last-modified time.','[[trash]] — delete the note.']},
+{t:'[[settings]] Settings & misc',i:['[[settings]] — background & thread colors, language (8 languages), fade transition, tutorial.','[[help]] — open the tutorial.','Esc — close dialogs or cancel selection.','Changes are saved automatically on this device. Use a .fns.json file to transfer a board.','When entering a board, the fade shows random facts & tips.']}]},
+de:{close:'Schließen',nfBack:'Zurück',nfTitle:'Notizeditor',nfOpen:'Öffnen',nfTpl:'Papier',nfTplCustom:'Eigene Farbe',nfLines:'Liniert',grpText:'Text',grpInsert:'Einfügen',grpStyle:'Stil',stickers:'Sticker',insertDate:'Datum',insertHr:'Trennlinie',highlight:'Textmarker',strike:'Durchgestrichen',h1:'Überschrift',h2:'Untertitel',quote:'Zitat',mood:'Stimmung',diary:'Tagebuch',alignL:'Linksbündig',alignC:'Zentrieren',alignR:'Rechtsbündig',listB:'Liste',listN:'Nummerierung',fontUp:'Größer',fontDn:'Kleiner',todoT:'Kontrollkästchen',dragPhoto:'Zum Verschieben ziehen',
+  stickerLabels:'Funken|Feuer|Idee|Ziel|Herz|Stern|Mond|Sonne|Feier|Lila Herz|Blume|Klee|Schmetterling|Notiz|Kaffee'.split('|'),
+  hubSub:'Erstelle Boards, sammle Notizen, verbinde Boards miteinander',newBoard:'Neues Board',linkBoards:'Boards verbinden',importBtn:'Import',settings:'Einstellungen',hubHint:'Klick — öffnen · Hintergrund ziehen oder wischen — bewegen · Lang drücken — Board verschieben',hubHintLink:'Zwei Boards nacheinander anklicken — ein Faden erscheint. Gleiche zwei erneut — entfernen.',empty:'Noch keine Boards — drücke „Neues Board"',open:'Öffnen',pickLink:'zum Verbinden wählen',delBoard:'Board löschen',sure:'Sicher?',rename:'Klicken, um umzubenennen',home:'Boards',addNote:'Notiz',linkModeB:'Verbinden',wipe:'Leeren',wipeArm:'Sicher? Nochmal klicken',share:'Export',searchPh:'Notizen durchsuchen...',found:'Gefunden',hint:'Rad — Zoom · Hintergrund ziehen — bewegen',hintLink:'Verbindungsmodus: Tippen gesperrt. Zwei Notizen nacheinander anklicken.',setT:'Einstellungen',secColors:'Hintergrund- & Fadenfarben',blob1:'Fleck 1',blob2:'Fleck 2',blob3:'Fleck 3',threadC:'Fadenfarbe',resetC:'Farben zurücksetzen',transT:'Sanfte Überblendung',langL:'Sprache',pick:'Farbe wählen',ok:'Fertig',cancel:'Abbrechen',hL:'Ton',sL:'Sätt.',lL:'Hellig.',zOut:'Verkleinern',zIn:'Vergrößern',zPct:'Zoom auf 100%',zFirst:'Zur ersten Notiz',zReset:'Ansicht zurücksetzen',ph:'Schreibe etwas...',noname:'Ohne Namen',fb:'Board',photo:'Foto anhängen',exp:'Auf-/zuklappen',del:'Notiz löschen',mmT:'Markierungen: im Modus — setzen, ziehen, verbinden; außerhalb Klick — Farbe',markT:'Im Modus: ziehen — bewegen · Klick — verbinden. Außerhalb: Klick — Farbe · Rechtsklick — löschen',flagT:'Klick — Farbe, Rechtsklick — entfernen',rsT:'Ziehen — Breite & Höhe',bold:'Fett',italic:'Kursiv',under:'Unterstrichen',colorT:'Textfarbe',storageFull:'Speichern fehlgeschlagen — entferne einige Fotos.',importErr:'Datei nicht lesbar — ist das eine FNS-Board?',imported:'Importiertes Board',factT:'Interessanter Fakt',boardN:i=>'Board '+i,notesW:n=>n===1?'Notiz':'Notizen',
+trainAsk:'Tutorial starten?',trainYes:'Ja, los!',trainNo:'Später',trainToggle:'Beim Start nach Tutorial fragen',guideTitle:'Tutorial',
+guide:[{t:'[[grid]] Startbildschirm',i:['[[plus]] Neues Board — erstellt ein leeres Board.','Klick auf ein Board — öffnen. Klick auf den Namen — umbenennen.','Hintergrund ziehen oder wischen — durch den Raum bewegen.','Board lang drücken + ziehen — verschieben.','[[link]] Boards verbinden — zwei Boards nacheinander anklicken: ein Faden. Erneut — entfernen.','[[trash]] am Board — löschen (mit Bestätigung).','[[download]] Import &  Export — Boards per .fns.json-Datei übertragen.']},
+{t:'[[board]] Board & Ansicht',i:['Doppelklick auf den Hintergrund — neue Notiz.','Hintergrund ziehen — bewegen.','Mausrad oder [[minus]] / [[plus]] — Zoom (1%–250%), wie bei einer Karte. „100%" — zurücksetzen.','[[target]] — zur ersten Notiz. [[reset]] — Ansicht zurücksetzen.','[[search]] Suche — hebt Notizen mit dem Text hervor, dunkelt andere ab.','[[link]] Verbinden — Modus: zwei Notizen nacheinander anklicken, ein Faden entsteht.','Rechtsklick auf einen Faden — löschen.','[[trash]] Leeren — leert das Board; zweiter Klick bestätigt.']},
+{t:'[[note]] Notizen',i:['Notiz ziehen — verschieben. Ecke [[resize]] unten rechts — Breite & Höhe.','Klick auf den Text — aufklappen & schreiben. [[expand]] — zuklappen (~800 Zeichen).','Text markieren, B / I / U — fett / kursiv / unterstrichen.','A — Textfarbe für die Markierung.','[[photo]] — Foto anhängen.','[[pin]] — Markierungsmodus: Klick auf die Notiz setzt einen Punkt; hier lassen sich Punkte ziehen; Rechtsklick — löschen.','[[pin]] im Modus: Klick auf eine Markierung (ohne Bewegung), dann auf eine andere — ein Faden. Außerhalb des Modus: Klick — Farbe.','Ecken-Fähnchen: Klick — Farbe, Rechtsklick — entfernen.','[[edit]] unten rechts — Erstellungs- & Änderungszeit.','[[trash]] — Notiz löschen.']},
+{t:'[[settings]] Einstellungen & Sonstiges',i:['[[settings]] — Hintergrund- & Fadenfarben, Sprache (8 Sprachen), Überblendung, Tutorial.','[[help]] — dieses Tutorial öffnen.','Esc — Fenster schließen oder Auswahl aufheben.','Änderungen werden automatisch auf diesem Gerät gespeichert. Boards lassen sich per .fns.json übertragen.','Beim Betreten eines Boards zeigt die Überblendung zufällige Fakten & Tipps.']}]},
+fr:{close:'Fermer',nfBack:'Retour',nfTitle:'Éditeur',nfOpen:'Ouvrir',nfTpl:'Papier',nfTplCustom:'Couleur personnalisée',nfLines:'Lignes',grpText:'Texte',grpInsert:'Insérer',grpStyle:'Style',stickers:'Autocollants',insertDate:'Date',insertHr:'Séparateur',highlight:'Surligner',strike:'Barrer',h1:'Titre',h2:'Sous-titre',quote:'Citation',mood:'Humeur',diary:'Journal',alignL:'Aligner à gauche',alignC:'Centrer',alignR:'Aligner à droite',listB:'Liste à puces',listN:'Liste numérotée',fontUp:'Agrandir',fontDn:'Réduire',todoT:'Case à cocher',dragPhoto:'Faire glisser pour déplacer',
+  stickerLabels:'Étincelles|Feu|Idée|Cible|Cœur|Étoile|Lune|Soleil|Fête|Cœur violet|Fleur|Trèfle|Papillon|Mémo|Café'.split('|'),
+  hubSub:'Crée des tableaux, collecte des notes, relie-les entre eux',newBoard:'Nouveau tableau',linkBoards:'Relier les tableaux',importBtn:'Importer',settings:'Réglages',hubHint:'Clic — ouvrir · Glisser le fond ou balayer — se déplacer · Appui long — déplacer un tableau',hubHintLink:'Clique deux tableaux à la suite — un fil apparaît. Encore les mêmes deux — retirer.',empty:'Aucun tableau — appuie sur «Nouveau tableau»',open:'Ouvrir',pickLink:'choisir à relier',delBoard:'Supprimer le tableau',sure:'Sûr ?',rename:'Cliquer pour renommer',home:'Tableaux',addNote:'Note',linkModeB:'Relier',wipe:'Effacer',wipeArm:'Sûr ? Reclique',share:'Export',searchPh:'Rechercher...',found:'Trouvé',hint:'Molette — zoom · Glisser le fond — déplacer',hintLink:'Mode lien : saisie désactivée. Clique deux notes à la suite.',setT:'Réglages',secColors:'Couleurs du fond et des fils',blob1:'Tache 1',blob2:'Tache 2',blob3:'Tache 3',threadC:'Couleur des fils',resetC:'Réinitialiser',transT:'Fondu en douceur',langL:'Langue',pick:'Choisis une couleur',ok:'OK',cancel:'Annuler',hL:'Teinte',sL:'Sat.',lL:'Lum.',zOut:'Zoom arrière',zIn:'Zoom avant',zPct:'Zoom à 100%',zFirst:'Première note',zReset:'Réinitialiser la vue',ph:'Écris quelque chose...',noname:'Sans nom',fb:'Tableau',photo:'Joindre une photo',exp:'Déplier / replier',del:'Supprimer la note',mmT:'Repères : en mode — poser, glisser, relier; hors mode clic — couleur',markT:'En mode : glisser — déplacer · clic — relier. Hors mode : clic — couleur · clic droit — supprimer',flagT:'Clic — couleur, clic droit — retirer',rsT:'Tirer — largeur & hauteur',bold:'Gras',italic:'Italique',under:'Souligné',colorT:'Couleur du texte',storageFull:'Échec de la sauvegarde — retire quelques photos.',importErr:'Fichier illisible — est-ce un tableau FNS ?',imported:'Tableau importé',factT:'Fait intéressant',boardN:i=>'Tableau '+i,notesW:n=>n===1?'note':'notes',
+trainAsk:'Suivre le tutoriel ?',trainYes:'Oui !',trainNo:'Plus tard',trainToggle:'Proposer le tutoriel au démarrage',guideTitle:'Tutoriel',
+guide:[{t:'[[grid]] Écran d\'accueil',i:['[[plus]] Nouveau tableau — crée un tableau vide.','Clic sur un tableau — ouvrir. Clic sur le nom — renommer.','Glisser le fond ou balayer — se déplacer dans la pièce.','Appui long sur un tableau + glisser — le déplacer.','[[link]] Relier — clique deux tableaux à la suite : un fil. Encore — retirer.','[[trash]] sur un tableau — supprimer (avec confirmation).','[[download]] Importer & [[upload]] Exporter — transfert via fichier .fns.json.']},
+{t:'[[board]] Tableau & vue',i:['Double-clic sur le fond — nouvelle note.','Glisser le fond — déplacer.','Molette ou [[minus]] / [[plus]] — zoom (1%–250%), comme sur une carte. «100%» — reset.','[[target]] — première note. [[reset]] — réinitialiser la vue.','[[search]] Recherche — surligne les notes contenant le texte.','[[link]] Relier — mode lien : clique deux notes, un fil se tend.','Clic droit sur un fil — supprimer.','[[trash]] Effacer — vide le tableau; 2e clic confirme.']},
+{t:'[[note]] Notes',i:['Glisser une note — déplacer. Coin [[resize]] en bas — largeur & hauteur.','Clic sur le texte — déplier et écrire. [[expand]] — replier (~800 caractères).','Sélectionne puis B / I / U — gras / italique / souligné.','A — couleur du texte sélectionné.','[[photo]] — joindre une photo.','[[pin]] — mode repères : clic sur la note pose un point; ici on peut glisser les points; clic droit — supprimer.','[[pin]] en mode : clic sur un repère (sans bouger) puis un autre — un fil. Hors mode : clic sur un repère — couleur.','Drapeau en coin : clic — couleur, clic droit — retirer.','[[edit]] en bas à droite — heures de création/modification.','[[trash]] — supprimer la note.']},
+{t:'[[settings]] Réglages & divers',i:['[[settings]] — couleurs du fond et des fils, langue (8 langues), fondu, tutoriel.','[[help]] — ouvrir ce tutoriel.','Esc — fermer ou annuler la sélection.','Les modifications sont enregistrées automatiquement sur cet appareil. Utilisez un fichier .fns.json pour transférer un tableau.','En entrant dans un tableau, le fondu montre des faits & astuces aléatoires.']}]},
+zh:{close:'关闭',nfBack:'返回',nfTitle:'笔记编辑器',nfOpen:'打开',nfTpl:'纸张',nfTplCustom:'自定义颜色',nfLines:'横线',grpText:'文本',grpInsert:'插入',grpStyle:'样式',stickers:'贴纸',insertDate:'日期',insertHr:'分隔线',highlight:'高亮',strike:'删除线',h1:'标题',h2:'副标题',quote:'引用',mood:'心情',diary:'日记',alignL:'左对齐',alignC:'居中',alignR:'右对齐',listB:'项目符号',listN:'编号',fontUp:'放大',fontDn:'缩小',todoT:'复选框',dragPhoto:'拖动调整位置',
+  stickerLabels:'闪光|火焰|想法|目标|爱心|星星|月亮|太阳|庆祝|紫心|花朵|三叶草|蝴蝶|便条|咖啡'.split('|'),
+  hubSub:'创建看板、收集笔记、把看板连起来',newBoard:'新建看板',linkBoards:'连接看板',importBtn:'导入',settings:'设置',hubHint:'点击 — 打开 · 拖动背景或滑动 — 移动 · 长按 — 拖动看板',hubHintLink:'依次点击两个看板出现连线;再点同样两个移除。',empty:'还没有看板 — 点「新建看板」',open:'打开',pickLink:'选择以连接',delBoard:'删除看板',sure:'确定?',rename:'点击重命名',home:'看板',addNote:'笔记',linkModeB:'连接',wipe:'清空',wipeArm:'确定?再点一次',share:'导出',searchPh:'搜索笔记...',found:'找到',hint:'滚轮 — 缩放 · 拖动背景 — 移动',hintLink:'连接模式:不能输入。依次点击两条笔记。',setT:'设置',secColors:'背景与连线颜色',blob1:'色块 1',blob2:'色块 2',blob3:'色块 3',threadC:'连线颜色',resetC:'重置颜色',transT:'平滑暗化过渡',langL:'语言',pick:'选择颜色',ok:'完成',cancel:'取消',hL:'色相',sL:'饱和',lL:'亮度',zOut:'缩小',zIn:'放大',zPct:'缩放到 100%',zFirst:'回到第一条笔记',zReset:'重置视图',ph:'写点什么...',noname:'未命名',fb:'看板',photo:'添加照片',exp:'展开 / 折叠',del:'删除笔记',mmT:'标记:模式中 — 放置、拖动、连线;模式外点击 — 颜色',markT:'模式中:拖动 — 移动 · 点击 — 连线。模式外:点击 — 颜色 · 右键 — 删除',flagT:'点击 — 选色,右键 — 移除',rsT:'拖动 — 调整宽高',bold:'粗体',italic:'斜体',under:'下划线',colorT:'文字颜色',storageFull:'保存失败 — 删几张照片。',importErr:'无法读取文件 — 这真是 FNS 看板吗?',imported:'导入的看板',factT:'有趣的事实',boardN:i=>'看板 '+i,notesW:()=>'条笔记',
+trainAsk:'要开始教程吗?',trainYes:'好!',trainNo:'以后',trainToggle:'启动时询问教程',guideTitle:'教程',
+guide:[{t:'[[grid]] 主屏幕',i:['[[plus]] 新建看板 — 创建空看板。','点击看板 — 打开;点击名称 — 重命名。','拖动背景或滑动 — 在房间内移动。','长按看板并拖动 — 移动它。','[[link]] 连接看板 — 依次点击两个看板出现连线;再点同样两个移除。','看板上的 [[trash]] — 删除(需确认)。','[[download]] 导入 和 [[upload]] 导出 — 通过 .fns.json 文件转移看板。']},
+{t:'[[board]] 看板与视图',i:['双击背景 — 新笔记。','拖动背景 — 移动。','滚轮 或 [[minus]] / [[plus]] — 缩放(1%–250%),就像地图一样;「100%」— 重置。','[[target]] — 回到第一条笔记;[[reset]] — 重置视图。','[[search]] 搜索 — 高亮包含文字的笔记,其余变暗。','[[link]] 连接 — 连接模式:依次点击两条笔记,出现连线。','右键点击连线 — 删除。','[[trash]] 清空 — 清空看板;再次点击确认。']},
+{t:'[[note]] 笔记',i:['拖动笔记 — 移动;右下角 [[resize]] — 宽度和高度。','点击文字 — 展开输入;[[expand]] — 折叠(显示约800字符)。','选中文字按 B / I / U — 粗体/斜体/下划线。','A — 选中文本的颜色。','[[photo]] — 添加照片。','[[pin]] — 标记模式:点击笔记放点;在此模式下可拖动点;右键 — 删除。','[[pin]] 模式中:点击一个标记(不移动)再点另一个 — 连线。模式外点击标记 — 颜色。','角落小旗:点击 — 选色,右键 — 移除。','[[edit]] 右下角 — 创建与修改时间。','[[trash]] — 删除笔记。']},
+{t:'[[settings]] 设置与其他',i:['[[settings]] — 背景与连线颜色、语言(8 种)、过渡暗化、教程。','[[help]] — 打开本教程。','Esc — 关闭窗口或取消选择。','更改会自动保存在本机。通过 .fns.json 文件可将看板转移到其他设备。','进入看板时,暗化画面会显示随机事实和提示。']}]},
+hi:{close:'बंद करें',nfBack:'वापस',nfTitle:'नोट संपादक',nfOpen:'खोलें',nfTpl:'कागज़',nfTplCustom:'अपना रंग',nfLines:'लाइनें',grpText:'टेक्स्ट',grpInsert:'जोड़ें',grpStyle:'शैली',stickers:'स्टिकर',insertDate:'तारीख',insertHr:'विभाजक',highlight:'हाइलाइट',strike:'काटा हुआ',h1:'शीर्षक',h2:'उपशीर्षक',quote:'उद्धरण',mood:'मूड',diary:'डायरी',alignL:'बाएँ',alignC:'बीच में',alignR:'दाएँ',listB:'सूची',listN:'क्रमांक',fontUp:'बड़ा',fontDn:'छोटा',todoT:'चेकबॉक्स',dragPhoto:'खींचकर जगह बदलें',
+  stickerLabels:'चमक|आग|विचार|लक्ष्य|दिल|तारा|चाँद|सूरज|उत्सव|बैंगनी दिल|फूल|तिपतिया घास|तितली|नोट|कॉफ़ी'.split('|'),
+  hubSub:'बोर्ड बनाओ, नोट्स जमा करो, बोर्डों को जोड़ो',newBoard:'नया बोर्ड',linkBoards:'बोर्ड जोड़ें',importBtn:'आयात',settings:'सेटिंग्स',hubHint:'क्लिक — खोलें · पृष्ठभूमि खींचें/स्वाइप — घूमें · देर दबाएँ — बोर्ड खिसकाएँ',hubHintLink:'दो बोर्ड पर बारी-बारी क्लिक — धागा बनेगा। फिर वही दो — हटेगा।',empty:'अभी कोई बोर्ड नहीं — «नया बोर्ड» दबाएँ',open:'खोलें',pickLink:'जोड़ने के लिए चुनें',delBoard:'बोर्ड हटाएँ',sure:'पक्का?',rename:'नाम बदलने के लिए क्लिक करें',home:'बोर्ड',addNote:'नोट',linkModeB:'जोड़ें',wipe:'साफ़ करें',wipeArm:'पक्का? फिर क्लिक करें',share:'निर्यात',searchPh:'नोट्स खोजें...',found:'मिला',hint:'व्हील — ज़ूम · पृष्ठभूमि खींचें — घूमें',hintLink:'लिंक मोड: लिखना बंद। दो नोट्स पर बारी-बारी क्लिक करें।',setT:'सेटिंग्स',secColors:'पृष्ठभूमि व धागे के रंग',blob1:'धब्बा 1',blob2:'धब्बा 2',blob3:'धब्बा 3',threadC:'धागे का रंग',resetC:'रंग रीसेट',transT:'स्मूद ट्रांज़िशन',langL:'भाषा',pick:'रंग चुनें',ok:'ठीक',cancel:'रद्द',hL:'रंग',sL:'संतृप्ति',lL:'चमक',zOut:'ज़ूम आउट',zIn:'ज़ूम इन',zPct:'100% पर रीसेट',zFirst:'पहली नोट पर',zReset:'दृश्य रीसेट',ph:'कुछ लिखें...',noname:'बिना नाम',fb:'बोर्ड',photo:'फोटो जोड़ें',exp:'खोलें / समेटें',del:'नोट हटाएँ',mmT:'निशान: मोड में — रखना, खींचना, जोड़ना; बाहर क्लिक — रंग',markT:'मोड में: खींचें — हटाएँ · क्लिक — जोड़ें। बाहर: क्लिक — रंग · राइट-क्लिक — हटाएँ',flagT:'क्लिक — रंग चुनें, राइट-क्लिक — हटाएँ',rsT:'खींचें — चौड़ाई व ऊँचाई',bold:'बोल्ड',italic:'इटैलिक',under:'अंडरलाइन',colorT:'टेक्स्ट रंग',storageFull:'सहेज नहीं पाए — कुछ फोटो हटाएँ।',importErr:'फ़ाइल नहीं पढ़ी गई — क्या यह FNS बोर्ड है?',imported:'आयातित बोर्ड',factT:'दिलचस्प तथ्य',boardN:i=>'बोर्ड '+i,notesW:n=>n===1?'नोट':'नोट्स',
+trainAsk:'ट्यूटोरियल करें?',trainYes:'हाँ!',trainNo:'बाद में',trainToggle:'शुरुआत में ट्यूटोरियल पूछें',guideTitle:'ट्यूटोरियल',
+guide:[{t:'[[grid]] मुख्य स्क्रीन',i:['[[plus]] नया बोर्ड — खाली बोर्ड बनाता है।','बोर्ड पर क्लिक — खोलें; नाम पर क्लिक — नाम बदलें।','पृष्ठभूमि खींचें या स्वाइप — कमरे में घूमें।','बोर्ड को देर दबाकर खींचें — उसे हटाएँ।','[[link]] बोर्ड जोड़ें — दो बोर्ड पर बारी-बारी क्लिक: धागा दिखेगा। फिर वही दो — हटें।','बोर्ड पर [[trash]] — हटाएँ (पुष्टि के साथ)।','[[download]] आयात और [[upload]] निर्यात — .fns.json फ़ाइल से बोर्ड ले जाएँ।']},
+{t:'[[board]] बोर्ड और दृश्य',i:['पृष्ठभूमि पर डबल क्लिक — नया नोट।','पृष्ठभूमि खींचें — घूमें।','माउस व्हील या [[minus]] / [[plus]] — ज़ूम (1%–250%), नक्शे की तरह; "100%" — रीसेट।','[[target]] — पहली नोट पर वापस; [[reset]] — दृश्य रीसेट।','[[search]] खोज — जिस नोट में पाठ है उसे उजागर, बाकी धुंधले।','[[link]] जोड़ें — लिंक मोड: दो नोट्स पर बारी-बारी क्लिक, धागा बनेगा।','धागे पर राइट-क्लिक — हटाएँ।','[[trash]] साफ़ करें — बोर्ड खाली; दूसरा क्लिक पुष्टि।']},
+{t:'[[note]] नोट्स',i:['नोट खींचें — हटाएँ; नीचे-दाएँ [[resize]] — चौड़ाई व ऊँचाई।','पाठ पर क्लिक — खोलकर लिखें; [[expand]] — समेटें (~800 अक्षर दिखें)।','पाठ चुनकर B / I / U — बोल्ड / इटैलिक / अंडरलाइन।','A — चुने हिस्से का रंग।','[[photo]] — फोटो जोड़ें।','[[pin]] — निशान मोड: नोट पर क्लिक — बिंदु; यहीं बिंदु खींच सकते हैं; राइट-क्लिक — हटाएँ।','[[pin]] मोड में: बिंदु पर क्लिक (बिना हिलाए), फिर दूसरे पर — धागा। मोड के बाहर क्लिक — रंग।','कोने का झंडा: क्लिक — रंग, राइट-क्लिक — हटाएँ।','[[edit]] नीचे दाएँ — बनाने व बदलने का समय।','[[trash]] — नोट हटाएँ।']},
+{t:'[[settings]] सेटिंग्स व अन्य',i:['[[settings]] — पृष्ठभूमि व धागे के रंग, भाषा (8 भाषाएँ), स्मूद ट्रांज़िशन, ट्यूटोरियल।','[[help]] — यह ट्यूटोरियल खोलें।','Esc — विंडो बंद करें या चयन रद्द करें।','बदलाव इस डिवाइस पर अपने आप सहेजे जाते हैं। बोर्ड स्थानांतरित करने के लिए .fns.json फ़ाइल का उपयोग करें।','बोर्ड में प्रवेश करते समय धुंधलाहट में रैंडम तथ्य व सुझाव दिखते हैं।']}]},
+ja:{close:'閉じる',nfBack:'戻る',nfTitle:'メモ編集',nfOpen:'開く',nfTpl:'用紙',nfTplCustom:'色を選ぶ',nfLines:'罫線',grpText:'文字',grpInsert:'挿入',grpStyle:'スタイル',stickers:'ステッカー',insertDate:'日付',insertHr:'区切り線',highlight:'蛍光ペン',strike:'取り消し線',h1:'見出し',h2:'小見出し',quote:'引用',mood:'気分',diary:'日記',alignL:'左揃え',alignC:'中央揃え',alignR:'右揃え',listB:'箇条書き',listN:'番号付きリスト',fontUp:'拡大',fontDn:'縮小',todoT:'チェックボックス',dragPhoto:'ドラッグして移動',
+  stickerLabels:'きらめき|炎|ひらめき|的|ハート|星|月|太陽|お祝い|紫のハート|花|クローバー|チョウ|メモ|コーヒー'.split('|'),
+  hubSub:'ボードを作り、メモを集め、ボード同士を繋げよう',newBoard:'新規ボード',linkBoards:'ボードを連結',importBtn:'インポート',settings:'設定',hubHint:'クリック — 開く · 背景ドラッグ/スワイプ — 移動 · 長押し — ボードを移動',hubHintLink:'2つのボードを順にクリックで糸。同じ2つをもう一度で解除。',empty:'ボードがありません — 「新規ボード」を押して',open:'開く',pickLink:'連結先に選択',delBoard:'ボードを削除',sure:'本当?',rename:'クリックで名前変更',home:'ボード',addNote:'メモ',linkModeB:'連結',wipe:'クリア',wipeArm:'本当?もう一度クリック',share:'エクスポート',searchPh:'メモを検索...',found:'検出',hint:'ホイール — ズーム · 背景をドラッグ — 移動',hintLink:'リンクモード:入力不可。メモ2つを順にクリック。',setT:'設定',secColors:'背景と糸の色',blob1:'ブロブ 1',blob2:'ブロブ 2',blob3:'ブロブ 3',threadC:'糸の色',resetC:'色をリセット',transT:'スムーズな切替',langL:'言語',pick:'色を選択',ok:'完了',cancel:'キャンセル',hL:'色相',sL:'彩度',lL:'明度',zOut:'縮小',zIn:'拡大',zPct:'ズーム100%',zFirst:'最初のメモへ',zReset:'表示リセット',ph:'何か書いて...',noname:'無題',fb:'ボード',photo:'写真を添付',exp:'展開 / 畳む',del:'メモを削除',mmT:'マーク:モードON — 配置・ドラッグ・連結;OFFでクリック — 色',markT:'モードON:ドラッグ — 移動 · クリック — 連結。OFF:クリック — 色 · 右クリック — 削除',flagT:'クリック — 色、右クリック — 解除',rsT:'ドラッグ — 幅と高さ',bold:'太字',italic:'斜体',under:'下線',colorT:'文字色',storageFull:'保存に失敗 — 写真を削除して。',importErr:'ファイルを読めません — FNSのボードですか?',imported:'インポートしたボード',factT:'面白い事実',boardN:i=>'ボード '+i,notesW:()=>'件のメモ',
+trainAsk:'チュートリアルを始めますか?',trainYes:'はい!',trainNo:'あとで',trainToggle:'起動時にチュートリアルを確認',guideTitle:'チュートリアル',
+guide:[{t:'[[grid]] ホーム画面',i:['[[plus]] 新規ボード — 空のボードを作成。','ボードをクリック — 開く;名前をクリック — 名前変更。','背景をドラッグ/スワイプ — 部屋の中を移動。','ボードを長押ししてドラッグ — 移動。','[[link]] ボードを連結 — 2つを順にクリック:糸が表示。同じ2つをもう一度 — 解除。','ボードの [[trash]] — 削除(確認あり)。','[[download]] インポート / [[upload]] エクスポート — .fns.json ファイルでボードを移動。']},
+{t:'[[board]] ボードと表示',i:['背景をダブルクリック — 新しいメモ。','背景ドラッグ — 移動。','ホイール または [[minus]] / [[plus]] — 地図のようにズーム(1%–250%)。「100%」— リセット。','[[target]] — 最初のメモへ;[[reset]] — 表示リセット。','[[search]] 検索 — テキストを含むメモを強調、他は暗く。','[[link]] 連結 — リンクモード:メモ2つを順にクリックで糸。','糸を右クリック — 削除。','[[trash]] クリア — ボードを消去;2回目のクリックで確認。']},
+{t:'[[note]] メモ',i:['メモをドラッグ — 移動;右下の [[resize]] — 幅と高さ。','テキストをクリック — 展開して入力;[[expand]] — 畳む(約800文字表示)。','選択して B / I / U — 太字/斜体/下線。','A — 選択部分の色。','[[photo]] — 写真を添付。','[[pin]] — マークモード:メモをクリックで点;このモードで点をドラッグ可能;右クリック — 削除。','[[pin]] モードON:マークをクリック(動かさず)、別のマークをクリック — 糸。モードOFFでクリック — 色。','角の旗:クリック — 色、右クリック — 解除。','[[edit]] 右下 — 作成・更新時刻。','[[trash]] — メモを削除。']},
+{t:'[[settings]] 設定その他',i:['[[settings]] — 背景と糸の色、言語(8言語)、フェード、チュートリアル。','[[help]] — このチュートリアルを開く。','Esc — ウィンドウを閉じる/選択解除。','変更はこの端末に自動保存されます。ボードの移行には .fns.json ファイルを使用します。','ボードに入るとき、フェード中にランダムな事実とヒントが表示されます。']}]}
 };
 function lang(){const l=(db&&db.settings)?db.settings.lang:null;return ['en','be','de','fr','zh','hi','ja'].includes(l)?l:'ru';}
 function T(k){const L=STR[lang()]||STR.ru;return (L[k]!=null?L[k]:STR.ru[k]);}
@@ -585,13 +605,13 @@ function stabilizeButtons(){
       const t=STR[L][key];
       if(typeof t==='string')max=Math.max(max,c.measureText(t).width);
     }
-    el.style.width=Math.ceil(max+46)+'px';
+    el.style.width=Math.ceil(max+46+(el.dataset.fnsIcon?22:0))+'px';
   }
 }
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(stabilizeButtons);}else{setTimeout(stabilizeButtons,300);}
 
 /* выбор языка */
-langPick.querySelectorAll('#langBtns button').forEach(b=>{b.addEventListener('click',()=>{db.settings.lang=b.dataset.lang;persistDb();langPick.classList.remove('show');applyLang();maybeAskTrain();});});
+langPick.querySelectorAll('#langBtns button').forEach(b=>{b.addEventListener('click',()=>{db.settings.lang=b.dataset.lang;persistDb();langPick.classList.remove('show');applyLang();});});
 document.querySelectorAll('#langSeg .segb').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
 
 /* обучение */
@@ -600,7 +620,35 @@ document.getElementById('trainYes').addEventListener('click',()=>{trainAskEl.cla
 document.getElementById('trainNo').addEventListener('click',()=>{trainAskEl.classList.remove('show');});
 
 /* гайд */
-function renderGuide(){guideTitle.textContent=T('guideTitle');guideBody.innerHTML='';const intro=document.createElement('p');intro.id='guideIntro';intro.textContent=T('guideIntro');guideBody.append(intro);let step=1;for(const sec of T('guide')){const h=document.createElement('h5');h.textContent=sec.t;const ul=document.createElement('ul');ul.className='guide-steps';sec.i.forEach(s=>{const li=document.createElement('li');li.innerHTML='<span class="gnum">'+step+'</span><span>'+s+'</span>';step++;ul.append(li);});guideBody.append(h,ul);}}
+function helpText(host,text){
+  window.fnsIcons.guide(host,text,{
+    grid:T('home'),plus:T('zIn'),minus:T('zOut'),link:T('linkModeB'),trash:T('del'),download:T('importBtn'),
+    upload:T('share'),board:T('fb'),target:T('zFirst'),reset:T('zReset'),search:T('searchPh'),note:T('nfTitle'),
+    resize:T('rsT'),expand:T('exp'),photo:T('photo'),pin:T('mmT'),edit:T('rename'),settings:T('settings'),
+    help:T('guideTitle'),back:T('nfBack')
+  });
+}
+function renderGuide(){
+  const ru=lang()==='ru';
+  guideTitle.textContent=ru?'Рабочее пространство FNS':'FNS workspace';
+  const lines=ru?[
+    'Создай доску или открой существующую. В режиме карты можно связывать доски между собой.',
+    'Добавляй карточки на полотно и соединяй их. Потяни пустое место, чтобы передвинуть вид.',
+    'В «Рисовании» есть перо, фигуры, выделение и ластик. Повторный выбор инструмента возвращает руку.',
+    'Браузер открывается из панели FNS. Сайты не получают доступ к доскам.'
+  ]:[
+    'Create or open a board. Switch to map view to link boards.',
+    'Add and link cards on the canvas. Drag the background to pan.',
+    'Drawing has a pen, shapes, selection and an eraser. Tap the active tool again to return to the hand.',
+    'Open the browser from the FNS panel. Websites cannot access your boards.'
+  ];
+  const ul=document.createElement('ol');ul.className='guide-steps';
+  for(let i=0;i<lines.length;i++){
+    const li=document.createElement('li'),n=document.createElement('span'),txt=document.createElement('span');
+    n.className='gnum';n.textContent=i+1;txt.textContent=lines[i];li.append(n,txt);ul.append(li);
+  }
+  guideBody.replaceChildren(ul);
+}
 function openGuide(){renderGuide();guide.classList.add('show');}
 function closeGuide(){guide.classList.remove('show');}
 document.getElementById('helpBtn').addEventListener('click',e=>{e.stopPropagation();openGuide();});
@@ -717,8 +765,16 @@ function applyLang(){
   wipeBtn.textContent=wipeBtn.dataset.arm?T('wipeArm'):T('wipe');
   document.getElementById('shareBtn').textContent=T('share');
   document.getElementById('themeBtn').title=T('settings');
+  for(const [id,key] of Object.entries({
+    helpBtnHub:'guideTitle',helpBtn:'guideTitle',themeBtn:'settings',guideClose:'close',
+    zoomOut:'zOut',zoomIn:'zIn',toFirst:'zFirst',resetV:'zReset'
+  })){
+    const tool=document.getElementById(id);
+    tool.title=T(key);tool.setAttribute('aria-label',tool.title);
+  }
+  for(const [id,key] of STAB)if(id!=='themeBtn')document.getElementById(id).title=T(key);
   logo.title=T('rename');
-  searchInput.placeholder=T('searchPh');
+  searchInput.placeholder=T('searchPh');searchInput.setAttribute('aria-label',T('searchPh'));
   hint.textContent=linkMode?T('hintLink'):T('hint');
   document.getElementById('setT').textContent=T('setT');
   document.getElementById('secBg').textContent=T('secColors');
@@ -754,7 +810,7 @@ function applyLang(){
   if(nfTplLbl)nfTplLbl.textContent=T('nfTpl');
   if(nfTplCustom)nfTplCustom.textContent=T('nfTplCustom');
   if(nfLinesLbl)nfLinesLbl.textContent=T('nfLines');
-  if(focusNote){buildNfToolbar();buildTplGrid();}
+  if(focusNote){buildNfToolbar();buildTplGrid();labelImageControls();}
   document.getElementById('zoomIn').title=T('zIn');
   zoomPct.title=T('zPct');
   document.getElementById('toFirst').title=T('zFirst');
@@ -774,7 +830,7 @@ function withFade(action,tip){
   if(!transEnabled()){action();return;}
   if(transitioning)return;
   transitioning=true;
-  if(tip){loadTitle.textContent=T('factT');loadText.textContent=tip;loadtip.classList.add('show');}
+  if(tip){loadTitle.textContent=T('factT');helpText(loadText,tip);loadtip.classList.add('show');}
   fade.classList.add('on');
   setTimeout(()=>{
     action();
@@ -800,7 +856,10 @@ function setZoomAt(nz,cx,cy){nz=Math.min(2.5,Math.max(.01,nz));const bx=(cx-panX
 function zoomCenter(f){setZoomAt(zoom*f,wrap.clientWidth/2,wrap.clientHeight/2);}
 function centerOn(x,y,z){zoom=z;panX=wrap.clientWidth/2-x*zoom;panY=wrap.clientHeight/2-y*zoom;applyView();}
 function centerOnBoardCenter(){zoom=1;panX=wrap.clientWidth/2-BOARD_CENTER*zoom;panY=wrap.clientHeight/2-BOARD_CENTER*zoom;applyView();}
-function goFirst(){const n=state.notes[0];if(n)centerOn(n.x+(n.w||240)/2,n.y+70,1);else centerOnBoardCenter();}
+function goFirst(){const n=state.notes[0];if(n)centerOn(n.x+(n.w||240)/2,n.y+70,1);else{
+  const r=window.fnsSketch?.bounds(window.fnsSketch.current());
+  if(r)centerOn((r.x+r.r)/2,(r.y+r.b)/2,1);else centerOnBoardCenter();
+}}
 /* Колесо мыши всегда зумит к позиции курсора — как на картах (Google Maps и т.п.).
    Двигать поле — тяни фон мышью (см. pointerdown ниже). */
 wrap.addEventListener('wheel',e=>{e.preventDefault();const r=wrap.getBoundingClientRect();setZoomAt(zoom*(e.deltaY<0?1.09:1/1.09),e.clientX-r.left,e.clientY-r.top);},{passive:false});
@@ -833,13 +892,18 @@ function renderHub(){
  for(const b of db.boards){const c=document.createElement('div');c.className='bcard'+(hubSel===b.id?' sel':'');c.dataset.id=b.id;c.style.left=b.x+'px';c.style.top=b.y+'px';
   const name=document.createElement('h3');name.textContent=b.name.trim()||T('noname');name.contentEditable=hubLinkMode?'false':'true';name.spellcheck=false;name.title=T('rename');
   name.addEventListener('pointerdown',e=>e.stopPropagation());name.addEventListener('click',e=>e.stopPropagation());name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();name.blur();}});
-  name.addEventListener('input',()=>{b.name=name.textContent.trim()||T('noname');b.updated=Date.now();meta.textContent=`📝 ${b.notes.length} ${T('notesW')(b.notes.length)} · ✏️ ${fmtTs(b.updated)}`;persistDb();});
+  name.addEventListener('input',()=>{b.name=name.textContent.trim()||T('noname');b.updated=Date.now();updateMeta();persistDb();});
   name.addEventListener('blur',()=>{name.textContent=b.name.trim()||T('noname');drawHubLinks();});
-  const meta=document.createElement('div');meta.className='meta';meta.textContent=`📝 ${b.notes.length} ${T('notesW')(b.notes.length)} · ✏️ ${fmtTs(b.updated||b.created)}`;
-  const open=document.createElement('div');open.className='bopen';open.textContent=hubLinkMode?T('pickLink'):T('open');
-  const del=document.createElement('button');del.type='button';del.className='bdel';del.textContent='✖';del.title=T('delBoard');
+  const meta=document.createElement('div');meta.className='meta';
+  function updateMeta(){
+    meta.replaceChildren(window.fnsIcons.node('note'),` ${b.notes.length} ${T('notesW')(b.notes.length)} · `,
+      window.fnsIcons.node('edit'),' '+fmtTs(b.updated||b.created));
+  }
+  updateMeta();
+  const open=document.createElement('div');open.className='bopen';open.textContent=hubLinkMode?T('pickLink'):T('open');window.fnsIcons.set(open,hubLinkMode?'link':'forward');
+  const del=document.createElement('button');del.type='button';del.className='bdel';window.fnsIcons.set(del,'trash');del.title=T('delBoard');
   del.addEventListener('pointerdown',e=>e.stopPropagation());
-  del.addEventListener('click',e=>{e.stopPropagation();if(del.dataset.arm){if(hubSel===b.id)hubSel=null;db.boards=db.boards.filter(x=>x.id!==b.id);db.boardLinks=db.boardLinks.filter(l=>l[0]!==b.id&&l[1]!==b.id);persistDb();renderHub();}else{del.dataset.arm='1';del.textContent=T('sure');setTimeout(()=>{del.dataset.arm='';del.textContent='✖';},2500);}});
+  del.addEventListener('click',e=>{e.stopPropagation();if(del.dataset.arm){if(hubSel===b.id)hubSel=null;db.boards=db.boards.filter(x=>x.id!==b.id);db.boardLinks=db.boardLinks.filter(l=>l[0]!==b.id&&l[1]!==b.id);persistDb();renderHub();}else{del.dataset.arm='1';del.textContent=T('sure');setTimeout(()=>{del.dataset.arm='';del.textContent='';},2500);}});
   c.addEventListener('pointerdown',e=>{if(e.target.closest('.bdel')||e.target.closest('h3'))return;if(e.pointerType==='mouse'&&e.button!==0)return;const isTouch=e.pointerType!=='mouse';const sx=e.clientX,sy=e.clientY,ox=b.x,oy=b.y;let dragOn=false,moved=false,timer=null,dead=false;
    const cleanup=()=>{dead=true;if(timer)clearTimeout(timer);c.removeEventListener('pointermove',move);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',cleanup);c.classList.remove('drag');c.style.touchAction='';};
    const move=ev=>{if(dead)return;const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!dragOn){if(Math.abs(dx)+Math.abs(dy)>8){if(isTouch){cleanup();return;}dragOn=true;c.classList.add('drag');}else return;}moved=true;b.x=Math.max(0,ox+dx);b.y=Math.max(0,oy+dy);c.style.left=b.x+'px';c.style.top=b.y+'px';queueHubLayout();};
@@ -948,11 +1012,24 @@ function drawLinks(){
 }
 
 /* ===== заметки ===== */
+// Payloads are intentionally kept as portable user text, never interface glyphs.
+const STICKER_ART=['spark','flame','idea','target','heart','star','moon','sun','party','purple-heart','flower','clover','butterfly','memo','coffee'];
 const STICKERS=['✨','🔥','💡','🎯','❤️','⭐','🌙','☀️','🎉','💜','🌸','🍀','🦋','📝','☕'];
 const MOODS=['😊','😌','😢','😤','🤔','😴','🥳','😎','🤩','🫶'];
 let focusNote=null,focusDragImg=null,pendingPhotoTarget=null;
 
-function imgFigHtml(im){if(!window.fnsClean.image(im.src))return '';const id=/^[a-zA-Z0-9_-]{1,128}$/.test(im.id||'')?im.id:freshId('img');const align=['left','center','right'].includes(im.align)?im.align:'left';const w=Math.min(4096,Math.max(1,Number(im.w)||240));return '<figure class="doc-img align-'+align+'" contenteditable="false" data-id="'+id+'" style="width:'+w+'px"><div class="img-drag">Перетащи в нужное место</div><img src="'+im.src+'" alt=""><div class="img-bar"><button type="button" data-act="left" title="Слева">⬅</button><button type="button" data-act="right" title="Справа">➡</button><button type="button" data-act="center" title="По центру">⬛</button><button type="button" data-act="del" title="Удалить">🗑</button></div></figure><p><br></p>';}
+function labelImageControls(){
+  const titles={left:T('alignL'),right:T('alignR'),center:T('alignC'),del:T('del')};
+  // Legacy files used emoji as button text. Only touch the generated photo
+  // controls, never the document's paragraphs, titles, moods or stickers.
+  for(const button of nfEditor.querySelectorAll('.doc-img .img-bar button[data-act]')){
+    const label=titles[button.dataset.act];
+    if(!label)continue;
+    button.textContent='';button.title=label;button.setAttribute('aria-label',label);
+  }
+  for(const grip of nfEditor.querySelectorAll('.doc-img .img-drag'))grip.textContent=T('dragPhoto');
+}
+function imgFigHtml(im){if(!window.fnsClean.image(im.src))return '';const id=/^[a-zA-Z0-9_-]{1,128}$/.test(im.id||'')?im.id:freshId('img');const align=['left','center','right'].includes(im.align)?im.align:'left';const w=Math.min(4096,Math.max(1,Number(im.w)||240));return '<figure class="doc-img align-'+align+'" contenteditable="false" data-id="'+id+'" style="width:'+w+'px"><div class="img-drag">Перетащи в нужное место</div><img src="'+im.src+'" alt=""><div class="img-bar"><button type="button" data-act="left"></button><button type="button" data-act="right"></button><button type="button" data-act="center"></button><button type="button" data-act="del"></button></div></figure><p><br></p>';}
 function migrateImgsToHtml(n){ensureImgs(n);if(!n.imgs.length)return;n.html=(n.html||'')+n.imgs.map(imgFigHtml).join('');n.imgs=[];}
 function stripHtmlPreview(h){
   const t=document.createElement('template');t.innerHTML=h||'';
@@ -976,41 +1053,141 @@ const NOTE_TEMPLATES={
 };
 
 function mkGrp(lbl,btns){const g=document.createElement('div');g.className='nf-grp';const l=document.createElement('span');l.className='nf-grp-lbl';l.textContent=lbl;g.append(l,...btns);return g;}
-function mkBtn(txt,title,fn,wide){const b=document.createElement('button');b.type='button';b.className='nfb'+(wide?' wide':'');b.textContent=txt;b.title=title;b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',fn);return b;}
+function mkBtn(icon,title,fn,wide){const b=document.createElement('button');b.type='button';b.className='nfb'+(wide?' wide':'');window.fnsIcons.set(b,icon);b.title=title;b.setAttribute('aria-label',title);b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',fn);return b;}
 function nfCmd(fn){nfEditor.focus();fn();saveFocusNote();}
+
+// One source of truth: the selection or the browser's pending typing style.
+// A stored boolean would outlive caret moves, Undo and switches between notes.
+const markerColor='#fbbf24';
+const isNfMarker=color=>color==='rgb(251, 191, 36)'||color===markerColor;
+const editorSelection=s=>s?.rangeCount&&nfEditor.contains(s.anchorNode)&&nfEditor.contains(s.focusNode);
+let markerRange=null,markerExitPending=false,markerCommand=false;
+// WebKit emits synchronous input even for a typing style with no text change.
+// A range is saved once by toggleNfMarker; a bare caret is never saved.
+function applyNfMarker(color){
+  markerCommand=true;
+  try{return document.execCommand('hiliteColor',false,color);}
+  finally{markerCommand=false;}
+}
+function nfMarkerState(){
+  const s=getSelection();
+  if(!focusNote||!editorSelection(s))return 'false';
+  if(s.isCollapsed)return String(isNfMarker(document.queryCommandValue('backColor')));
+  // queryCommandValue only sees the common ancestor across paragraphs.
+  const r=s.getRangeAt(0),root=r.commonAncestorContainer;
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  let on=false,off=false;
+  for(let n=root.nodeType===3?root:walk.nextNode();n;n=walk.nextNode()){
+    if(!n.length||!r.intersectsNode(n)||!n.parentElement.isContentEditable||
+       (n===r.startContainer&&r.startOffset===n.length)||(n===r.endContainer&&!r.endOffset))continue;
+    let marked=false;
+    for(let el=n.parentElement;el&&el!==nfEditor;el=el.parentElement){
+      if(isNfMarker(el.style.backgroundColor)){marked=true;break;}
+    }
+    if(marked)on=true;else off=true;
+    if(on&&off)return 'mixed';
+  }
+  return String(on);
+}
+function syncNfMarker(){
+  if(!focusNote)return;
+  const btn=nfTools.querySelector('[data-nf-marker]');
+  if(!btn)return;
+  const s=getSelection();
+  // WebKit drops its selection as soon as the keyboard focuses the toolbar.
+  if(editorSelection(s))markerRange=s.getRangeAt(0).cloneRange();
+  else if(nfTools.contains(document.activeElement))return;
+  const value=nfMarkerState();
+  if(btn.getAttribute('aria-pressed')!==value)btn.setAttribute('aria-pressed',value);
+  btn.classList.toggle('on',value==='true');
+}
+function clearNfMarker(){
+  // 'transparent' alone leaves the caret typing in the old span in Chromium.
+  applyNfMarker('initial');
+  // WebKit can even discard 'initial' at a collapsed caret. Make the native
+  // editor split its span, then remove this transient color on first input.
+  // Never insert placeholder text or remove bold, links or other formatting.
+  if(getSelection().isCollapsed&&nfMarkerState()==='true'){
+    markerExitPending=applyNfMarker('#01020301');
+  }
+}
+function toggleNfMarker(){
+  if(!focusNote)return;
+  const s=getSelection();
+  const restore=!editorSelection(s)&&markerRange&&nfEditor.contains(markerRange.commonAncestorContainer);
+  const previous=restore&&nfTools.querySelector('[data-nf-marker]')?.getAttribute('aria-pressed');
+  nfEditor.focus();
+  if(restore){s.removeAllRanges();s.addRange(markerRange);}
+  if(!editorSelection(s))return;
+  const selected=!s.isCollapsed;
+  markerExitPending=false;
+  if((previous||nfMarkerState())==='true')clearNfMarker();
+  else applyNfMarker(markerColor);
+  if(selected)saveFocusNote();
+  syncNfMarker();
+}
+function resetNfTypingMarker(){
+  if(document.activeElement!==nfEditor||!getSelection()?.isCollapsed||nfMarkerState()!=='true')return;
+  clearNfMarker();
+  syncNfMarker();
+}
+nfEditor.addEventListener('input',()=>{
+  if(!markerExitPending)return;
+  markerExitPending=false;
+  for(let el=getSelection()?.anchorNode?.parentElement;el&&el!==nfEditor&&nfEditor.contains(el);el=el.parentElement){
+    if(el.style.backgroundColor==='rgba(1, 2, 3, 0.004)'){el.style.removeProperty('background-color');break;}
+  }
+},true);
+document.addEventListener('selectionchange',syncNfMarker);
+window.addEventListener('focus',resetNfTypingMarker);
+// Tapping the blank paper below a note's final highlighted word must
+// resume plain typing, not extend the last span. A tap inside that word
+// still edits the highlighted text normally.
+nfEditor.addEventListener('click',e=>{
+  const s=getSelection();
+  if(e.target!==nfEditor||!s?.isCollapsed||!editorSelection(s)||
+     s.anchorNode.nodeType!==3||nfMarkerState()!=='true')return;
+  const tail=s.getRangeAt(0).cloneRange();
+  tail.setEnd(nfEditor,nfEditor.childNodes.length);
+  if(!tail.toString())resetNfTypingMarker();
+});
 
 function buildNfToolbar(){
   nfTools.innerHTML='';
   const textBtns=[
-    mkBtn('B',T('bold'),()=>nfCmd(()=>document.execCommand('bold'))),
-    mkBtn('I',T('italic'),()=>nfCmd(()=>document.execCommand('italic'))),
-    mkBtn('U',T('under'),()=>nfCmd(()=>document.execCommand('underline'))),
-    mkBtn('S',T('strike'),()=>nfCmd(()=>document.execCommand('strikeThrough'))),
-    mkBtn('H1',T('h1'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'h1')),true),
-    mkBtn('H2',T('h2'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'h2')),true),
-    mkBtn('◀',T('alignL'),()=>nfCmd(()=>document.execCommand('justifyLeft'))),
-    mkBtn('▣',T('alignC'),()=>nfCmd(()=>document.execCommand('justifyCenter'))),
-    mkBtn('▶',T('alignR'),()=>nfCmd(()=>document.execCommand('justifyRight'))),
-    mkBtn('A+',T('fontUp'),()=>nfCmd(()=>document.execCommand('fontSize',false,'5')),true),
-    mkBtn('A−',T('fontDn'),()=>nfCmd(()=>document.execCommand('fontSize',false,'3')),true),
-    mkBtn('A',T('colorT'),()=>{nfEditor.focus();openPicker(lastTextColor,hex=>{lastTextColor=hex;document.execCommand('foreColor',false,hex);saveFocusNote();});})
+    mkBtn('bold',T('bold'),()=>nfCmd(()=>document.execCommand('bold'))),
+    mkBtn('italic',T('italic'),()=>nfCmd(()=>document.execCommand('italic'))),
+    mkBtn('underline',T('under'),()=>nfCmd(()=>document.execCommand('underline'))),
+    mkBtn('strike',T('strike'),()=>nfCmd(()=>document.execCommand('strikeThrough'))),
+    mkBtn('h1',T('h1'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'h1')),true),
+    mkBtn('h2',T('h2'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'h2')),true),
+    mkBtn('align-left',T('alignL'),()=>nfCmd(()=>document.execCommand('justifyLeft'))),
+    mkBtn('align-center',T('alignC'),()=>nfCmd(()=>document.execCommand('justifyCenter'))),
+    mkBtn('align-right',T('alignR'),()=>nfCmd(()=>document.execCommand('justifyRight'))),
+    mkBtn('larger',T('fontUp'),()=>nfCmd(()=>document.execCommand('fontSize',false,'5')),true),
+    mkBtn('smaller',T('fontDn'),()=>nfCmd(()=>document.execCommand('fontSize',false,'3')),true),
+    mkBtn('ink',T('colorT'),()=>{nfEditor.focus();openPicker(lastTextColor,hex=>{lastTextColor=hex;document.execCommand('foreColor',false,hex);saveFocusNote();});})
   ];
   const insertBtns=[
-    mkBtn('☑',T('todoT'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<div class="todo-line"><span class="todo-chk" contenteditable="false">☐</span>&nbsp;</div>'))),
-    mkBtn('📅',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><p><br></p>');}),true),
-    mkBtn('📷',T('photo'),()=>{pendingPhotoTarget='focus';fileInput.click();},true),
-    mkBtn('📋',window.fnsPhotoTransfer?.label()||'Вставить фото',()=>window.fnsPhotoTransfer?.fromClipboard(),true),
-    mkBtn('📓',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="date-stamp">📅 '+d+'</div><div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}),true),
-    mkBtn('—',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
-    mkBtn('❝',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
+    mkBtn('todo',T('todoT'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<div class="todo-line"><span class="todo-chk" contenteditable="false">☐</span>&nbsp;</div>'))),
+    mkBtn('calendar',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><p><br></p>');}),true),
+    mkBtn('photo',T('photo'),()=>{pendingPhotoTarget='focus';fileInput.click();},true),
+    mkBtn('paste',window.fnsPhotoTransfer?.label()||'Вставить фото',()=>window.fnsPhotoTransfer?.fromClipboard(),true),
+    mkBtn('diary',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}),true),
+    mkBtn('divider',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
+    mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
   ];
   const styleBtns=[
-    mkBtn('🖍',T('highlight'),()=>nfCmd(()=>document.execCommand('hiliteColor',false,'#fbbf24'))),
-    mkBtn('•',T('listB'),()=>nfCmd(()=>document.execCommand('insertUnorderedList'))),
-    mkBtn('1.',T('listN'),()=>nfCmd(()=>document.execCommand('insertOrderedList'))),
-    mkBtn('😊',T('mood'),()=>nfCmd(()=>{const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}))
+    mkBtn('marker',T('highlight'),toggleNfMarker),
+    mkBtn('bullets',T('listB'),()=>nfCmd(()=>document.execCommand('insertUnorderedList'))),
+    mkBtn('numbered',T('listN'),()=>nfCmd(()=>document.execCommand('insertOrderedList'))),
+    mkBtn('mood',T('mood'),()=>nfCmd(()=>{const m=MOODS[Math.floor(Math.random()*MOODS.length)];document.execCommand('insertHTML',false,'<div class="mood" contenteditable="false">'+m+'</div><p><br></p>');}))
   ];
-  for(const s of STICKERS)styleBtns.push(mkBtn(s,T('stickers'),()=>nfCmd(()=>document.execCommand('insertText',false,s))));
+  STICKERS.forEach((s,i)=>styleBtns.push(mkBtn(STICKER_ART[i],
+    T('stickers')+': '+T('stickerLabels')[i],()=>nfCmd(()=>document.execCommand('insertText',false,s)))));
+  styleBtns[0].dataset.nfMarker='';
+  styleBtns[0].setAttribute('aria-label',T('highlight'));
+  styleBtns[0].setAttribute('aria-pressed',nfMarkerState());
   nfTools.append(mkGrp(T('grpText'),textBtns),mkGrp(T('grpInsert'),insertBtns),mkGrp(T('grpStyle'),styleBtns));
 }
 
@@ -1044,6 +1221,7 @@ nfTplCustom.addEventListener('click',()=>{if(!focusNote)return;openPicker('#7c3a
 nfLinesChk.addEventListener('change',()=>{if(!focusNote)return;focusNote.paperLines=nfLinesChk.checked;save();applyFocusPaper(focusNote);});
 function openNoteFocus(n,skipFade){
   if(focusNote)return;
+  exitPinMode();
   migrateImgsToHtml(n);
   const open=()=>{
     focusNote=n;
@@ -1052,16 +1230,17 @@ function openNoteFocus(n,skipFade){
     nfBack.textContent=T('nfBack');
     if(nfTitle)nfTitle.textContent=T('nfTitle');
     snapshotNeeded=false;
-    nfEditor.innerHTML=window.fnsClean.html(n.html||'');
-    nfMeta.textContent='✏️ '+fmtTs(n.updated||n.created);
+    nfEditor.innerHTML=window.fnsClean.html(n.html||'');labelImageControls();
+    nfMeta.textContent=fmtTs(n.updated||n.created);
     applyFocusPaper(n);
     updateNfStats();
     document.body.classList.add('focus-note');
     noteFocus.classList.add('show');
     board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
     if(window.fnsMobileEditor?.open())return;
-    if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)focusEnd(nfEditor);
-    else setTimeout(()=>{if(focusNote===n)focusEnd(nfEditor);},80);
+    const startTyping=()=>{focusEnd(nfEditor);resetNfTypingMarker();};
+    if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)startTyping();
+    else setTimeout(()=>{if(focusNote===n&&document.activeElement!==nfEditor)startTyping();},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -1069,8 +1248,10 @@ function openNoteFocus(n,skipFade){
 function closeNoteFocus(skipFade){
   if(!focusNote)return;
   const close=()=>{
+    nfEditor.blur();
     snapshotEditor();
     focusNote=null;
+    markerRange=null;markerExitPending=false;
     nfEditor.replaceChildren();
     noteFocus.classList.remove('show');
     document.body.classList.remove('focus-note');
@@ -1087,10 +1268,10 @@ function saveFocusNote(){
   focusNote.updated=Date.now();
   markDirty();save();updateNfStats(focusNote.text);
   const el=board.querySelector(`.note[data-id="${focusNote.id}"]`);
-  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const t=focusNote.text;ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}const st=el.querySelector('.stamp');if(st)st.textContent='✏️ '+fmtTs(focusNote.updated);}
+  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const t=focusNote.text;ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(focusNote.updated);}
 }
 
-nfEditor.addEventListener('input',saveFocusNote);
+nfEditor.addEventListener('input',()=>{if(!markerCommand)saveFocusNote();});
 nfEditor.addEventListener('click',e=>{
   const chk=e.target.closest('.todo-chk');if(chk){const line=chk.closest('.todo-line');if(line){const done=line.classList.toggle('done');chk.textContent=done?'☑':'☐';saveFocusNote();}return;}
   const act=e.target.closest('.img-bar button')?.dataset.act;
@@ -1182,31 +1363,47 @@ function placeImgAtDropX(fig,clientX){
 
 nfBack.addEventListener('click',()=>closeNoteFocus());
 
-function setNoteColor(n,el,hex,fl){n.flag=hex;n.bg=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent='✏️ '+fmtTs(n.updated);}
-function clearNoteColor(n,el,fl){n.flag=null;n.bg=null;markDirty();save();fl.className='flag empty';fl.textContent='+';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
+function setNoteColor(n,el,hex,fl){n.flag=hex;n.bg=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(n.updated);}
+function clearNoteColor(n,el,fl){n.flag=null;n.bg=null;markDirty();save();fl.className='flag empty';fl.textContent='';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
+// Only one card can place pins. Dispatch its usual toggle so the touch
+// confirmation button and desktop control always leave the mode together.
+function exitPinMode(){
+  const pin=board.querySelector('.note.markmode [data-nf-pins]');
+  if(!pin)return false;
+  pin.click();
+  return true;
+}
+wrap.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('.note.markmode'))exitPinMode();
+},true);
+linkBtn.addEventListener('click',exitPinMode);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)exitPinMode();else resetNfTypingMarker();
+});
+
 function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.flag;if(!n.tpl)n.tpl='purple';if(n.paperLines===undefined)n.paperLines=n.paper!==false;const el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.width=(n.w||240)+'px';if(n.h)el.style.minHeight=n.h+'px';el.style.setProperty('--rot',(n.rot||0)+'deg');applyNoteBg(el,n);let mmOn=false;let selMark=null;
  n.marks=n.marks||[];
  n.marks.forEach((m,i)=>{if(!m.id)m.id='m'+i+'_'+Math.random().toString(36).slice(2,7);});
  n.markLinks=(n.markLinks||[]).filter(l=>n.marks.some(m=>m.id===l[0])&&n.marks.some(m=>m.id===l[1]));
 
- const fl=document.createElement('div');fl.className='flag'+(n.flag?'':' empty');fl.title=T('flagT');if(n.flag){fl.style.background=n.flag;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${n.flag}99`;}else fl.textContent='+';
+ const fl=document.createElement('div');fl.className='flag'+(n.flag?'':' empty');fl.title=T('flagT');if(n.flag){fl.style.background=n.flag;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${n.flag}99`;}else fl.textContent='';
  const fp=document.createElement('div');fp.className='flag-palette';
- NOTE_FLAG_COLORS.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();setNoteColor(n,el,c,fl);fp.classList.remove('show');});fp.append(b);});
+ NOTE_FLAG_COLORS.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.setAttribute('aria-label',T('pick')+' '+c);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();setNoteColor(n,el,c,fl);fp.classList.remove('show');});fp.append(b);});
  fl.addEventListener('pointerdown',e=>e.stopPropagation());
  fl.addEventListener('click',e=>{e.stopPropagation();fp.classList.toggle('show');});
  fl.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();clearNoteColor(n,el,fl);fp.classList.remove('show');});
  el.append(fl,fp);
  const head=document.createElement('div');head.className='head';
  const mins=document.createElement('div');mins.className='mins';
- const photoB=document.createElement('button');photoB.type='button';photoB.className='mini';photoB.textContent='📷';photoB.title=T('photo');
- const mmB=document.createElement('button');mmB.type='button';mmB.className='mini';mmB.textContent='📍';mmB.title=T('mmT');
- const expB=document.createElement('button');expB.type='button';expB.className='mini';expB.textContent='📖';expB.title=T('nfOpen');
- const delB=document.createElement('button');delB.type='button';delB.className='mini';delB.textContent='✖';delB.title=T('del');
+ const photoB=document.createElement('button');photoB.type='button';photoB.className='mini';window.fnsIcons.set(photoB,'photo');photoB.title=T('photo');
+ const mmB=document.createElement('button');mmB.type='button';mmB.className='mini';window.fnsIcons.set(mmB,'pin');mmB.title=T('mmT');
+ const expB=document.createElement('button');expB.type='button';expB.className='mini';window.fnsIcons.set(expB,'book');expB.title=T('nfOpen');
+ const delB=document.createElement('button');delB.type='button';delB.className='mini';window.fnsIcons.set(delB,'trash');delB.title=T('del');
  mins.append(photoB,mmB,expB,delB);head.append(mins);
  const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
  const t=n.text!=null?n.text:stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
  el.append(head,ed);
- const stamp=document.createElement('div');stamp.className='stamp';if(n.updated)stamp.textContent='✏️ '+fmtTs(n.updated);el.append(stamp);
+ const stamp=document.createElement('div');stamp.className='stamp';window.fnsIcons.set(stamp,'edit');if(n.updated)stamp.textContent=fmtTs(n.updated);el.append(stamp);
 
  const msvg=document.createElementNS('http://www.w3.org/2000/svg','svg');msvg.setAttribute('class','mlines');el.append(msvg);
  const marksWrap=document.createElement('div');marksWrap.className='marks';el.append(marksWrap);
@@ -1271,9 +1468,16 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
    drawMarkLines();
  }
  drawMarks();
+ mmB.dataset.nfPins='';
+ mmB.setAttribute('aria-pressed','false');
  mmB.addEventListener('click',e=>{
    e.stopPropagation();
+   if(!mmOn){
+     if(linkMode)linkBtn.click();
+     exitPinMode();
+   }
    mmOn=!mmOn;
+   mmB.setAttribute('aria-pressed',String(mmOn));
    if(!mmOn)selMark=null;
    el.classList.toggle('markmode',mmOn);
    mmB.classList.toggle('active',mmOn);
@@ -1281,7 +1485,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  });
  el.addEventListener('click',e=>{
    if(!mmOn||linkMode)return;
-   if(e.target.closest('.mark,button,.head'))return;
+   if(e.target.closest('.mark,button,.head,.flag,.flag-palette,.rs'))return;
    const r=el.getBoundingClientRect();
    const fx=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width));
    const fy=Math.min(.98,Math.max(.02,(e.clientY-r.top)/r.height));
@@ -1291,7 +1495,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  const rs=document.createElement('div');rs.className='rs';rs.title=T('rsT');
  rs.addEventListener('pointerdown',e=>{e.stopPropagation();const startW=n.w||el.offsetWidth,startH=n.h||el.offsetHeight;const[sx,sy]=toBoard(e);el.style.transition='none';rs.setPointerCapture(e.pointerId);
   const move=ev=>{const[cx,cy]=toBoard(ev);n.w=Math.min(800,Math.max(160,startW+(cx-sx)));n.h=Math.max(90,startH+(cy-sy));el.style.width=n.w+'px';el.style.minHeight=n.h+'px';queueNoteLayout();};
-  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);rs.removeEventListener('pointercancel',up);rs.removeEventListener('lostpointercapture',up);el.style.transition='';n.updated=Date.now();stamp.textContent='✏️ '+fmtTs(n.updated);markDirty();save();fitBoard();};
+  const up=()=>{rs.removeEventListener('pointermove',move);rs.removeEventListener('pointerup',up);rs.removeEventListener('pointercancel',up);rs.removeEventListener('lostpointercapture',up);el.style.transition='';n.updated=Date.now();stamp.textContent=fmtTs(n.updated);markDirty();save();fitBoard();};
   rs.addEventListener('pointermove',move);rs.addEventListener('pointerup',up);rs.addEventListener('pointercancel',up);rs.addEventListener('lostpointercapture',up);});
  el.append(rs);
  ed.addEventListener('pointerdown',e=>{if(linkMode)return;if(mmOn||e.button!==0||e.pointerType==='touch'||e.pointerType==='pen'){e.stopPropagation();return;}e.stopPropagation();openNoteFocus(n);});
@@ -1305,7 +1509,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
      markDirty();save();render();
    }else{
      delB.dataset.arm='1';delB.textContent=T('sure');
-     setTimeout(()=>{if(delB.dataset.arm){delB.dataset.arm='';delB.textContent='✖';}},2500);
+     setTimeout(()=>{if(delB.dataset.arm){delB.dataset.arm='';delB.textContent='';}},2500);
    }
  });
  photoB.addEventListener('click',e=>{e.stopPropagation();pendingPhotoTarget=n;openNoteFocus(n,true);fileInput.click();});
@@ -1344,7 +1548,7 @@ document.getElementById('add').addEventListener('click',()=>{
   addNote(x,y);
 });
 linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){themePanel.classList.remove('show');return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){themePanel.classList.remove('show');return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
 fileInput.addEventListener('change',()=>{
   const file=fileInput.files[0],target=focusNote,insert=pendingPhotoTarget==='focus';
   fileInput.value='';pendingPhotoTarget=null;
@@ -1362,6 +1566,7 @@ async function attachPhoto(file,target,insert,range=null){
       const selected=getSelection();selected.removeAllRanges();selected.addRange(range);
     }
     if(!insert||!document.execCommand('insertHTML',false,figure))nfEditor.insertAdjacentHTML('beforeend',figure);
+    labelImageControls();
     saveFocusNote();
   }else{
     target.html=(target.html||'')+figure;target.updated=Date.now();parent.updated=target.updated;persistDb();
@@ -1404,21 +1609,14 @@ async function boot(){
   window.fnsDesign?.refresh();
   stabilizeButtons();
   if(!db.settings.lang){langPick.classList.add('show');}
-  else{maybeAskTrain();}
   started=true;
   window.fnsPlanner?.boot();
   window.fnsDaily?.boot();
   if(!closing)document.body.inert=false;
   window.fnsNavigator?.sync();
-  window.fnsOnboarding?.ready();
   window.fnsBrowserNotes?.drain();
 }
-document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
-  try{
-    const cutsceneOn=db.settings&&db.settings.cutsceneOn!==false&&!window.fnsOnboarding?.enabled();
-    if(cutsceneOn&&typeof playStarCutscene==='function') playStarCutscene({duration:1700});
-  }catch(e){}
-}).catch(err=>{showStorageError(err,true);}),{once:true});
+document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageError(err,true)),{once:true});
 <!-- include:touch.js -->
 <!-- include:font-picker.js -->
 <!-- include:planner-core.js -->
@@ -1437,6 +1635,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
 <!-- include:mobile-utility.js -->
 <!-- include:theme-core.js -->
 <!-- include:design.js -->
+<!-- include:sketch.js -->
+<!-- include:redesign.js -->
 </script>
 
 <script>

@@ -1,0 +1,104 @@
+/* FNS 3 — Calendar and daily journal. The application's theme remains opt-in. */
+:root{
+ --fns-journal-bg:#16181e;--fns-journal-surface:#1c2028;--fns-journal-raised:#232732;
+ --fns-journal-border:#373d4a;--fns-journal-ink:#f5f6f9;--fns-journal-muted:#adb6ca;
+ --fns-journal-accent:#ffd27e;--fns-journal-on-accent:#26202a;--fns-journal-selection:#ffd27e;
+}
+html[data-fns-design]{
+ --fns-journal-bg:var(--des-base);--fns-journal-surface:var(--des-panel);--fns-journal-raised:var(--des-card);
+ --fns-journal-border:var(--des-border);--fns-journal-ink:var(--des-text);--fns-journal-muted:var(--des-muted);
+ --fns-journal-accent:var(--des-accent);--fns-journal-on-accent:var(--des-on);--fns-journal-selection:var(--des-accent);
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog){
+ width:min(1250px,calc(100% - 44px));max-width:100%;
+ max-height:min(850px,calc(var(--fns-view-height,100dvh) - 44px));
+ margin:auto;border-radius:20px;
+ border:1px solid var(--fns-journal-border);background:var(--fns-journal-bg);color:var(--fns-journal-ink);
+ box-shadow:0 20px 70px #080917ae;
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog)::backdrop{background:#070910a8;backdrop-filter:blur(8px)}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-top,.daily-top){
+ position:sticky;top:0;z-index:3;align-items:center;
+ padding:17px 20px;background:var(--fns-journal-surface);border-color:var(--fns-journal-border);
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-kicker,.daily-kicker){
+ color:var(--fns-journal-muted);font-size:10px;letter-spacing:.13em
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(h2,h3){color:var(--fns-journal-ink)}
+#fnsPlannerDialog #planner-heading,#fnsDailyDialog #daily-heading{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em}
+#fnsPlannerDialog .planner-content,#fnsDailyDialog .daily-content{padding:18px 20px 22px}
+#fnsPlannerDialog .planner-columns{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px}
+html body #fnsPlannerDialog :is(.planner-month,.planner-agenda),html body #fnsDailyDialog .daily-block{
+ background:var(--fns-journal-surface);border:1px solid var(--fns-journal-border);border-radius:16px;
+ min-width:0;padding:13px;
+}
+#fnsPlannerDialog .planner-agenda{align-self:start;display:grid;align-content:start;gap:12px}
+#fnsPlannerDialog .planner-agenda h3{margin:0;line-height:1.55}
+#fnsPlannerDialog .planner-grid{gap:6px}
+#fnsPlannerDialog .planner-weekday{color:var(--fns-journal-muted);padding:8px 0}
+#fnsPlannerDialog .planner-month-controls{grid-template-columns:44px minmax(0,1fr) 44px;margin-bottom:9px}
+#fnsPlannerDialog .planner-month-name{font-size:16px}
+html body #fnsPlannerDialog .planner-day{
+ min-height:clamp(54px,8.5vh,84px);height:auto;padding:8px 5px 12px;border-radius:9px;border:1px solid transparent;
+ background:var(--fns-journal-raised);color:var(--fns-journal-ink);
+ align-content:start;display:grid;justify-items:start;text-align:start
+}
+html body #fnsPlannerDialog .planner-day.planner-other-month{
+ background:color-mix(in srgb,var(--fns-journal-raised) 55%,var(--fns-journal-bg));color:var(--fns-journal-muted);
+}
+html body #fnsPlannerDialog .planner-day.has-events:not([aria-pressed=true]){
+ background:color-mix(in srgb,var(--fns-journal-accent) 15%,var(--fns-journal-raised));
+}
+html body #fnsPlannerDialog .planner-day[aria-current=date]{border-color:var(--fns-journal-accent)}
+html body #fnsPlannerDialog .planner-day[aria-pressed=true]{
+ background:var(--fns-journal-selection);color:var(--fns-journal-on-accent);border-color:var(--fns-journal-selection)
+}
+#fnsPlannerDialog .planner-dots{justify-content:start;left:8px;right:auto;gap:3px;bottom:8px}
+#fnsPlannerDialog .planner-dots [data-kind=deadline]{background:#e8a1ea}
+#fnsPlannerDialog .planner-dots [data-kind=alarm]{background:#fac794}
+#fnsPlannerDialog .planner-dots [data-kind=timer]{background:#82d8e5}
+html body #fnsPlannerDialog .planner-day[aria-pressed=true] .planner-dots i{background:var(--fns-journal-on-accent)}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-button,.planner-icon,.daily-button,.daily-icon,.daily-week-day){
+ border:1px solid var(--fns-journal-border);border-radius:11px;background:var(--fns-journal-raised);
+ color:var(--fns-journal-ink);min-height:44px
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.primary,button[aria-current=page],.daily-button[aria-pressed=true]){
+ background:var(--fns-journal-accent);color:var(--fns-journal-on-accent);border-color:var(--fns-journal-accent)
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-input,.daily-input){
+ background:var(--fns-journal-bg);color:var(--fns-journal-ink);border-color:var(--fns-journal-border)
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-muted,.daily-muted,.daily-today-date,.planner-meta,.planner-kind){
+ color:var(--fns-journal-muted)
+}
+html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-item,.daily-row,.daily-switch){
+ background:var(--fns-journal-raised);color:var(--fns-journal-ink);border-color:var(--fns-journal-border)
+}
+#fnsPlannerDialog .planner-agenda .daily-calendar-card{
+ margin:0;padding:11px 12px;border:1px solid var(--fns-journal-border);border-radius:12px;
+ background:var(--fns-journal-raised);display:grid;gap:6px;justify-items:start
+}
+#fnsPlannerDialog #daily-calendar-card-open{min-height:44px}
+#fnsPlannerDialog .planner-agenda .planner-actions{margin:0}
+#fnsPlannerDialog .planner-footer{border-color:var(--fns-journal-border);color:var(--fns-journal-muted)}
+#fnsDailyDialog .daily-time{background:var(--fns-journal-raised);padding:8px 12px;border-radius:11px;font-variant-numeric:tabular-nums}
+#fnsDailyDialog .daily-note{
+ min-height:155px;line-height:1.65;
+ background-image:repeating-linear-gradient(transparent 0 25px,color-mix(in srgb,var(--fns-journal-border) 52%,transparent) 25px 26px)
+}
+#fnsDailyDialog .daily-primary .daily-block{display:grid;gap:7px}
+#fnsDailyDialog .daily-primary .daily-block .daily-field{margin:0}
+@media(min-width:781px){#fnsPlannerDialog .planner-agenda{position:sticky;top:5px}}
+@media(max-width:780px){
+ html body :is(#fnsPlannerDialog,#fnsDailyDialog){
+  margin:auto auto 0;width:100%;max-height:calc(var(--fns-view-height,100dvh) - 7px);border-radius:18px 18px 0 0
+ }
+ #fnsPlannerDialog .planner-columns,#fnsDailyDialog .daily-columns{grid-template-columns:minmax(0,1fr)}
+ #fnsPlannerDialog .planner-content,#fnsDailyDialog .daily-content{padding:11px}
+ #fnsPlannerDialog .planner-grid{gap:4px}
+ html body #fnsPlannerDialog .planner-day{min-height:44px;justify-items:center;padding:6px 2px 8px}
+ #fnsPlannerDialog .planner-dots{justify-content:center;left:0;right:0;bottom:5px}
+ html body :is(#fnsPlannerDialog,#fnsDailyDialog) :is(.planner-top,.daily-top){padding:11px 13px}
+}
+
+#fnsPlannerDialog .daily-calendar-card .daily-card-label{color:var(--fns-journal-accent);letter-spacing:.035em;font-weight:700}

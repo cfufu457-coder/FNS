@@ -40,7 +40,7 @@ def page_in(browser,html,mobile=False):
     errors=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto(HOME)
-    expect(page.locator("#quickNoteHub")).to_have_text("✎ Быстрая заметка")
+    expect(page.locator("#quickNoteHub")).to_have_text("Быстрая заметка")
     return context,page,errors
 
 def desktop(browser,html):

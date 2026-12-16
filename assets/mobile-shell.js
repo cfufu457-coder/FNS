@@ -18,28 +18,11 @@
     ja:['ボード','メモ','今日','その他','ボードを検索','マップ','リスト','作成','最初のボード','アイデア、写真、予定を一か所に。','名前を変更','完了','結果なし','検索','閉じる']
   };
   const msg=i=>(words[lang()]||words.en)[i];
-  const art={
-    boards:'M3 4h7v7H3zM14 4h7v4h-7zM3 15h7v5H3zM14 12h7v8h-7z',
-    notes:'M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 21v-6h6M8 8h8M8 12h5',
-    add:'M5 12h14M12 5v14', today:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1m0-14-1 1M6 18l-1 1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0z',
-    menu:'M5 12a.75.75 0 1 0 0 .1M12 12a.75.75 0 1 0 0 .1M19 12a.75.75 0 1 0 0 .1',
-    map:'M3 6a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M9 18a3 3 0 1 0 6 0 3 3 0 1 0-6 0M7 9l4 6m6-7-4 7M9 6l6-1',
-    list:'M4 5h1M9 5h11M4 12h1m4 0h11M4 19h1m4 0h11',
-    find:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6',
-    calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M8 14h2m4 0h2M8 17h2',
-    settings:'M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
-    browser:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
-    back:'M19 12H5M12 5l-7 7 7 7',close:'M6 6l12 12M6 18 18 6',
-    import:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4',
-    help:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9q0-3 3-3t3 3q0 1.5-2 3-1 .6-1 2M12 17v.2',
-    share:'M12 16V3M7 8l5-5 5 5M4 12v7q0 1 1 1h14q1 0 1-1v-7',
-    trash:'M3 6h18M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7',
-    link:'M8 14l-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6M16 10l2-2a4 4 0 0 0-6-6L8 6a4 4 0 0 0 0 6M10 14l4-4'
-  };
+  // Keep the existing responsive CSS contract; use the same paths as desktop.
+  const art={boards:'grid',add:'plus',menu:'dots',list:'view-list',find:'search',import:'download',share:'upload'};
   function icon(el,key){
     if(!el||el.dataset.fmIcon===key)return;
-    const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path stroke="black" stroke-width="1.85" fill="none" stroke-linecap="round" stroke-linejoin="round" d="'+art[key]+'"/></svg>';
-    el.style.setProperty('--fm-symbol','url("data:image/svg+xml,'+encodeURIComponent(s)+'")');
+    el.style.setProperty('--fm-symbol',window.fnsIcons.url(art[key]||key));
     el.dataset.fmIcon=key;
   }
   function el(tag,id,cls){
@@ -130,7 +113,7 @@
     if(!started||!db)return;
     [...tabs,toggle].forEach((t,i)=>{t.textContent=msg(i);});
     h2.textContent=msg(0);title(filter,msg(4));filter.placeholder=msg(4);
-    title(browser,by('fnsOpenBrowser')?.textContent.replace('↗','')||'Browser');
+    title(browser,by('fnsOpenBrowser')?.textContent||'Browser');
     title(shade,msg(14));title(closeMenu,msg(14));title(boardSearch,msg(toolbar.classList.contains('fm-searching')?14:13));
     title(view,msg(hub.classList.contains('fm-map')?6:5));
     title(by('helpBtnHub'),T('guideTitle'));title(by('helpBtn'),T('guideTitle'));
@@ -141,8 +124,8 @@
       home:'back',add:'add',newBoard:'add',themeBtnHub:'settings','planner-launch-hubBtns':'calendar',
       linkBoards:'map',importBtn:'import',helpBtnHub:'help',navBoards:'boards',navNotes:'notes',
       navToday:'today',navCalendar:'calendar',navSettings:'settings',fnsOpenBrowser:'browser',
-      quickNoteNav:'notes',link:'map',wipe:'trash',shareBtn:'share',themeBtn:'settings',
-      helpBtn:'help',fnsDocBoard:'notes',quickNoteBoard:'notes'
+      quickNoteNav:'memo',link:'link',wipe:'trash',shareBtn:'share',themeBtn:'settings',
+      helpBtn:'help',fnsDocBoard:'export',quickNoteBoard:'memo'
     }))icon(by(id),k);
     for(const ctrl of panel.querySelectorAll('#fmHubActions button,#mobileActions button,#quickNoteNav')){
       ctrl.dataset.text=strip(ctrl.id.startsWith('helpBtn')?T('guideTitle'):ctrl.id==='themeBtn'?T('settings'):ctrl.textContent);

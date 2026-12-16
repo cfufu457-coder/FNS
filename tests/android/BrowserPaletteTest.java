@@ -141,6 +141,9 @@ public class BrowserPaletteTest {
             });
             Intent launch=observed.get();
             assertEquals(BrowserActivity.class.getName(),launch.getComponent().getClassName());
+            assertEquals(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                    launch.getFlags());
+            assertNull(launch.getClipData());
             assertEquals(0xfff3ede1,BrowserPalette.from(launch).base);
             assertNull(launch.getData());
             assertEquals(3,launch.getExtras().size());

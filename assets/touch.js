@@ -17,6 +17,7 @@
     if(!started||langPick.classList.contains('show'))return false;
     if(transitioning)return true;
     if(focusNote){closeNoteFocus(true);return true;}
+    if(exitPinMode())return true;
     if(linkMode){linkBtn.click();return true;}
     if(hubLinkMode){hubLinkBtn.click();return true;}
     if(state.id){goHome();return true;}
@@ -157,13 +158,7 @@
   };
   const msg=i=>(labels[lang()]||labels.en)[i];
   const el=(tag,cls)=>{const a=document.createElement(tag);if(cls)a.className=cls;return a;};
-  const icon=d=>{
-    const a=document.createElementNS(threadNamespace,'svg');
-    a.setAttribute('viewBox','0 0 24 24');a.setAttribute('width','22');a.setAttribute('height','22');
-    a.setAttribute('aria-hidden','true');a.setAttribute('fill','none');a.setAttribute('stroke','currentColor');
-    a.setAttribute('stroke-linecap','round');a.setAttribute('stroke-linejoin','round');a.setAttribute('stroke-width','1.8');
-    const p=document.createElementNS(threadNamespace,'path');p.setAttribute('d',d);a.append(p);return a;
-  };
+  const icon=window.fnsIcons.node;
   const button=(label,d,action)=>{
     const a=el('button');a.type='button';a.setAttribute('aria-label',label);
     if(d)a.append(icon(d));a.addEventListener('click',action);return a;
@@ -184,7 +179,7 @@
   if(window.ResizeObserver)new ResizeObserver(preserveCentre).observe(wrap);
   else window.addEventListener('resize',preserveCentre);
   const dock=document.getElementById('zoomer');
-  const fit=button(msg(2),'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8z',()=>{
+  const fit=button(msg(2),'fit',()=>{
     const rect=wrap.getBoundingClientRect(),dockTop=dock.getBoundingClientRect().top;
     const h=Math.min(rect.height,dockTop-rect.top);
     if(!state.id||!state.notes.length||h<50)return centerOnBoardCenter();
@@ -199,8 +194,6 @@
     panX=rect.width/2-x*zoom;panY=h/2-y*zoom;applyView();
   });
   fit.className='zbtn';fit.id='phoneFit';
-  document.getElementById('toFirst').replaceChildren(icon('M12 2v3m0 14v3M2 12h3m14 0h3M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0m-6 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0'));
-  document.getElementById('resetV').replaceChildren(icon('M3 11a9 9 0 1 1 2.4 7M3 5v6h6'));
   dock.lastElementChild.prepend(fit);
   const blank=el('div');blank.id='phoneBlank';blank.hidden=true;
   // Static artwork, never made from note text or a user's markup.
@@ -209,7 +202,7 @@
   create.addEventListener('pointerdown',e=>e.stopPropagation());
   blank.append(title,create);wrap.append(blank);
   function translate(){
-    title.textContent=msg(0);create.textContent='+  '+msg(1);create.setAttribute('aria-label',msg(1));fit.title=msg(2);
+    title.textContent=msg(0);create.textContent=msg(1);window.fnsIcons.set(create,'plus');create.setAttribute('aria-label',msg(1));fit.title=msg(2);
     for(const b of dock.querySelectorAll('button'))if(b.title)b.setAttribute('aria-label',b.title);
   }
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -228,14 +221,14 @@
     const top=el('div','sheetHead'),name=el('strong');
     const label=note=>((note.text||'').trim().split('\n')[0]||T('noname'));
     name.textContent=label(n).slice(0,100);
-    top.append(name,button(T('cancel'),'M6 6l12 12M6 18 18 6',close));
+    top.append(name,button(T('cancel'),'close',close));
     const colors=el('div','sheetColors');sheet.append(top,colors);
     const valid=()=>card.isConnected&&get(n.id)===n;
     for(const c of NOTE_FLAG_COLORS){
       const b=button(T('pick')+' '+c,'',()=>{close();if(valid())setNoteColor(n,card,c,flag);});
       b.style.setProperty('--sw',c);b.setAttribute('aria-pressed',String(n.flag===c));colors.append(b);
     }
-    colors.append(button(T('resetC'),'M4 20 20 4M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',()=>{
+    colors.append(button(T('resetC'),'clear',()=>{
       close();if(valid())clearNoteColor(n,card,flag);
     }));
     colors.lastChild.append(document.createTextNode(T('resetC')));
@@ -249,20 +242,20 @@
       });
       a.append(document.createTextNode(name));sheet.append(a);return a;
     }
-    row(T('nfOpen'),'M5 15 16 4l4 4L9 19l-5 1zM14 6l4 4',()=>open.click());
-    row(T('photo'),'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2zM3 16l5-5 4 4 3-3 6 6M16 8h.1',()=>photo.click());
-    row(card.classList.contains('markmode')?T('ok'):msg(4),'M7 3h10l-2 7 4 4H5l4-4zM12 14v7',()=>marks.click());
+    row(T('nfOpen'),'edit',()=>open.click());
+    row(T('photo'),'photo',()=>photo.click());
+    row(card.classList.contains('markmode')?T('ok'):msg(4),'pin',()=>marks.click());
     const links=state.links.filter(edge=>edge.includes(n.id));
     if(links.length){
       const peers=new Map(state.notes.map(x=>[x.id,x]));
       for(const edge of links){
         const peer=peers.get(edge.find(id=>id!==n.id));
         if(peer)row(msg(5)+': '+label(peer).slice(0,32),
-          'M9 15l6-6M5 5l2 2m10 10 2 2M8 10l-4 4a4 4 0 0 0 6 6l4-4M10 8l4-4a4 4 0 0 1 6 6l-4 4',
+          'unlink',
           ()=>{state.links=state.links.filter(pair=>pair!==edge);markDirty();save();drawLinks();},true);
       }
     }
-    row(T('del'),'M3 6h18M9 6V3h6v3m3 0-1 15H7L6 6m4 5v5m4-5v5',()=>{
+    row(T('del'),'trash',()=>{
       // Use the canonical deletion path only after two explicit taps here.
       del.dataset.arm='1';del.click();
     },true).classList.add('sheetDelete');
@@ -272,16 +265,15 @@
     if(!card.matches('.note')||card.querySelector('.phoneOptions'))return;
     const head=card.querySelector('.head'),ed=card.querySelector('.editor'),flag=card.querySelector('.flag');
     head.title=msg(6);
-    const more=button(msg(3),'M5 12h.2M12 12h.2M19 12h.2',e=>{
+    const more=button(msg(3),'dots',e=>{
       e.stopPropagation();
       if(card.classList.contains('markmode'))card.querySelector('.mini.active')?.click();else options(card);
     });
-    more.firstChild.setAttribute('stroke-width','3.5');
     more.className='phoneOptions';head.append(more);
     const dots=more.firstChild;
     card.querySelectorAll('.mini')[1].addEventListener('click',()=>{
       const active=card.classList.contains('markmode');
-      more.replaceChildren(active?icon('M4 13l5 5L20 6'):dots);
+      more.replaceChildren(active?icon('check'):dots);
       more.setAttribute('aria-label',active?T('ok'):msg(3));
     });
     flag.addEventListener('click',e=>{stop(e);options(card);},true);

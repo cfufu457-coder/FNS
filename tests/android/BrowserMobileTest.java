@@ -2,6 +2,7 @@ package org.fnsvault.fns;
 
 import android.app.AlertDialog;
 import android.app.KeyguardManager;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Looper;
@@ -61,9 +62,9 @@ public class BrowserMobileTest {
     @Test public void fitsSmallAndTallPhones() throws Exception {
         try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
             Browser a=controller.get();
-            for(int[] size : new int[][]{{320,560},{360,800},{430,932},{700,350}}) {
+            for(int[] size : new int[][]{{320,560},{360,800},{430,932},{700,350},{768,1024}}) {
                 View root=layout(a,size[0],size[1]);
-                for(int id:new int[]{R.id.browser_close,R.id.browser_go,R.id.browser_back,
+                for(int id:new int[]{R.id.browser_workspace,R.id.browser_close,R.id.browser_go,R.id.browser_back,
                         R.id.browser_forward,R.id.browser_reload,R.id.browser_passwords,R.id.browser_quick_note}) {
                     View v=a.findViewById(id);
                     assertTrue(v.getContentDescription()+" width "+v.getWidth(),v.getWidth()>=48);
@@ -92,6 +93,12 @@ public class BrowserMobileTest {
             assertTrue(a.findViewById(R.id.browser_quick_note).isShown());
             assertTrue(a.findViewById(R.id.browser_security).isShown());
             assertTrue(a.findViewById(R.id.browser_passwords).getWidth()>=96);
+            for(int id:new int[]{R.id.browser_workspace,R.id.browser_tab,R.id.browser_passwords}) {
+                TextView label=a.findViewById(id);
+                int available=label.getWidth()-label.getCompoundPaddingLeft()-label.getCompoundPaddingRight();
+                assertTrue(label.getText()+" clipped at 1.5x",
+                        label.getPaint().measureText(label.getText().toString())<=available+1);
+            }
             EditText input=a.findViewById(R.id.browser_address);
             int room=input.getWidth()-input.getCompoundPaddingLeft()-input.getCompoundPaddingRight();
             assertTrue(input.getPaint().measureText(input.getHint().toString())<=room);
@@ -101,9 +108,17 @@ public class BrowserMobileTest {
         }
     }
 
-    @Test public void keyboardReleasesHeightAndControlsRecover() {
+    @Test public void keyboardReleasesHeightAndControlsRecover() throws Exception {
         try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
             Browser a=controller.get();
+            layout(a,320,560);
+            assertTrue(a.findViewById(R.id.browser_tab).isShown());
+            View compact=layout(a,320,225);
+            assertFalse(a.findViewById(R.id.browser_tab).isShown());
+            assertFalse(a.findViewById(R.id.browser_quick_note).isShown());
+            assertFalse(a.findViewById(R.id.browser_passwords).isShown());
+            assertTrue(a.findViewById(R.id.browser_workspace).getWidth()>=48);
+            shot(compact,"browser-narrow-ime");
             layout(a,640,176);
             assertTrue(a.findViewById(R.id.browser_address).isShown());
             assertTrue(a.findViewById(R.id.browser_security).isShown());
@@ -113,6 +128,71 @@ public class BrowserMobileTest {
             layout(a,640,360);
             assertTrue(a.findViewById(R.id.browser_quick_note).isShown());
             assertTrue(a.findViewById(R.id.browser_passwords).isShown());
+            layout(a,320,560);
+            assertTrue(a.findViewById(R.id.browser_tab).isShown());
+            assertEquals(a.getString(R.string.browser_workspace),
+                    ((TextView)a.findViewById(R.id.browser_workspace)).getText().toString());
+        }
+    }
+
+    private static void sameTaskWorkspace(Intent intent) {
+        assertNotNull(intent);
+        assertEquals(MainActivity.class.getName(),intent.getComponent().getClassName());
+        assertEquals(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                intent.getFlags());
+        assertNull(intent.getExtras());
+        assertNull(intent.getData());
+        assertNull(intent.getClipData());
+    }
+
+    @Test public void tabSwitchRetainsTheSamePageButCloseDiscardsTheTab() {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            layout(a,360,800);
+            EditText field=a.findViewById(R.id.browser_address);
+            field.setText("https://example.org:8443/path?private=yes");
+            a.findViewById(R.id.browser_go).performClick();
+            WebView web=a.findViewById(R.id.browser_content);
+            ShadowWebView page=Shadows.shadowOf(web);
+            String url=page.getLastLoadedUrl();
+            assertTrue(((TextView)a.findViewById(R.id.browser_security)).getText()
+                    .toString().contains("example.org:8443"));
+            int history=web.copyBackForwardList().getSize();
+            a.findViewById(R.id.browser_workspace).performClick();
+            sameTaskWorkspace(Shadows.shadowOf(a).getNextStartedActivity());
+            assertFalse(a.isFinishing());
+
+            BrowserPalette p=BrowserPalette.parse("#f3ede1","#fffdf2","#956245");
+            controller.pause().newIntent(p.putOn(BrowserActivity.tab(a,BrowserActivity.class))).resume();
+            layout(a,360,800);
+            assertSame(web,a.findViewById(R.id.browser_content));
+            assertTrue(web.isShown());
+            assertNull(page.getJavascriptInterface("__fnsAndroid"));
+            assertNull(page.getLastEvaluatedJavascript());
+            assertEquals(url,page.getLastLoadedUrl());
+            assertEquals(history,web.copyBackForwardList().getSize());
+            field=a.findViewById(R.id.browser_address);
+            assertEquals(url,field.getText().toString());
+            assertEquals(p.panelInk,field.getCurrentTextColor());
+            a.findViewById(R.id.browser_close).performClick();
+            assertTrue(a.isFinishing());
+            assertNull(Shadows.shadowOf(a).getNextStartedActivity());
+        }
+    }
+
+    @Test public void systemBackNavigatesBeforeReturningToTheBoard() {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            WebView web=a.findViewById(R.id.browser_content);
+            ShadowWebView page=Shadows.shadowOf(web);
+            page.pushEntryToHistory("https://example.org/");
+            page.pushEntryToHistory("https://example.org/next");
+            a.onBackPressed();
+            assertEquals(1,page.getGoBackInvocations());
+            assertNull(Shadows.shadowOf(a).getNextStartedActivity());
+            a.onBackPressed();
+            sameTaskWorkspace(Shadows.shadowOf(a).getNextStartedActivity());
+            assertFalse(a.isFinishing());
         }
     }
 

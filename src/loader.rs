@@ -21,9 +21,8 @@ pub fn create_environment(profile: &Path, handler: &Created) -> Result<()> {
     create_environment_with_loader(profile, profile, handler)
 }
 
-/// Standalone private browsers keep the immutable loader outside their
-/// temporary profile: the process can release profile files while the DLL
-/// itself remains mapped until the child process exits.
+/// The embedded browser keeps the shared immutable loader outside its
+/// temporary profile. The DLL remains mapped for the FNS process lifetime.
 pub fn create_environment_with_loader(
     profile: &Path,
     _loader_dir: &Path,

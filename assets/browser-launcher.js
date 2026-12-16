@@ -28,12 +28,15 @@
   function update(){
     if(!button)return;
     const t=local();button.lastElementChild.textContent=t[0];button.title=t[1];
+    if(['android','windows'].includes(window.fnsWin.platform)){
+      button.title=document.documentElement.lang==='ru'?'Браузер внутри FNS':'Browser inside FNS';
+    }
   }
   if(supported()){
     const menu=document.getElementById('navItems');
     if(menu){
       button=document.createElement('button');button.id='fnsOpenBrowser';button.type='button';
-      const glyph=document.createElement('span');glyph.className='nav-icon';glyph.textContent='↗';glyph.setAttribute('aria-hidden','true');
+      const glyph=document.createElement('span');glyph.className='nav-icon';window.fnsIcons.set(glyph,'browser');glyph.setAttribute('aria-hidden','true');
       button.append(glyph,document.createElement('span'));
       button.addEventListener('click',e=>{e.stopPropagation();open();});
       menu.insertBefore(button,document.getElementById('navSettings'));

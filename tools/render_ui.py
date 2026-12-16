@@ -12,7 +12,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 OUT = ASSETS / "index.html"
 
 
-CORE = ("fonts.css", "sanitize.js", "bridge.js", "storage.js", "interchange.js")
+CORE = ("fonts.css", "icons.css", "icons.js", "sanitize.js", "bridge.js", "storage.js", "interchange.js")
 FEATURES = (
     "mobile.css", "touch.js", "font-picker.js", "planner.css", "planner-core.js",
     "planner.js", "document-export.js", "daily.css", "daily.js",
@@ -25,7 +25,7 @@ FEATURES = (
     "mobile-shell.css",
     "mobile-shell.js",
     "browser-notes.js", "mobile-utility.css", "mobile-utility.js",
-    "theme-core.js", "design.js", "design.css",
+    "theme-core.js", "design.js", "design.css", "redesign-planner.css", "sketch.js", "sketch.css", "redesign.css", "redesign.js",
 )
 
 

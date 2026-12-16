@@ -28,19 +28,19 @@
     else if(!pinned()){setExpanded(false);burger.focus();}
     else {togglePin();burger.focus();}
   });
-  burger.textContent='☰';burger.setAttribute('aria-controls','navPanel');
+  window.fnsIcons.set(burger,'menu');burger.setAttribute('aria-controls','navPanel');
   const panel=make('nav','navPanel');
   const navHead=make('div');navHead.setAttribute('role','heading');navHead.setAttribute('aria-level','2');
   const navItems=make('div','navItems');
   const targets={};
-  for(const [key,icon] of [['boards','▦'],['notes','▤'],['today','◉'],['calendar','▣'],['settings','⚙']]){
+  for(const [key,icon] of [['boards','grid'],['notes','notes'],['today','today'],['calendar','calendar'],['settings','settings']]){
     const target=btn('nav'+key[0].toUpperCase()+key.slice(1),e=>{e.stopPropagation();open(key);});
     const glyph=make('span',null,'nav-icon'), label=make('span');
-    glyph.textContent=icon;glyph.setAttribute('aria-hidden','true');target.append(glyph,label);
+    window.fnsIcons.set(glyph,icon);glyph.setAttribute('aria-hidden','true');target.append(glyph,label);
     targets[key]={target,label};navItems.append(target);
   }
   const pin=btn('navPin',()=>togglePin());
-  pin.setAttribute('aria-pressed','false');
+  pin.setAttribute('aria-pressed','false');window.fnsIcons.set(pin,'pin');
   panel.append(navHead,navItems,pin);nav.append(rail,burger,panel);document.body.append(nav);
 
   const notes=make('section','fnsNotes'),h=make('h2','fnsNotesTitle');
@@ -267,7 +267,7 @@
         if(shown>=limit){hasMore=true;break outer;}
         if(!stack){
           const section=make('section',null,'fns-note-group'),title=make('h3');
-          title.textContent='▦ '+name;stack=make('div',null,'fns-note-stack');
+          title.textContent=name;window.fnsIcons.set(title,'folder');stack=make('div',null,'fns-note-stack');
           section.append(title,stack);frag.append(section);
         }
         const card=btn(null,()=>openNoteFromIndex(b.id,n.id),'fns-note-preview');

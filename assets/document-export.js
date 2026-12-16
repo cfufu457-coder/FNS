@@ -55,7 +55,7 @@
     const t=labels();
     for (const [item,name] of [[boardBtn,t[1]], [noteBtn,t[2]]]) {
       if (!item) continue;
-      item.textContent = '⇩ ' + t[0];
+      item.textContent = t[0];window.fnsIcons.set(item,'export');
       item.setAttribute('aria-label',name);
       item.title = name;
     }

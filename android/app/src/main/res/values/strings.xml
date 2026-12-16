@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">FNS</string>
     <string name="browser_title">FNS Browser</string>
+    <string name="browser_tab">Browser</string>
+    <string name="browser_workspace">Back to FNS</string>
+    <string name="browser_switch">Return to FNS and keep the page open</string>
+    <string name="browser_intro">From web to notes</string>
+    <string name="browser_private">Sites cannot read your FNS notes.</string>
     <string name="browser_unavailable">The browser needs Android 9+ and an up-to-date Android System WebView. Your workspace is unchanged.</string>
     <string name="browser_older_android">Android 9 or later is required for a separate, built-in browser profile. You can use the system browser instead.</string>
     <string name="browser_open_system">System browser</string>
@@ -13,8 +18,8 @@
     <string name="browser_forward">Next page</string>
     <string name="browser_reload">Reload page</string>
     <string name="browser_bad_address">Enter a search or a valid HTTPS address.</string>
-    <string name="browser_empty">Type an address or search DuckDuckGo above.\n\nPages cannot access your FNS notes.</string>
-    <string name="browser_page_idle">Separate browser session</string>
+    <string name="browser_empty">Make a note over the page, or press and hold an image to copy it into FNS.</string>
+    <string name="browser_page_idle">Search with DuckDuckGo</string>
     <string name="browser_https">HTTPS • %1$s</string>
     <string name="browser_no_downloads">Downloads are not available in the built-in browser.</string>
     <string name="browser_load_error">Could not load the page.</string>
@@ -24,6 +29,8 @@
     <string name="browser_photo_done">Picture ready. Tap “Paste image” in an FNS note.</string>
     <string name="browser_photo_unavailable">This picture cannot be copied here. Save it separately in your main browser and add it as a file in FNS.</string>
     <item name="browser_address" type="id" />
+    <item name="browser_workspace" type="id" />
+    <item name="browser_tab" type="id" />
     <item name="browser_close" type="id" />
     <item name="browser_go" type="id" />
     <item name="browser_back" type="id" />
@@ -44,15 +51,15 @@
         <item quantity="other">%d reminders are due. Open the FNS planner.</item>
     </plurals>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#140a28</item>
-        <item name="android:colorAccent">#a56ffc</item>
-        <item name="android:statusBarColor">#140a28</item>
-        <item name="android:navigationBarColor">#140a28</item>
+        <item name="android:windowBackground">#16181e</item>
+        <item name="android:colorAccent">#ffd27e</item>
+        <item name="android:statusBarColor">#16181e</item>
+        <item name="android:navigationBarColor">#16181e</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
-    <string name="browser_quick_note">+ Note</string>
+    <string name="browser_quick_note">Note</string>
     <string name="browser_quick_note_title">New note</string>
     <string name="browser_quick_note_description">Write a quick note without leaving this page.</string>
     <string name="browser_quick_note_hint">Note text</string>

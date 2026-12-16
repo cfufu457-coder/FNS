@@ -39,7 +39,7 @@
   const fields={};
   function renderLabels(){
     const t=labels();
-    if(settingsButton) settingsButton.textContent='✎ '+t[0];
+    if(settingsButton){settingsButton.textContent=t[0];window.fnsIcons.set(settingsButton,'edit');}
     if(aboutSummary)aboutSummary.textContent=({ru:'О FNS',be:'Пра FNS',en:'About FNS',de:'Über FNS',fr:'À propos de FNS',zh:'关于 FNS',hi:'FNS के बारे में',ja:'FNS について'})[document.documentElement.lang]||'About FNS';
     if(creditIntro)creditIntro.textContent=t[8]+' ';
     if(!dialog)return;
@@ -52,7 +52,7 @@
     const f=fields[id];f.preview.replaceChildren();
     if(draft?.[id]){
       const img=create('img');img.alt='';img.src=draft[id];f.preview.append(img);
-    }else f.preview.textContent=id==='idle'?'🐾':'↗';
+    }else f.preview.append(window.fnsIcons.node(id==='idle'?'paw':'launch'));
   }
   function button(label, fn){const e=create('button');e.type='button';e.textContent=label;e.addEventListener('click',fn);return e;}
   function close(){

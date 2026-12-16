@@ -5,7 +5,7 @@
   let restore = null;
   close.id = 'fnsPhoneSettingsClose';
   close.type = 'button';
-  close.textContent = '×';
+  window.fnsIcons.set(close,'close');
   const labels = {ru:'Закрыть настройки',be:'Закрыць налады',en:'Close settings',de:'Einstellungen schließen',fr:'Fermer les paramètres',zh:'关闭设置',hi:'सेटिंग्स बंद करें',ja:'設定を閉じる'};
   const observer = new MutationObserver(() => {
     close.setAttribute('aria-label', labels[lang()] || labels.en);

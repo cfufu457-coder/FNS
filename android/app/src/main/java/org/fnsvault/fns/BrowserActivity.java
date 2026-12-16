@@ -9,12 +9,14 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
-import android.widget.ImageView;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.net.http.SslError;
@@ -72,6 +74,7 @@ public class BrowserActivity extends Activity {
     private BrowserPalette palette = BrowserPalette.DEFAULT;
 
     private LinearLayout surface, controls;
+    private TabHeader header;
     private FrameLayout content;
     private EditText address;
     private TextView security;
@@ -88,6 +91,30 @@ public class BrowserActivity extends Activity {
     private final ExecutorService handoffWorker = Executors.newSingleThreadExecutor();
     private final AtomicLong photoGeneration = new AtomicLong();
 
+    /** Two destinations in one task, not two launcher windows. Keep the
+     * browser process alive when switching; never pass a URL or page state
+     * back to the app. A close action still discards the tab. */
+    static Intent tab(Activity host, Class<? extends Activity> destination) {
+        return new Intent(host, destination).addFlags(
+                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+    }
+
+    private void switchToWorkspace() {
+        if (!browserForeground || isFinishing() || isDestroyed()) return;
+        // A pending credential action belongs to the old foreground session.
+        ++navigationId;
+        vaultAction = null;
+        vaultOrigin = null;
+        dismissSecret();
+        startActivity(tab(this, MainActivity.class));
+    }
+
+    @SuppressWarnings("deprecation")
+    private void closeTab() {
+        finish();
+        if (Build.VERSION.SDK_INT < 34) overridePendingTransition(0, 0);
+    }
+
     /** Fails closed if a platform cannot give this process its own profile. */
     protected boolean configureProfile() {
         if (Build.VERSION.SDK_INT < 28 ||
@@ -101,6 +128,7 @@ public class BrowserActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
         palette = BrowserPalette.from(getIntent());
         try {
             if (!configureProfile()) {
@@ -122,6 +150,31 @@ public class BrowserActivity extends Activity {
         }
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        BrowserPalette next = BrowserPalette.from(intent);
+        if (web == null || (next.base == palette.base && next.panel == palette.panel
+                && next.accent == palette.accent)) return;
+        // Recreate only native controls after a theme change. Never reload
+        // the page (which could resubmit a form), persist it or share its URL.
+        String input = address.getText().toString();
+        CharSequence status = security.getText();
+        boolean warning = security.getCurrentTextColor() == palette.warning;
+        int loading = progress.getVisibility(), percent = progress.getProgress();
+        content.removeView(web);
+        palette = next;
+        buildShell();
+        content.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
+        if (web.getVisibility() == View.VISIBLE) empty.setVisibility(View.GONE);
+        updatePage(web.getUrl());
+        address.setText(input);
+        security.setText(status);
+        if (warning) security.setTextColor(palette.warning);
+        progress.setProgress(percent);
+        progress.setVisibility(loading);
+    }
+
     private int dp(int px) { return Math.round(px * getResources().getDisplayMetrics().density); }
 
     private void buildShell() {
@@ -132,8 +185,10 @@ public class BrowserActivity extends Activity {
                 // Keep the address and site identity visible; give the rest to the page.
                 if (controls != null && note != null && MeasureSpec.getMode(height) != MeasureSpec.UNSPECIFIED) {
                     int available = MeasureSpec.getSize(height) - getPaddingTop() - getPaddingBottom();
+                    int usableWidth = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight();
+                    header.compact = available < dp(435);
                     controls.setVisibility(available < dp(260) ? GONE : VISIBLE);
-                    note.setVisibility(available < dp(190) ? GONE : VISIBLE);
+                    note.setVisibility(available < dp(usableWidth < dp(560) ? 375 : 260) ? GONE : VISIBLE);
                 }
                 super.onMeasure(width, height);
             }
@@ -143,13 +198,6 @@ public class BrowserActivity extends Activity {
         surface.setFocusableInTouchMode(true);
         setContentView(surface);
         installInsets();
-
-        LinearLayout row = row();
-        row.setPadding(dp(6), dp(8), dp(12), 0);
-        Button close = button(R.id.browser_close, "‹ FNS", R.string.browser_close, this::finish);
-        close.setTextColor(palette.actionText);
-        close.setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, TypedValue.COMPLEX_UNIT_SP);
-        row.addView(close, new LinearLayout.LayoutParams(dp(60), dp(48)));
 
         LinearLayout search = row();
         search.setBackground(round(palette.panel, 16, palette.border));
@@ -192,8 +240,8 @@ public class BrowserActivity extends Activity {
         go.setBackground(tappable(palette.accent, 13, palette.accentBorder(palette.panel)));
         go.setTextColor(palette.onAccent);
         search.addView(go, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        row.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        surface.addView(row);
+        header = new TabHeader(search);
+        surface.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
         security = new TextView(this);
         security.setId(R.id.browser_security);
@@ -221,6 +269,7 @@ public class BrowserActivity extends Activity {
                 R.string.browser_quick_note, this::quickNote);
         note.setBackground(tappable(palette.accent, 18, palette.accentBorder(palette.base)));
         note.setTextColor(palette.onAccent);
+        labelIcon(note, R.id.browser_quick_note, palette.onAccent);
         note.setPadding(dp(18), dp(10), dp(18), dp(10));
         note.setMinimumHeight(dp(52));
         note.setElevation(dp(6));
@@ -248,9 +297,10 @@ public class BrowserActivity extends Activity {
                 R.string.browser_vault, this::passwords);
         vault.setBackground(tappable(palette.button, 14));
         vault.setTextColor(palette.buttonInk);
-        vault.setPadding(dp(7), 0, dp(7), 0);
+        vault.setPadding(dp(10), 0, dp(10), 0);
+        labelIcon(vault, R.id.browser_passwords, palette.buttonInk);
         vault.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
-        LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, dp(48), 2);
+        LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(dp(132), dp(48));
         slot.setMarginStart(dp(6));
         controls.addView(vault, slot);
         surface.addView(controls);
@@ -258,21 +308,99 @@ public class BrowserActivity extends Activity {
         surface.requestFocus();
     }
 
+    /** A two-tab strip on phones becomes a single line next to the address
+     * field in landscape or with the keyboard up. Every target stays 48 dp. */
+    private final class TabHeader extends FrameLayout {
+        private final View search;
+        private final TextView active;
+        private final Button workspace, close;
+        private boolean compact, singleRow, iconOnly;
+
+        TabHeader(View search) {
+            super(BrowserActivity.this);
+            this.search = search;
+            workspace = button(R.id.browser_workspace, getString(R.string.browser_workspace),
+                    R.string.browser_switch, BrowserActivity.this::switchToWorkspace);
+            workspace.setTextColor(palette.baseInk);
+            workspace.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            workspace.setPadding(dp(7), 0, dp(2), 0);
+            workspace.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
+            labelIcon(workspace, R.id.browser_workspace, palette.baseMuted);
+            addView(workspace);
+            active = new TextView(getContext());
+            active.setId(R.id.browser_tab);
+            active.setText(R.string.browser_tab);
+            active.setSingleLine(true);
+            active.setHorizontallyScrolling(false);
+            active.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            active.setBackground(round(palette.panel, 14, 0));
+            active.setPadding(dp(13), 0, dp(48), 0);
+            active.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            active.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
+            active.setTextColor(palette.panelInk);
+            active.setSelected(true);
+            labelIcon(active, R.id.browser_tab, palette.panelFocus);
+            addView(active);
+            close = iconButton(R.id.browser_close, R.string.browser_close, BrowserActivity.this::closeTab);
+            addView(close);
+            addView(search);
+        }
+
+        private void size(View view, int width, int height) {
+            view.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+        }
+
+        @Override protected void onMeasure(int width, int height) {
+            int w = MeasureSpec.getSize(width), hit = dp(48);
+            singleRow = compact || w >= dp(720);
+            boolean narrow = singleRow && w < dp(470);
+            if (narrow != iconOnly) {
+                iconOnly = narrow;
+                workspace.setText(narrow ? "" : getString(R.string.browser_workspace));
+                workspace.setPadding(narrow ? dp(14) : dp(7), 0, dp(2), 0);
+            }
+            int side = singleRow ? dp(6) : dp(12);
+            int tab = narrow ? hit : Math.min(dp(124), Math.round((w - 2 * side) * .405f));
+            size(workspace, tab, hit);
+            size(close, hit, hit);
+            active.setVisibility(singleRow ? GONE : VISIBLE);
+            if (!singleRow) size(active, w - 2 * side - tab - dp(6), hit);
+            int tint = singleRow ? palette.baseMuted : palette.panelMuted;
+            if (close.getCurrentTextColor() != tint) close.setTextColor(tint);
+            int field = w - 2 * side - (singleRow ? tab + hit + dp(8) : 0);
+            search.measure(MeasureSpec.makeMeasureSpec(Math.max(field, 0), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            setMeasuredDimension(w, search.getMeasuredHeight() + (singleRow ? dp(5) : dp(14) + hit));
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int w = right - left, hit = dp(48), side = singleRow ? dp(6) : dp(12);
+            int y = singleRow ? dp(5) + (search.getMeasuredHeight() - hit) / 2 : dp(6);
+            int tabEnd = side + workspace.getMeasuredWidth();
+            workspace.layout(side, y, tabEnd, y + hit);
+            if (!singleRow) active.layout(tabEnd + dp(6), y, w - side, y + hit);
+            close.layout(w - side - hit, y, w - side, y + hit);
+            int x = singleRow ? tabEnd + dp(4) : side;
+            search.layout(x, getMeasuredHeight() - search.getMeasuredHeight(),
+                    x + search.getMeasuredWidth(), getMeasuredHeight());
+        }
+    }
+
     private View landingPage() {
         LinearLayout intro = new LinearLayout(this);
         intro.setOrientation(LinearLayout.VERTICAL);
         intro.setGravity(Gravity.CENTER);
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.fns_logo);
+        View logo = new WebIllustration();
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        intro.addView(logo, new LinearLayout.LayoutParams(dp(88), dp(88)));
+        intro.addView(logo, new LinearLayout.LayoutParams(dp(220), dp(130)));
         TextView title = new TextView(this);
-        title.setText(R.string.browser_title);
+        title.setText(R.string.browser_intro);
         title.setTextColor(palette.baseInk);
         title.setTextSize(24);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(18), 0, dp(10));
+        title.setPadding(0, dp(8), 0, dp(8));
         intro.addView(title);
         TextView help = new TextView(this);
         help.setText(R.string.browser_empty);
@@ -283,14 +411,25 @@ public class BrowserActivity extends Activity {
         help.setMaxWidth(dp(280));
         help.setGravity(Gravity.CENTER);
         intro.addView(help, new LinearLayout.LayoutParams(-2, -2));
+        TextView privacy = new TextView(this);
+        privacy.setText(R.string.browser_private);
+        privacy.setTextColor(palette.baseMuted);
+        privacy.setGravity(Gravity.CENTER);
+        privacy.setTextSize(12);
+        privacy.setMaxWidth(dp(288));
+        privacy.setPadding(0, dp(16), 0, 0);
+        intro.addView(privacy, new LinearLayout.LayoutParams(-2, -2));
         ScrollView scroll = new ScrollView(this) {
             @Override protected void onMeasure(int width, int height) {
-                boolean shortPage = MeasureSpec.getSize(height) < dp(345);
+                int room = MeasureSpec.getSize(height);
+                boolean shortPage = room < dp(410);
                 boolean wide = MeasureSpec.getSize(width) >= dp(560);
-                logo.setVisibility(shortPage ? GONE : VISIBLE);
+                logo.setVisibility(room < dp(315) ? GONE : VISIBLE);
+                logo.getLayoutParams().height = dp(shortPage ? 89 : 130);
+                privacy.setVisibility(room < dp(175) ? GONE : VISIBLE);
                 // In landscape, leave the bottom corner to the floating action.
                 // Large accessibility text can still scroll without being covered.
-                int side = shortPage && wide ? dp(126) : dp(24);
+                int side = shortPage && wide ? dp(144) : dp(24);
                 intro.setPadding(side, shortPage ? 0 : dp(20), side,
                         shortPage && wide ? dp(10) : dp(84));
                 super.onMeasure(width, height);
@@ -299,6 +438,71 @@ public class BrowserActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.addView(intro, new ScrollView.LayoutParams(-1, -2));
         return scroll;
+    }
+
+    /** Draw at the device pixel density with the active FNS palette. These
+     * paper layers and orbits are native artwork, never page-supplied pixels. */
+    private final class WebIllustration extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        WebIllustration() { super(BrowserActivity.this); }
+        private void paint(int color, int alpha, float stroke) {
+            p.setColor(color);
+            p.setAlpha(alpha);
+            p.setStyle(stroke == 0 ? Paint.Style.FILL : Paint.Style.STROKE);
+            p.setStrokeWidth(stroke);
+            p.setStrokeCap(Paint.Cap.ROUND);
+        }
+        @Override protected void onDraw(Canvas c) {
+            float scale = Math.min(getWidth() / 220f, getHeight() / 130f);
+            c.translate(getWidth() / 2f, getHeight() / 2f);
+            c.scale(scale, scale);
+            c.translate(-110, -65);
+            paint(palette.actionText, 18, 0);
+            c.drawCircle(108, 65, 58, p);
+            paint(palette.actionText, 92, 1);
+            c.save();
+            c.rotate(-14, 110, 65);
+            c.drawOval(9, 38, 211, 92, p);
+            c.restore();
+            c.save();
+            c.rotate(-9, 96, 59);
+            paint(palette.panel, 255, 0);
+            c.drawRoundRect(47, 21, 151, 105, 13, 13, p);
+            paint(palette.panelMuted, 116, 1.5f);
+            c.drawRoundRect(47, 21, 151, 105, 13, 13, p);
+            c.drawLine(47, 37, 151, 37, p);
+            for (int i = 0; i < 3; i++) {
+                paint(i == 0 ? palette.panelFocus : palette.panelMuted, 255, 0);
+                c.drawCircle(59 + 8 * i, 29, 2, p);
+            }
+            paint(palette.panelFocus, 245, 2);
+            c.drawCircle(94, 70, 23, p);
+            c.drawOval(83, 47, 105, 93, p);
+            c.drawLine(71, 70, 117, 70, p);
+            c.drawLine(74, 59, 114, 59, p);
+            c.drawLine(74, 81, 114, 81, p);
+            c.restore();
+            c.save();
+            c.rotate(10, 146, 83);
+            paint(Color.BLACK, 45, 0);
+            c.drawRoundRect(114, 54, 174, 123, 10, 10, p);
+            paint(palette.accent, 255, 0);
+            c.drawRoundRect(118, 49, 178, 118, 9, 9, p);
+            paint(palette.onAccent, 215, 3.5f);
+            c.drawLine(130, 64, 148, 64, p);
+            paint(palette.onAccent, 125, 2.5f);
+            c.drawLine(130, 77, 165, 77, p);
+            c.drawLine(130, 86, 165, 86, p);
+            c.drawLine(130, 95, 155, 95, p);
+            c.restore();
+            paint(palette.actionText, 255, 2.5f);
+            c.drawLine(180, 17, 180, 29, p);
+            c.drawLine(174, 23, 186, 23, p);
+            paint(palette.actionText, 255, 0);
+            c.drawCircle(29, 96, 4, p);
+            c.drawCircle(37, 35, 2.5f, p);
+            c.drawCircle(199, 61, 2.5f, p);
+        }
     }
 
     private LinearLayout row() {
@@ -321,8 +525,7 @@ public class BrowserActivity extends Activity {
     }
 
     private RippleDrawable tappable(int fill, int radius, int stroke) {
-        int pulse = palette == BrowserPalette.DEFAULT ? 0x446749ab
-                : ((palette.lightSystemBars ? Color.BLACK : Color.WHITE) & 0x00ffffff) | 0x35000000;
+        int pulse = ((palette.lightSystemBars ? Color.BLACK : Color.WHITE) & 0x00ffffff) | 0x35000000;
         return new RippleDrawable(ColorStateList.valueOf(pulse), round(fill, radius, stroke),
                 round(Color.WHITE, radius, 0));
     }
@@ -353,6 +556,52 @@ public class BrowserActivity extends Activity {
         return b;
     }
 
+    /** Original line icons; the text remains a separate accessible label. */
+    private void labelIcon(TextView label, int id, int color) {
+        Drawable glyph = new Drawable() {
+            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            {
+                p.setStyle(Paint.Style.STROKE);
+                p.setColor(color);
+                p.setStrokeWidth(1.9f);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
+            }
+            @Override public void draw(Canvas c) {
+                int saved = c.save();
+                c.translate(getBounds().exactCenterX(), getBounds().exactCenterY());
+                c.scale(getBounds().width()/24f, getBounds().height()/24f);
+                if (id == R.id.browser_tab) {
+                    c.drawCircle(0, 0, 9.5f, p);
+                    c.drawOval(-4, -9.5f, 4, 9.5f, p);
+                    c.drawLine(-9, 0, 9, 0, p);
+                } else if (id == R.id.browser_workspace) {
+                    c.drawRoundRect(-10, -9, 10, 9, 3, 3, p);
+                    c.drawLine(-3, -9, -3, 9, p);
+                    c.drawLine(1, -3, 6, -3, p);
+                    c.drawLine(1, 1, 4, 1, p);
+                } else if (id == R.id.browser_passwords) {
+                    c.drawCircle(-4, -3, 5.5f, p);
+                    c.drawLine(0, 1, 8, 9, p);
+                    c.drawLine(5, 6, 8, 3, p);
+                    c.drawLine(8, 9, 10, 7, p);
+                } else {
+                    c.drawRoundRect(-9, -10, 8, 10, 3, 3, p);
+                    c.drawLine(-5, -5, 3, -5, p);
+                    c.drawLine(-4, 2, 3, 2, p);
+                    c.drawLine(-.5f, -1.5f, -.5f, 5.5f, p);
+                }
+                c.restoreToCount(saved);
+            }
+            @Override public void setAlpha(int alpha) { p.setAlpha(alpha); invalidateSelf(); }
+            @Override public void setColorFilter(ColorFilter filter) { p.setColorFilter(filter); invalidateSelf(); }
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+        glyph.setBounds(0, 0, dp(20), dp(20));
+        label.setCompoundDrawablePadding(dp(7));
+        label.setCompoundDrawablesRelative(glyph, null, null, null);
+    }
+
     /** Draw at the centre of each 48 dp target; don't rely on emoji fonts. */
     private Button iconButton(int id, int labelResource, Runnable press) {
         Button b = new Button(this) {
@@ -366,18 +615,20 @@ public class BrowserActivity extends Activity {
                 canvas.translate(getWidth() / 2f, getHeight() / 2f);
                 float unit = getResources().getDisplayMetrics().density;
                 canvas.scale(unit, unit);
-                if (id == R.id.browser_go) {
-                    canvas.drawCircle(-2, -2, 7, pen);
-                    canvas.drawLine(3, 3, 9, 9, pen);
+                if (id == R.id.browser_close) {
+                    canvas.drawLine(-6, -6, 6, 6, pen);
+                    canvas.drawLine(-6, 6, 6, -6, pen);
+                } else if (id == R.id.browser_go) {
+                    canvas.drawCircle(-1.5f, -1.5f, 7.5f, pen);
+                    canvas.drawLine(4, 4, 9, 9, pen);
                 } else if (id == R.id.browser_reload) {
-                    canvas.drawArc(-8, -8, 8, 8, 20, 294, false, pen);
-                    canvas.drawLine(0, -6, 6, -6, pen);
-                    canvas.drawLine(6, -12, 6, -6, pen);
+                    canvas.drawArc(-8, -8, 8, 8, 25, 303, false, pen);
+                    canvas.drawLine(1, -4, 8, -4, pen);
+                    canvas.drawLine(8, -10, 8, -4, pen);
                 } else {
                     if (id == R.id.browser_forward) canvas.scale(-1, 1);
-                    canvas.drawLine(-8, 0, 8, 0, pen);
-                    canvas.drawLine(-8, 0, -1, -7, pen);
-                    canvas.drawLine(-8, 0, -1, 7, pen);
+                    canvas.drawLine(-4, 0, 4, -8, pen);
+                    canvas.drawLine(-4, 0, 4, 8, pen);
                 }
                 canvas.restoreToCount(restore);
             }
@@ -851,7 +1102,7 @@ public class BrowserActivity extends Activity {
         } else {
             Uri site = Uri.parse(valid);
             security.setTextColor(palette.baseMuted);
-            security.setText(getString(R.string.browser_https, site.getHost()));
+            security.setText(getString(R.string.browser_https, site.getAuthority()));
             if (!address.hasFocus()) address.setText(valid);
         }
         back.setEnabled(web != null && web.canGoBack());
@@ -899,7 +1150,9 @@ public class BrowserActivity extends Activity {
             if (w == web && !pageFailed) committedOrigin = BrowserPasswords.origin(url);
         }
 
-        @Override public void onPageFinished(WebView w, String url) { updatePage(url); }
+        @Override public void onPageFinished(WebView w, String url) {
+            if (!pageFailed) updatePage(url);
+        }
 
         @Override public void doUpdateVisitedHistory(WebView w, String url, boolean refresh) { updatePage(url); }
 
@@ -977,7 +1230,7 @@ public class BrowserActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack();
-        else finish();
+        else switchToWorkspace();
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -991,13 +1244,21 @@ public class BrowserActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         browserForeground = true;
-        if (web != null) web.onResume();
+        if (web != null) {
+            if (profileConfigured) web.resumeTimers();
+            web.onResume();
+        }
     }
 
     @Override protected void onPause() {
         browserForeground = false;
         if (vaultAction == null) dismissSecret();
-        if (web != null) web.onPause();
+        if (web != null) {
+            web.onPause();
+            // pauseTimers is process-wide. Only ever do this in :browser,
+            // where the offline editor and its autosave loop do not live.
+            if (profileConfigured) web.pauseTimers();
+        }
         super.onPause();
     }
 

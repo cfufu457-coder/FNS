@@ -312,7 +312,7 @@
       off.setAttribute('aria-label',L[10]+' · '+L[i]);
     }
     for(const trigger of [hubButton,boardButton,navButton]){
-      trigger.textContent='✎ '+L[0];
+      trigger.textContent=L[0];window.fnsIcons?.set(trigger,'memo');
       trigger.title=L[0]+(keys.quickNote?' · '+readable(keys.quickNote):'');
       if(keys.quickNote)trigger.setAttribute('aria-keyshortcuts',keys.quickNote.replace(/^Ctrl\b/,'Control').replace(/\b(?:Key|Digit)(?=[A-Z0-9])/g,''));
       else trigger.removeAttribute('aria-keyshortcuts');

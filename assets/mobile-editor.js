@@ -14,20 +14,9 @@
     ja:['文字','挿入','スタイル','用紙','ツール','ノート']
   };
   const names=['text','insert','style','paper'];
-  const glyphs=[
-    'M4 7V4h16v3M12 4v16M8 20h8',
-    'M8 3h8q5 0 5 5v8q0 5-5 5H8q-5 0-5-5V8q0-5 5-5M7 12h10M12 7v10',
-    'M9 15l9-12 3 3-12 9M9 15q1 6-7 6c3-2-1-8 7-6M6 3v6M3 6h6',
-    'M5 3h14v18H5zM3 7h4M3 12h4M3 17h4M10 8h6M10 12h6',
-    'M15 5l-7 7 7 7',
-    'M20 12H4M11 5l-7 7 7 7',
-    'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4M16 3v4M8 15h2',
-    'M12 16V3M7 8l5-5 5 5M4 13v6q0 2 2 2h12q2 0 2-2v-6'
-  ];
-  function icon(el, i) {
-    if(!el)return;
-    const image='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#dac6ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[i]+'"/></svg>';
-    el.style.setProperty('--nf-icon','url("data:image/svg+xml,'+encodeURIComponent(image)+'")');
+  const glyphs=['text','insert','style','paper','left','back','pin','export'];
+  function icon(el,i){
+    if(el)el.style.setProperty('--nf-icon',window.fnsIcons.url(glyphs[i]));
   }
   const byId=id=>document.getElementById(id);
   const dock=document.createElement('div'), scroll=byId('nfScroll');
@@ -135,9 +124,6 @@
       nfEditor.setAttribute('aria-label',words[5]);
       nfMeta.textContent=fmtTs(focusNote.updated||focusNote.created);
       [nfBack,byId('planner-launch-nfTop'),byId('fnsDocNote')].forEach((b,i)=>icon(b,i+5));
-      nfTools.querySelectorAll('.nfb').forEach(b=>{
-        if(b.title)b.setAttribute('aria-label',b.title+(STICKERS.includes(b.textContent)?' '+b.textContent:''));
-      });
       select(null);resize();scroll.scrollTop=0;
       if(nfEditor.textContent.trim()||nfEditor.querySelector('img,hr')){
         nfBack.focus({preventScroll:true});

@@ -2,6 +2,11 @@
 <resources>
     <string name="opening">Открываем FNS…</string>
     <string name="browser_title">Браузер FNS</string>
+    <string name="browser_tab">Браузер</string>
+    <string name="browser_workspace">В FNS</string>
+    <string name="browser_switch">Вернуться в FNS, оставив страницу открытой</string>
+    <string name="browser_intro">Из сети в заметки</string>
+    <string name="browser_private">Сайты не видят твои заметки FNS.</string>
     <string name="browser_unavailable">Для встроенного браузера нужны Android 9+ и актуальный Android System WebView. Твои заметки не изменены.</string>
     <string name="browser_older_android">Отдельный профиль встроенного браузера доступен с Android 9. Можно воспользоваться системным браузером.</string>
     <string name="browser_open_system">Системный браузер</string>
@@ -13,8 +18,8 @@
     <string name="browser_forward">Следующая страница</string>
     <string name="browser_reload">Перезагрузить страницу</string>
     <string name="browser_bad_address">Введи поисковый запрос или корректный HTTPS-адрес.</string>
-    <string name="browser_empty">Введи адрес или запрос для DuckDuckGo.\n\nУ страниц нет доступа к твоим заметкам FNS.</string>
-    <string name="browser_page_idle">Отдельный сеанс браузера</string>
+    <string name="browser_empty">Пиши заметки поверх страницы. Чтобы скопировать картинку в FNS, нажми на неё и удерживай.</string>
+    <string name="browser_page_idle">Поиск через DuckDuckGo</string>
     <string name="browser_https">HTTPS • %1$s</string>
     <string name="browser_no_downloads">Во встроенном браузере загрузка файлов отключена.</string>
     <string name="browser_load_error">Не удалось загрузить страницу.</string>
@@ -36,7 +41,7 @@
         <item quantity="many">%d напоминаний. Подробности в планировщике FNS.</item>
         <item quantity="other">Есть напоминания: %d. Открой планировщик FNS.</item>
     </plurals>
-    <string name="browser_quick_note">+ Заметка</string>
+    <string name="browser_quick_note">Заметка</string>
     <string name="browser_quick_note_title">Новая заметка</string>
     <string name="browser_quick_note_description">Запиши мысль, не уходя с этой страницы.</string>
     <string name="browser_quick_note_hint">Текст заметки</string>

@@ -1,0 +1,63 @@
+/* FNS Line. Keep semantic button text and CSS hitboxes independent of imagery. */
+[data-fns-icon]:not([data-fm-icon])::before,
+.doc-img .img-drag::before,.doc-img .img-bar button[data-act]::before,
+#nfEditor .todo-line .todo-chk::before,body:not(.fns-phone) .note .flag.empty::before{
+  content:"";display:inline-block;flex:none;pointer-events:none;
+  width:var(--fns-icon-size,18px);height:var(--fns-icon-size,18px);
+  vertical-align:middle;background:currentColor;
+  -webkit-mask:var(--fns-glyph) center / contain no-repeat;
+  mask:var(--fns-glyph) center / contain no-repeat;
+}
+[data-fns-icon]:not([data-fm-icon]):not(:empty)::before,.doc-img .img-drag::before{
+  margin-inline-end:var(--fns-icon-gap,6px);
+}
+.fns-icon{display:inline-block;vertical-align:middle;line-height:1;pointer-events:none}
+.fns-icon::before{vertical-align:top}
+#guideBody .fns-icon,#loadText .fns-icon{--fns-icon-size:16px;vertical-align:-3px}
+#guideTitle::before,#loadTitle::before,#langPick h4::before{color:var(--des-accent,#ffd27e)}
+#nfTools .nfb{--fns-icon-size:19px}
+#noteFocus.pocket #nfTools .nfb{--fns-icon-size:22px}
+#noteFocus.pocket #nfTop button::before,#nfDock button::before{
+  margin:0;background:currentColor;
+  -webkit-mask:var(--nf-icon) center / contain no-repeat;mask:var(--nf-icon) center / contain no-repeat;
+}
+#nfTools .nfb[data-fns-icon=heart]:not([aria-pressed=true])::before{color:#ef788d}
+#nfTools .nfb[data-fns-icon=purple-heart]:not([aria-pressed=true])::before{color:#b49aff}
+#nfTools .nfb[data-fns-icon=star]:not([aria-pressed=true])::before{color:#ffcb72}
+.fns-ap-preview .fns-icon{--fns-icon-size:32px}
+#navItems .nav-icon{--fns-icon-size:19px;vertical-align:middle}
+#fnsNavigator #navToggle{--fns-icon-size:22px}
+#fnsNavigator #navItems .nav-icon::before{vertical-align:middle}
+#fnsNavigator #navItems .nav-icon:empty{line-height:1}
+#fnsNavigator #navItems button[data-fm-icon] .nav-icon{display:none}
+.fns-phone #hub:not(.fm-map) .bcard .meta .fns-icon{display:none}
+.bcard .meta .fns-icon,.stamp,#nfMeta,.daily-chip,.planner-kind,.planner-tag{--fns-icon-size:15px}
+.bcard .meta .fns-icon{vertical-align:-3px}
+.bcard .bopen{--fns-icon-size:16px}
+.bcard .bdel,.mini{--fns-icon-size:16px}
+.mini[data-fns-icon]{color:inherit}
+.note .head .mini[data-arm="1"],.bdel[data-arm="1"]{width:auto;padding-inline:6px;min-height:26px}
+.mini[data-arm="1"]::before,.bdel[data-arm="1"]::before{display:none}
+body:not(.fns-phone) .note .flag.empty{--fns-glyph:var(--fns-shape-plus);--fns-icon-size:14px}
+.daily-chip[data-fns-icon]:not(:empty){--fns-icon-gap:3px}
+.daily-muted .fns-icon{--fns-icon-size:15px;vertical-align:-3px}
+.fns-phone #phoneNoteSheet .fns-icon,.fns-phone .phoneOptions .fns-icon{--fns-icon-size:22px}
+#phoneNoteSheet .fns-icon{flex:none;color:var(--des-accent,inherit)}
+#phoneNoteSheet .sheetDelete .fns-icon{color:inherit}
+#phoneFit .fns-icon{--fns-icon-size:22px}
+#zoomer button:not(.pct){--fns-icon-size:20px}
+.doc-img .img-drag{--fns-glyph:var(--fns-shape-move);--fns-icon-size:14px}
+.doc-img .img-bar button[data-act=left]{--fns-glyph:var(--fns-shape-align-left)}
+.doc-img .img-bar button[data-act=right]{--fns-glyph:var(--fns-shape-align-right)}
+.doc-img .img-bar button[data-act=center]{--fns-glyph:var(--fns-shape-align-center)}
+.doc-img .img-bar button[data-act=del]{--fns-glyph:var(--fns-shape-trash)}
+/* Checkboxes are portable document data. Keep their plain-text export, but
+   display matching FNS graphics while editing. */
+#nfEditor .todo-line .todo-chk{font-size:0;display:inline-block;vertical-align:middle;--fns-glyph:var(--fns-shape-box);--fns-icon-size:21px}
+#nfEditor .todo-line.done .todo-chk{--fns-glyph:var(--fns-shape-todo)}
+@media(forced-colors:active){
+  [data-fns-icon]::before,[data-fm-icon]::before,.doc-img .img-bar button[data-act]::before,
+  #nfDock button::before,#noteFocus.pocket #nfTop button::before,#nfEditor .todo-line .todo-chk::before{
+    forced-color-adjust:none;background:currentColor;
+  }
+}

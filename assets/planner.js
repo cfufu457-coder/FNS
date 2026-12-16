@@ -4,7 +4,8 @@
   const core = window.fnsPlannerCore;
   if (!core) return;
   const {MAX_ITEMS, MIN_YEAR, MAX_YEAR, dateKey, timeKey, readDate, dueAt, labelText} = core;
-  const icon = {deadline:'📌', alarm:'⏰', timer:'⏳'};
+  const icon = {deadline:'pin', alarm:'alarm', timer:'timer'};
+  const withIcon=window.fnsIcons.set;
   const copy = {
     ru:{
       calendar:'Календарь', note:'Сроки', noteTitle:'Сроки в заметке', alerts:'Все сроки и будильники',
@@ -128,8 +129,8 @@
     const row = tag('div', 'planner-toast');
     row.setAttribute('role','status');
     const text = tag('div');
-    text.append(tag('strong', '', (icon[item.kind] || '⏰') + ' ' + t('due')), tag('div', '', item.label));
-    const hide = button('×', () => row.remove(), 'planner-icon');
+    text.append(withIcon(tag('strong','',t('due')),icon[item.kind]||'alarm'), tag('div', '', item.label));
+    const hide = withIcon(button('', () => row.remove(), 'planner-icon'),'close');
     hide.setAttribute('aria-label', t('dismiss'));
     row.append(text, hide);
     toastArea.append(row);
@@ -231,11 +232,11 @@
   function refreshBadge() {
     if (noteButton) {
       suggestions = noteMatches();
-      noteButton.textContent = '📌 ' + t('note') + (suggestions.length ? ` · ${suggestions.length}` : '');
+      noteButton.textContent = t('note') + (suggestions.length ? ` · ${suggestions.length}` : '');
       noteButton.classList.toggle('has-dates', suggestions.length > 0);
       noteButton.title = t('noteTitle');
     }
-    for (const b of viewButtons) if (b !== noteButton) b.textContent = '📅 ' + t('calendar');
+    for (const b of viewButtons) if (b !== noteButton) b.textContent = t('calendar');
   }
   function queueBadge() {
     clearTimeout(badgeTimer);
@@ -274,7 +275,7 @@
     const host = document.getElementById(id);
     if (!host) return null;
     const b = button('', e => open(which, e.currentTarget), className);
-    b.id = 'planner-launch-' + id;
+    b.id = 'planner-launch-' + id;withIcon(b,which==='note'?'pin':'calendar');
     b.setAttribute('aria-haspopup','dialog');
     const sentinel = before ? host.querySelector(before) : null;
     if (sentinel) sentinel.before(b);
@@ -375,7 +376,7 @@
     const row = tag('li','planner-item');
     row.dataset.plannerId = item.id;
     row.classList.toggle('is-done', item.done);
-    const type = tag('span','planner-kind',icon[item.kind] + ' ' + t(item.kind));
+    const type = withIcon(tag('span','planner-kind',t(item.kind)),icon[item.kind]);
     type.dataset.kind = item.kind;
     const top = tag('div','planner-item-top');
     const name = tag('strong','planner-item-name',item.label);
@@ -388,7 +389,7 @@
       text.dataset.timerDue = item.dueAt;
       text.textContent = item.dueAt > nowStamp() ? itemDuration(item.dueAt - nowStamp()) : t('expired');
       meta.append(text);
-    } else if (item.enabled && item.dueAt > nowStamp()) meta.append(tag('span','planner-tag','🔔 '+t('notification')));
+    } else if (item.enabled && item.dueAt > nowStamp()) meta.append(withIcon(tag('span','planner-tag',t('notification')),'reminder'));
     else if (item.enabled && item.dueAt <= nowStamp()) meta.append(tag('span','planner-tag',t('before')));
     const actions = tag('div','planner-actions');
     const setDone = button(item.done ? t('undo') : t('done'), async () => {
@@ -412,7 +413,7 @@
     const b = db.boards.find(x => x.id === item.boardId);
     if (b && page !== 'note') {
       const n = b.notes.some(x => x.id === item.noteId);
-      actions.prepend(button('↗ ' + t(n ? 'openNote' : 'openBoard'), () => jumpTo(item), 'planner-button subtle'));
+      actions.prepend(withIcon(button(t(n ? 'openNote' : 'openBoard'), () => jumpTo(item), 'planner-button subtle'),'launch'));
     }
     row.append(top,meta,actions);
     return row;
@@ -423,7 +424,7 @@
     const ordered = [...items].sort((a,b) => Number(a.done) - Number(b.done) || a.dueAt - b.dueAt || a.id.localeCompare(b.id));
     // Render optional long lists in manageable chunks, not thousands of buttons.
     let offset = 0;
-    const more = button('＋ ' + (uiLang() === 'ru' ? 'Показать ещё' : 'Show more'), () => append(), 'planner-button subtle');
+    const more = withIcon(button(uiLang() === 'ru' ? 'Показать ещё' : 'Show more', () => append(), 'planner-button subtle'),'plus');
     function append() {
       for (const item of ordered.slice(offset, offset + 40)) ul.append(rowFor(item));
       offset += 40;
@@ -445,7 +446,7 @@
       render();
       modal.querySelector(diff < 0 ? '#planner-prev' : '#planner-next')?.focus();
     };
-    const prev = button('‹', () => move(-1), 'planner-icon'), next = button('›', () => move(1), 'planner-icon');
+    const prev = withIcon(button('', () => move(-1), 'planner-icon'),'left'), next = withIcon(button('', () => move(1), 'planner-icon'),'right');
     prev.id = 'planner-prev'; next.id = 'planner-next';
     prev.title = t('prev'); next.title = t('next');
     prev.setAttribute('aria-label',t('prev')); next.setAttribute('aria-label',t('next'));
@@ -475,6 +476,7 @@
       if (k === today) b.setAttribute('aria-current','date');
       const day = days.get(k);
       const total = day ? day.deadline + day.alarm + day.timer + day.done : 0;
+      b.classList.toggle('has-events', total > 0);
       b.setAttribute('aria-label',dateFmt(d,{dateStyle:'full'}) + (total ? ` · ${total}` : ''));
       if (total) {
         const dots = tag('span','planner-dots');
@@ -491,11 +493,11 @@
     cal.append(controls,grid);
     side.append(tag('h3','planner-day-name',fullDate(selection)));
     const actions = tag('div','planner-actions planner-primary-actions');
-    actions.append(button('＋ '+t('addDeadline'), () => launchForm('deadline'), 'planner-button primary'),
-      button(icon.alarm+' '+t('addAlarm'), () => launchForm('alarm')),
-      button(icon.timer+' '+t('addTimer'), () => launchForm('timer')));
-    side.append(actions);
+    actions.append(withIcon(button(t('addDeadline'), () => launchForm('deadline'), 'planner-button primary'),'plus'),
+      withIcon(button(t('addAlarm'), () => launchForm('alarm')),'alarm'),
+      withIcon(button(t('addTimer'), () => launchForm('timer')),'timer'));
     window.fnsDaily?.addCalendarCard(selection,side);
+    side.append(actions);
     list(side,all.filter(i => i.date === selection),'noItems');
     main.append(cal,side);
     body.append(main);
@@ -520,7 +522,7 @@
     if (ctx) {
       list(body,currentItems().filter(x => x.boardId === ctx.boardId && x.noteId === ctx.noteId),'emptyAll');
     }
-    body.append(button('＋ ' + t('addDeadline'), () => launchForm('deadline'), 'planner-button subtle'));
+    body.append(withIcon(button(t('addDeadline'), () => launchForm('deadline'), 'planner-button subtle'),'plus'));
   }
   function field(name, id, type, value) {
     const label = tag('label','planner-field');
@@ -634,15 +636,15 @@
     heading = tag('h2','',title);
     heading.id = 'planner-heading';
     identity.append(heading);
-    const closeButton = button('×', () => close(), 'planner-icon planner-close');
+    const closeButton = withIcon(button('', () => close(), 'planner-icon planner-close'),'close');
     closeButton.setAttribute('aria-label',t('close'));
     top.append(identity,closeButton);
     body = tag('div','planner-content');
     modal.append(top,body);
     if (page !== 'form') {
       const tabs = tag('nav','planner-tabs');
-      const monthBtn = button('📅 ' + t('calendar'), () => switchPage('calendar'));
-      const alarmsBtn = button('⏰ ' + t('alerts'), () => switchPage('alerts'));
+      const monthBtn = withIcon(button(t('calendar'), () => switchPage('calendar')),'calendar');
+      const alarmsBtn = withIcon(button(t('alerts'), () => switchPage('alerts')),'alarm');
       if (page === 'calendar') {
         monthBtn.setAttribute('aria-current','page');
         tabs.append(button(t('today'), () => {setDay(todayKey());render(); modal.querySelector('[aria-current="date"]')?.focus();}));
@@ -656,9 +658,9 @@
     else if (page === 'form') renderForm();
     else {
       const actions = tag('div','planner-actions planner-primary-actions');
-      actions.append(button('＋ '+t('addDeadline'), () => launchForm('deadline'), 'planner-button primary'),
-        button(icon.alarm+' '+t('addAlarm'), () => launchForm('alarm')),
-        button(icon.timer+' '+t('addTimer'), () => launchForm('timer')));
+      actions.append(withIcon(button(t('addDeadline'), () => launchForm('deadline'), 'planner-button primary'),'plus'),
+        withIcon(button(t('addAlarm'), () => launchForm('alarm')),'alarm'),
+        withIcon(button(t('addTimer'), () => launchForm('timer')),'timer'));
       body.append(actions);
       list(body,currentItems(),'emptyAll');
     }

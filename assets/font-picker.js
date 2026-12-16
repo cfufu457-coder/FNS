@@ -71,7 +71,7 @@
   function noteStyle(v){document.body.dataset.noteFont=v;}
   function sync(){
     if(!db)return;
-    const L=small(),current=db.settings.fontChoice||'classic', custom=db.settings.customFont;
+    const L=small(),current=db.settings.fontChoice||'modern', custom=db.settings.customFont;
     label.textContent=L[0];upload.textContent=L[6];catalog.textContent=L[7];remove.textContent=L[8];
     const available=choices.map((key,i)=>new Option(L[i+1],key));
     if(custom)available.push(new Option(custom.family,'custom'));
@@ -84,7 +84,7 @@
     if(!db)return;
     const seq=++task;
     sync();
-    const settings=db.settings, selected=settings.fontChoice||'classic';
+    const settings=db.settings, selected=settings.fontChoice||'modern';
     if(selected!=='custom'||!settings.customFont){
       noteStyle(choices.includes(selected)?selected:'classic');
       return;

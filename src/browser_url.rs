@@ -43,7 +43,12 @@ pub(super) fn allowed(uri: &str) -> bool {
     } else {
         authority
     };
-    !host.is_empty()
+    // Keep the app's reserved origin (including aliases, ports and subdomains)
+    // out of the web controller even on redirects and subresource requests.
+    let normalized = host.trim_end_matches('.').to_ascii_lowercase();
+    normalized != "fns.invalid"
+        && !normalized.ends_with(".fns.invalid")
+        && !host.is_empty()
         && !host.starts_with('.')
         && host
             .chars()
@@ -227,6 +232,9 @@ mod tests {
     #[test]
     fn non_web_requests_and_ambiguous_authorities_are_blocked() {
         for s in [
+            "https://workspace.fns.invalid/index.html",
+            "HTTP://WORKSPACE.FnS.InVaLiD.:81/",
+            "https://sub.workspace.fns.invalid/",
             "file:///C:/test.txt",
             "javascript:alert(1)",
             "data:text/html,test",

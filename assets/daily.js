@@ -111,6 +111,7 @@
     if (value != null) el.textContent = value;
     return el;
   };
+  const withIcon=window.fnsIcons.set;
   function btn(label,click,cls='daily-button') {
     const b = tag('button',cls,label);
     b.type = 'button';
@@ -246,7 +247,7 @@
       choose(bounds(offsetDays(selected,n*(mode==='week'?7:1))));
       modal.querySelector(n < 0 ? '#daily-prev' : '#daily-next')?.focus({preventScroll:true});
     };
-    const prev = btn('‹',() => move(-1),'daily-icon'), next = btn('›',() => move(1),'daily-icon');
+    const prev = withIcon(btn('',() => move(-1),'daily-icon'),'left'), next = withIcon(btn('',() => move(1),'daily-icon'),'right');
     prev.id = 'daily-prev'; next.id = 'daily-next';
     prev.setAttribute('aria-label',tr('prev')); next.setAttribute('aria-label',tr('next'));
     prev.disabled = selected === MIN; next.disabled = selected === MAX;
@@ -267,7 +268,7 @@
     return s;
   }
   function timers() {
-    const s = block('⏳ ' + tr('timers'),'daily-timers');
+    const s = block(tr('timers'),'daily-timers');withIcon(s.firstElementChild,'timer');
     const active = planner().filter(i => i.kind==='timer' && !i.done && !isExpired(i)).sort((a,b) => a.dueAt-b.dueAt);
     if (!active.length) { s.append(tag('p','daily-muted',tr('noTimers'))); return s; }
     const list = tag('ul','daily-rows');
@@ -313,7 +314,7 @@
     return wrap;
   }
   function deadlines() {
-    const s = block('📌 ' + tr(mode==='week'?'dueWeek':'deadlines'),'daily-deadlines');
+    const s = block(tr(mode==='week'?'dueWeek':'deadlines'),'daily-deadlines');withIcon(s.firstElementChild,'pin');
     const now = localDay();
     const monday = mode==='week' ? weekStart(selected) : selected;
     const end = mode==='week' ? offsetDays(monday,6) : selected;
@@ -354,12 +355,12 @@
             const stored = current(key).checks;
             box.querySelector('#daily-check-total').textContent = tr('totals')(stored.filter(c=>c.done).length,stored.length);
           });
-          const del = btn('×',() => {
+          const del = btn('',() => {
             if (!put(key,old => ({...old,checks:old.checks.filter(c=>c.id!==one.id)}))) return;
             render(true);
             modal.querySelector('#daily-check-input')?.focus({preventScroll:true});
           },'daily-icon daily-task-delete');
-          del.title = tr('remove') + ' ' + one.text;
+          withIcon(del,'trash');del.title = tr('remove') + ' ' + one.text;
           del.setAttribute('aria-label',del.title);
           li.append(del);
         }
@@ -502,9 +503,13 @@
       b.append(tag('span','daily-week-date',formatDay(key,{weekday:'short',day:'numeric',month:'short'})),
         tag('strong','daily-week-title',d.title || (d.text ? truncate(d.text,72) : tr('missing'))));
       const badges = tag('span','daily-week-badges');
-      if (taskCount) badges.append(tag('span','daily-chip','✓ '+tr('totals')(d.checks.filter(j=>j.done).length,taskCount)));
-      if (count) badges.append(tag('span','daily-chip','📌 '+count));
-      if (d.image) badges.append(tag('span','daily-chip','🖼'));
+      if (taskCount) badges.append(withIcon(tag('span','daily-chip',tr('totals')(d.checks.filter(j=>j.done).length,taskCount)),'check'));
+      if (count) badges.append(withIcon(tag('span','daily-chip',count),'pin'));
+      if (d.image) {
+        const image=withIcon(tag('span','daily-chip'),'photo');
+        image.setAttribute('role','img');image.setAttribute('aria-label',tr('image'));
+        badges.append(image);
+      }
       if (badges.childElementCount) b.append(badges);
       grid.append(b);
     }
@@ -526,7 +531,7 @@
     clockNode = tag('time','daily-clock');
     clockNode.id = 'daily-local-clock';
     clock.append(tag('span','daily-muted',tr('localTime')),clockNode);
-    const closeButton = btn('×',() => close(),'daily-icon daily-close');
+    const closeButton = withIcon(btn('',() => close(),'daily-icon daily-close'),'close');
     closeButton.setAttribute('aria-label',tr('close'));
     header.append(title,clock,closeButton);
     const content = tag('div','daily-content');
@@ -554,15 +559,23 @@
     if (!ready() || !date(key) || !host) return;
     const d = current(key);
     const card = tag('div','daily-calendar-card');
+    const ru=document.documentElement.lang === 'ru';
+    card.append(tag('span','daily-card-label',ru?'Запись дня':'Day entry'));
+    if (!hasContent(d)) card.append(tag('span','daily-muted',ru ?
+      'Планы, график и задачи на выбранную дату' : 'Plans, schedule and tasks for the selected date'));
     if (hasContent(d)) {
       if (d.title) card.append(tag('strong','',d.title));
       const bits = [];
-      if (d.checks.length) bits.push('✓ '+tr('totals')(d.checks.filter(c=>c.done).length,d.checks.length));
+      if (d.checks.length) bits.push(withIcon(tag('span','',tr('totals')(d.checks.filter(c=>c.done).length,d.checks.length)),'check'));
       if (d.text) bits.push(truncate(d.text.replace(/\s+/gu,' ').trim(),85));
-      if (d.image) bits.push('🖼');
-      if (bits.length) card.append(tag('span','daily-muted',bits.join(' · ')));
+      if (d.image) bits.push(withIcon(tag('span','',tr('image')),'photo'));
+      if (bits.length){
+        const summary=tag('span','daily-muted');
+        bits.forEach((value,i)=>{if(i)summary.append(' · ');summary.append(value);});
+        card.append(summary);
+      }
     }
-    const openCard = btn('▤ '+tr(hasContent(d)?'edit':'newCard'),e => open(key,e.currentTarget,'calendar'),'planner-button subtle');
+    const openCard = withIcon(btn(tr(hasContent(d)?'edit':'newCard'),e => open(key,e.currentTarget,'calendar'),'planner-button subtle'),'note');
     openCard.id = 'daily-calendar-card-open';
     card.append(openCard);
     host.append(card);

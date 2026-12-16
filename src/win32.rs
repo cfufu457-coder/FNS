@@ -1,6 +1,6 @@
 //! Windows x64 desktop host. COM objects and window state stay on the single
 //! apartment thread. No WebView callback opens a nested modal message pump.
-use crate::{Action, App, HTML, data_root, event, loader};
+use crate::{Action, App, HTML, browser_win, data_root, event, loader};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -13,10 +13,11 @@ use std::{
 };
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
-    DownloadStartingEventHandler, LaunchingExternalUriSchemeEventHandler,
-    Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
-    NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler,
-    WebMessageReceivedEventHandler, WebResourceRequestedEventHandler, take_pwstr,
+    DownloadStartingEventHandler, ExecuteScriptCompletedHandler,
+    LaunchingExternalUriSchemeEventHandler, Microsoft::Web::WebView2::Win32::*,
+    NavigationStartingEventHandler, NewWindowRequestedEventHandler,
+    PermissionRequestedEventHandler, ProcessFailedEventHandler, WebMessageReceivedEventHandler,
+    WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows::{
     Win32::{
@@ -26,7 +27,12 @@ use windows::{
             Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
             LibraryLoader::GetModuleHandleW,
         },
-        UI::{Controls::Dialogs::*, HiDpi::*, Shell::{SHCreateMemStream, ShellExecuteW}, WindowsAndMessaging::*},
+        UI::{
+            Controls::Dialogs::*,
+            HiDpi::*,
+            Shell::{SHCreateMemStream, ShellExecuteW},
+            WindowsAndMessaging::*,
+        },
     },
     core::{Error, HSTRING, Interface, PCWSTR, PWSTR, Result as WinResult, w},
 };
@@ -157,7 +163,9 @@ impl Host {
             let did_serve = Rc::clone(&served);
             view.add_WebResourceRequested(
                 &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
-                    let Some(args) = args else { return Ok(()); };
+                    let Some(args) = args else {
+                        return Ok(());
+                    };
                     // Install the denial response first. Any failed metadata
                     // read keeps the denial, not a network request.
                     args.SetResponse(&denied)?;
@@ -188,9 +196,8 @@ impl Host {
                 &NavigationStartingEventHandler::create(Box::new(move |_, args| {
                     if let Some(args) = args {
                         let mut uri = PWSTR::null();
-                        let allowed = first
-                            && args.Uri(&mut uri).is_ok()
-                            && take_pwstr(uri) == HOME_URL;
+                        let allowed =
+                            first && args.Uri(&mut uri).is_ok() && take_pwstr(uri) == HOME_URL;
                         if allowed {
                             first = false;
                         } else {
@@ -306,14 +313,34 @@ impl Host {
 
     fn resize(&self, visible: bool) -> WinResult<()> {
         unsafe {
-            if visible {
-                let mut rect = RECT::default();
-                GetClientRect(self.hwnd, &mut rect)?;
-                if rect.right > 0 && rect.bottom > 0 {
-                    self.control.SetBounds(rect)?;
+            let mut rect = RECT::default();
+            GetClientRect(self.hwnd, &mut rect)?;
+            let board_visible = match browser_win::resize(&mut rect, visible) {
+                Ok(show) => show,
+                Err(_) => {
+                    // A broken child must not strand the user without a board.
+                    browser_win::shutdown();
+                    GetClientRect(self.hwnd, &mut rect)?;
+                    visible
                 }
+            };
+            if board_visible && rect.right > 0 && rect.bottom > 0 {
+                self.control.SetBounds(rect)?;
             }
-            self.control.SetIsVisible(visible)
+            self.control.SetIsVisible(board_visible)
+        }
+    }
+
+    fn dismiss_browser(&self) {
+        browser_win::shutdown();
+        unsafe {
+            let visible = !IsIconic(self.hwnd).as_bool();
+            let _ = self.resize(visible);
+            if visible {
+                let _ = self
+                    .control
+                    .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            }
         }
     }
 
@@ -374,8 +401,34 @@ impl Host {
                         .platform_result(id, Ok(serde_json::Value::Bool(false)));
                 }
                 Some(Action::OpenBrowser) => {
-                    if let Err(e) = crate::launch_browser() {
-                        alert(&format!("Не удалось открыть браузер FNS: {e}"));
+                    if self.closing.get().is_none() {
+                        match browser_win::open(self.hwnd) {
+                            Ok(()) => {
+                                let _ = self.resize(unsafe { !IsIconic(self.hwnd).as_bool() });
+                                browser_win::focus_address();
+                                // Ask only the trusted FNS document, never a remote site.
+                                let paint = browser_win::palette_sink();
+                                let done = ExecuteScriptCompletedHandler::create(Box::new(
+                                    move |result, raw| {
+                                        if result.is_ok()
+                                            && raw.len() <= 80
+                                            && let Ok(colors) =
+                                                serde_json::from_str::<[String; 3]>(&raw)
+                                        {
+                                            paint(colors);
+                                        }
+                                        Ok(())
+                                    },
+                                ));
+                                unsafe {
+                                    let _ = self.view.ExecuteScript(
+                                        w!("window.fnsDesign?.browserPalette?.()"),
+                                        &done,
+                                    );
+                                }
+                            }
+                            Err(e) => alert(&format!("Не удалось открыть браузер FNS: {e}")),
+                        }
                     }
                 }
                 Some(Action::ReadBrowserPhoto { id }) => {
@@ -437,6 +490,8 @@ impl Host {
         if self.dialog.get() || !self.alive.get() {
             return;
         }
+        // The board may need to show a save/recovery prompt before shutdown.
+        self.dismiss_browser();
         if !self.app.borrow().is_ready() {
             self.close();
             return;
@@ -469,6 +524,7 @@ impl Host {
     fn close(&self) {
         if self.alive.replace(false) {
             unsafe {
+                browser_win::shutdown();
                 let _ = KillTimer(Some(self.hwnd), POLL);
                 let _ = self.control.Close();
                 let _ = DestroyWindow(self.hwnd);
@@ -606,6 +662,14 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     host.handle();
                     return LRESULT(0);
                 }
+                browser_win::DISMISS if browser_win::matches_pane(wp) => {
+                    host.dismiss_browser();
+                    return LRESULT(0);
+                }
+                browser_win::RELAYOUT if browser_win::matches_pane(wp) => {
+                    let _ = host.resize(!IsIconic(hwnd).as_bool());
+                    return LRESULT(0);
+                }
                 WM_ACTIVATE => {
                     let name = if wp.0 & 0xffff == WA_INACTIVE as usize {
                         "blur"
@@ -614,6 +678,7 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     };
                     let _ = script(&host.view, &event(name));
                 }
+                WM_SETFOCUS if browser_win::focus_if_full() => return LRESULT(0),
                 WM_SETFOCUS => {
                     let _ = host
                         .control
@@ -625,6 +690,7 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     return LRESULT(0);
                 }
                 WM_MOVE => {
+                    browser_win::notify_move();
                     let _ = host.control.NotifyParentWindowPositionChanged();
                 }
                 WM_CLOSE => {
@@ -695,6 +761,7 @@ fn message_loop() -> WinResult<()> {
             match GetMessageW(&mut msg, None, 0, 0).0 {
                 -1 => return Err(Error::from_thread()),
                 0 => return Ok(()),
+                _ if browser_win::translate(&msg) => continue,
                 _ => {
                     let _ = TranslateMessage(&msg);
                     DispatchMessageW(&msg);

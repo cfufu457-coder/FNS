@@ -192,7 +192,7 @@
   const edit=btn('fnsCfufixEdit','fns-cfufix-edit',openProfile);
   bubble.append(line,edit);
   const dismiss=btn('fnsCfufixDismiss','',hideGreeting);
-  dismiss.textContent='×';
+  window.fnsIcons.set(dismiss,'close');
   card.append(art(),bubble,dismiss);
   document.body.append(card);
 

@@ -1,0 +1,47 @@
+/* Studio vector layer stays separate from note ink, photos and board threads. */
+#fnsSketchLayer{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#fnsSketchLayer .sketch-selected-outline{stroke:var(--des-accent,#ffd27e)}
+#wrap.sketch-engaged{cursor:crosshair;touch-action:none}
+#wrap.sketch-engaged .note,#wrap.sketch-engaged .note .editor{cursor:inherit}
+#wrap[data-sketch-mode=select].sketch-engaged{cursor:default}
+#fnsSketchTools{
+ position:absolute;z-index:8;inset:9px auto auto 10px;display:grid;align-items:start;gap:6px;max-width:calc(100% - 20px);
+ padding:0;pointer-events:none;color:var(--des-text,#f5f6f9);font:600 12px/1.3 Montserrat,system-ui,sans-serif
+}
+body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools [hidden],#fnsSketchTools[hidden]{display:none}
+#fnsSketchTools button,#fnsSketchTools .sketch-tool-row{
+ pointer-events:auto;border:1px solid var(--des-border,#3b4150);border-radius:11px;
+ background:var(--des-panel,#1c2028);color:var(--des-text,#f5f6f9)
+}
+#fnsSketchTools button{
+ display:grid;place-items:center;min-height:44px;min-width:44px;padding:0;cursor:pointer;touch-action:manipulation
+}
+#fnsSketchTools button svg{width:21px;height:21px}
+#fnsSketchTools button[aria-pressed=true]{color:var(--des-on,#292015);background:var(--des-accent,#ffd27e);border-color:transparent}
+#fnsSketchTools button[data-sketch=tool]{
+ display:inline-flex;justify-self:start;align-items:center;gap:7px;padding:0 10px;min-height:41px;font:inherit;
+ box-shadow:0 4px 15px #08080c60
+}
+#fnsSketchTools button[data-sketch=tool][aria-expanded=true]{border-color:var(--des-accent,#ffd27e)}
+#fnsSketchTools button:disabled{opacity:.42;cursor:default}
+#fnsSketchTools button:focus-visible,#fnsSketchTools input:focus-visible{outline:2px solid var(--des-accent,#ffd27e);outline-offset:1px}
+#fnsSketchTools .sketch-tool-row{
+ display:flex;flex-wrap:wrap;gap:3px;padding:5px;width:max-content;max-width:100%;
+ box-shadow:0 5px 16px #08080c70
+}
+#fnsSketchTools .sketch-tool-row button{border:1px solid transparent;flex:none;border-radius:8px}
+#fnsSketchTools .sketch-props{display:flex;align-items:center;gap:5px;flex:none;min-height:44px;padding:0 4px;pointer-events:auto}
+#fnsSketchColor{width:40px;height:40px;padding:4px;cursor:pointer;border:none;background:transparent}
+#fnsSketchWidth{width:min(90px,18vw);accent-color:var(--des-accent,#ffd27e)}
+#fnsSketchTools output{min-width:38px;text-align:center;font-size:10px;color:var(--des-muted,#adb6ca)}
+#fnsSketchTools .sketch-status:not(:empty){
+ padding:5px 8px;max-width:210px;border-radius:8px;background:var(--des-panel,#1c2028);color:var(--des-text,#f5f6f9)
+}
+@media (max-width:540px){
+ #fnsSketchTools{inset-inline-start:6px;max-width:calc(100% - 12px);inset-block-start:6px}
+ #fnsSketchTools .sketch-tool-row{width:auto;gap:2px}
+ #fnsSketchTools .sketch-props{margin-inline:0}
+}
+#fnsSketchTools{inset-inline-start:50%;inset-inline-end:auto;transform:translateX(-50%);width:max-content}
+#fnsSketchTools button[data-sketch=tool]{justify-self:center}
+#wrap.sketch-engaged #phoneBlank,#wrap.has-sketch #phoneBlank{display:none!important}

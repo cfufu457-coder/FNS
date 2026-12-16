@@ -225,6 +225,8 @@
       created: timestamp(b.created), updated: timestamp(b.updated)
     };
     if (b.id != null) result.id = id(b.id);
+    const sketch = window.fnsSketch?.clean(b.sketch);
+    if(sketch?.length)result.sketch=sketch;
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
     return result;
   }

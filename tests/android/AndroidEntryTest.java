@@ -121,7 +121,7 @@ public class AndroidEntryTest {
 
     @Test public void actualLaunchSaveSafAndAlarm() throws Exception {
         Context app=RuntimeEnvironment.getApplication();
-        assertEquals("org.fnsvault.fns",app.getPackageName());
+        assertEquals(System.getenv().getOrDefault("FNS_TEST_PACKAGE", "org.fnsvault.fns"), app.getPackageName());
         Intent resolve=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .setPackage(app.getPackageName());
         assertEquals(MainActivity.class.getName(),app.getPackageManager()

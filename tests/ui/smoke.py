@@ -72,11 +72,15 @@ def check_launch(page, legacy):
     expect(vis("#langBtns button")).to_have_count(8)
     page.keyboard.press("Escape")
     vis('#langBtns [data-lang="ru"]').click()
-    vis("#trainYes").click()
-    assert vis(".guide-steps li").count() > 5
-    vis("#guideClose").click()
+    if legacy or vis("#trainYes").is_visible():
+        vis("#trainYes").click()
+        assert vis(".guide-steps li").count() > 5
+        vis("#guideClose").click()
+    else:
+        expect(vis("#fnsCfufixTour")).to_be_hidden()
+        expect(vis("#atlasBlank")).to_be_visible()
     expect(vis("#hub")).to_be_visible()
-    log("first run, language picker, onboarding guide")
+    log("first run, language picker, initial board")
     vis("#themeBtnHub").click()
     labels = set()
     for lang in LANGS:
@@ -115,6 +119,10 @@ def check_launch(page, legacy):
 
 def check_editor(page, legacy):
     vis = page.locator
+    def tool(key, legacy_text):
+        if legacy:
+            return vis("#nfTools").get_by_text(legacy_text, exact=True)
+        return vis(f"#nfTools [data-fns-icon={key}]")
     vis("#newBoard").click()
     vis("#logo").fill("Дело «Север»")
     vis("#logo").press("Enter")
@@ -130,20 +138,20 @@ def check_editor(page, legacy):
     editor.fill("Улика № 1")
     editor.press("Control+a")
     was_bold = page.evaluate("document.queryCommandState('bold')")
-    vis("#nfTools").get_by_text("B", exact=True).click()
+    tool("bold", "B").click()
     assert page.evaluate("document.queryCommandState('bold')") != was_bold
     if not legacy:
         assert not was_bold
     editor.press("Control+End")
-    vis("#nfTools").get_by_text("😊", exact=True).click()
+    tool("mood", "😊").click()
     page.keyboard.insert_text("Новая строка")
     assert "Новая строка" in editor.inner_text()
-    vis("#nfTools").get_by_text("☑", exact=True).click()
+    tool("todo", "☑").click()
     editor.locator(".todo-chk").first.click()
     expect(editor.locator(".todo-line.done")).to_have_count(1)
     editor.press("Control+End")
     with page.expect_file_chooser() as picker:
-        vis("#nfTools").get_by_text("📷", exact=True).click()
+        tool("photo", "📷").click()
     picker.value.set_files({"name": "pixel.png", "mimeType": "image/png", "buffer": PIXEL})
     img = editor.locator(".doc-img img")
     expect(img).to_have_count(1)
