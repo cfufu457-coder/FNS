@@ -825,3 +825,108 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
  body.atlas :is(.bcard,.atlas-button,.btn,.zbtn,.nfb,#navPanel,#fmOptions){transition:none!important;animation:none!important}
 }
 
+
+
+/* Board card colour is independent of the flag and of the editor's paper. */
+html body.atlas #board .note[data-card-color]{
+ background:var(--note-card-color)!important;color:var(--note-card-ink)
+}
+body.atlas #board .note[data-card-color]:not(.found,.selected,.markmode){
+ border-color:color-mix(in srgb,var(--note-card-ink) 24%,var(--note-card-color))
+}
+body.atlas #board .note[data-card-color] :is(.editor,.stamp,.note-card-color,
+ .mini:not(.on,.active,[data-arm="1"]),.phoneOptions:not(.markmode *)){
+ color:var(--note-card-ink);text-shadow:none
+}
+body.atlas #board .note[data-card-color] .stamp{opacity:1}
+body.atlas #board .note[data-card-color] .editor:empty::before{color:inherit;opacity:1}
+body.atlas.fns-phone #board .note[data-card-color] .head::before{
+ background:var(--note-card-ink);opacity:.28
+}
+body.atlas.fns-phone #board .note[data-card-color] .rs::after{border-color:var(--note-card-ink)}
+body.atlas:not(.fns-phone) #board .note .head:has(>.note-card-color){flex-wrap:nowrap}
+body.atlas:not(.fns-phone) #board .note .head:has(>.note-card-color)>.mins{flex:1 1 auto;min-width:0}
+body.atlas #board .note .note-card-color{
+ display:grid;place-items:center;flex:none;width:30px;height:29px;
+ border:1px solid currentColor;border-radius:7px;background:none;color:var(--at-ink);
+ padding:0;cursor:pointer;opacity:var(--at-note-tools,1);--fns-icon-size:16px
+}
+body.atlas #board .note .note-card-color:hover{
+ background:color-mix(in srgb,currentColor 13%,transparent)
+}
+body.atlas #board .note .note-card-color:focus-visible{
+ outline:2px solid currentColor;outline-offset:2px
+}
+/* The phone's existing note actions sheet exposes this same colour picker. */
+body.atlas.fns-phone #board .note .head .note-card-color{display:none}
+body.atlas #fnsNoteCardColorEditor{
+ min-height:36px;width:auto;padding:5px 8px;white-space:nowrap;justify-content:flex-start
+}
+body.atlas #nfTplPanel #fnsNoteCardColorEditor{max-width:100%;margin-bottom:3px}
+body.atlas #noteFocus.pocket #nfTplPanel #fnsNoteCardColorEditor{
+ min-height:48px;min-width:44px;margin:0
+}
+body.atlas #noteFocus.pocket #nfTop #fnsNoteCardColorEditor{
+ grid-column:4;width:48px;min-height:48px;--nf-icon:var(--fns-glyph)
+}
+
+body.atlas #fnsCardColorDialog{
+ box-sizing:border-box;width:min(410px,calc(100vw - 20px));max-width:none;
+ max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);margin:auto;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:clamp(12px,4vw,20px);border:1px solid var(--at-border);border-radius:var(--at-radius);
+ color:var(--at-ink);background:var(--at-panel);box-shadow:0 16px 55px #05080f80;
+ font:500 calc(13px * var(--des-scale,1))/1.4 var(--at-font);overflow-wrap:anywhere
+}
+body.atlas #fnsCardColorDialog:not([open]){display:none}
+body.atlas #fnsCardColorDialog[open]{display:grid;gap:12px}
+body.atlas #fnsCardColorDialog::backdrop{background:#080b1288}
+body.atlas #fnsCardColorDialog :is(h1,h2,h3){margin:0;font:700 calc(17px * var(--des-scale,1))/1.25 var(--at-font)}
+body.atlas #fnsCardColorDialog p{margin:0;color:var(--at-sub)}
+body.atlas #fnsCardColorDialog>header{
+ display:grid;grid-template-columns:28px minmax(0,1fr) max-content;align-items:center;gap:8px
+}
+body.atlas #fnsCardColorDialog .card-color-preview{
+ width:28px;height:28px;border:1px solid var(--at-border);border-radius:8px;
+ background:var(--card-color-swatch,var(--at-raised))
+}
+body.atlas #fnsCardColorDialog .card-color-form{
+ display:grid;gap:7px;padding-top:10px;border-top:1px solid var(--at-border)
+}
+body.atlas #fnsCardColorDialog .card-color-form>label{
+ display:grid;gap:5px;color:var(--at-sub)
+}
+body.atlas #fnsCardColorDialog .card-color-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px
+}
+body.atlas #fnsCardColorDialog .card-color-swatches{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px
+}
+body.atlas #fnsCardColorDialog .card-color-chip{
+ position:relative;display:grid;place-items:center;min-width:0;min-height:44px;
+ padding:0;border:1px solid color-mix(in srgb,var(--at-ink) 32%,var(--at-border));
+ border-radius:min(8px,var(--at-radius));color:inherit;
+ background:var(--card-color-swatch,var(--at-raised));cursor:pointer
+}
+body.atlas #fnsCardColorDialog .card-color-chip[aria-pressed=true]{
+ border-color:transparent;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #000
+}
+body.atlas #fnsCardColorDialog .card-color-chip:hover:not([aria-pressed=true]){border-color:var(--at-sun)}
+body.atlas #fnsCardColorDialog :is(.card-color-clear,.card-color-cancel,.card-color-apply,.card-color-custom){
+ box-sizing:border-box;min-width:0;min-height:44px;padding:8px 11px;
+ border:1px solid var(--at-border);border-radius:min(8px,var(--at-radius));
+ color:var(--at-ink);background:var(--at-raised);font:inherit
+}
+body.atlas #fnsCardColorDialog .card-color-custom{width:100%;font-size:max(16px,1em)}
+body.atlas #fnsCardColorDialog :is(.card-color-clear,.card-color-cancel,.card-color-apply){
+ cursor:pointer;font-weight:650
+}
+body.atlas #fnsCardColorDialog .card-color-apply{
+ color:var(--at-on);background:var(--at-sun);border-color:var(--at-sun)
+}
+body.atlas #fnsCardColorDialog :is(button,input):focus-visible{
+ outline:2px solid var(--at-sun);outline-offset:1px
+}
+@media(max-width:365px){
+ body.atlas #fnsCardColorDialog .card-color-swatches{grid-template-columns:repeat(5,minmax(0,1fr))}
+}

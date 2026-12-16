@@ -195,7 +195,7 @@
     if(count>=50000||chosen?.notes.length>=10000)return null;
     const b=quickInbox(),now=Date.now();
     const n={id,...notePosition(b),w:240,rot:0,created:now,updated:now,imgs:[],
-      marks:[],markLinks:[],tpl:'purple',paperLines:true,text,
+      marks:[],markLinks:[],tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults({documentOnly:true}),text,
       html:text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')};
     b.notes.push(n);
     b.updated=now;
@@ -224,7 +224,7 @@
       const now=Date.now();
       if(!n){
         n={id:freshId('n'),...notePosition(b),w:240,rot:0,created:now,
-          imgs:[],marks:[],markLinks:[],tpl:'purple',paperLines:true};
+          imgs:[],marks:[],markLinks:[],tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults({documentOnly:true})};
         b.notes.push(n);
       }
       n.text=data;

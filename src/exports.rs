@@ -18,6 +18,55 @@ mod pdf;
 #[path = "exports/pptx.rs"]
 mod pptx;
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BrushPreset {
+    format: String,
+    version: u8,
+    #[serde(default)]
+    name: Option<String>,
+    brush: String,
+    #[serde(default)]
+    tip: Option<String>,
+    width: u8,
+    opacity: u8,
+    stabilizer: u8,
+    pressure: bool,
+}
+pub(crate) fn brush_export(content: &serde_json::Value) -> Result<Vec<u8>, String> {
+    let bad = || "Неверные настройки кисти FNS.".to_owned();
+    let bytes = serde_json::to_vec_pretty(content).map_err(|_| bad())?;
+    if bytes.len() > 4096 {
+        return Err(bad());
+    }
+    let p: BrushPreset = serde_json::from_slice(&bytes).map_err(|_| bad())?;
+    if content.get("name").is_some_and(serde_json::Value::is_null)
+        || content.get("tip").is_some_and(serde_json::Value::is_null)
+        || p.format != "fns.brush"
+        || p.version != 1
+        || !matches!(p.brush.as_str(), "solid" | "marker" | "pencil")
+        || !p
+            .tip
+            .as_deref()
+            .is_none_or(|v| matches!(v, "round" | "flat" | "square"))
+        || !p.name.as_deref().is_none_or(|n| {
+            !n.trim().is_empty()
+                && n.chars().count() <= 60
+                && !n.chars().any(|c| {
+                    c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+                })
+        })
+        || !(1..=32).contains(&p.width)
+        || !(10..=100).contains(&p.opacity)
+        || p.stabilizer > 85
+    {
+        return Err(bad());
+    }
+    // A JSON boolean is required rather than a coercible user string.
+    let _pressure = p.pressure;
+    Ok(bytes)
+}
+
 const FONT: &[u8] = include_bytes!("../assets/doc-export/DejaVuSans.ttf");
 const MAX_NOTES: usize = 1000;
 const MAX_INPUT: usize = 32 * 1024 * 1024;

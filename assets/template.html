@@ -272,7 +272,10 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:icons.css -->
 <!-- include:redesign-planner.css -->
 <!-- include:sketch.css -->
+<!-- include:presentation.css -->
 <!-- include:redesign.css -->
+<!-- include:note-mode.css -->
+<!-- include:note-draw.css -->
 @FNS_MASCOT_CSS@
 </style>
 </head>
@@ -659,7 +662,7 @@ const shapesToggle=document.getElementById('shapesToggle'),blobsToggle=document.
 let winFocused=true;
 const NOTE_FLAG_COLORS=['#7c3aed','#ec4899','#f43f5e','#f59e0b','#22c55e','#06b6d4','#3b82f6','#e5dbff'];
 function noteBgCss(hex){if(!hex)return '';const[r,g,b]=hexToRgb(hex);return `linear-gradient(155deg,rgba(${r},${g},${b},.74),rgba(${Math.round(r*.28)},${Math.round(g*.28)},${Math.round(b*.28)},.9))`;}
-function applyNoteBg(el,n){if(n.bg)el.style.background=noteBgCss(n.bg);else el.style.background='';}
+function applyNoteBg(el,n){window.fnsCardColor?.applyCard(el,n);}
 function applyAppearance(){
   if (!db) return;
   const s=db.settings||{};
@@ -1083,7 +1086,7 @@ function applySearch(){
   let found=0;
   for(const el of board.querySelectorAll('.note')){
     const n=notes.get(el.dataset.id);if(!n)continue;
-    const match=!!q&&(n.text??stripHtmlPreview(n.html)).toLowerCase().includes(q);
+    const match=!!q&&(window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html)).toLowerCase().includes(q);
     el.classList.toggle('dim',!!q&&!match);el.classList.toggle('found',match);
     if(match)found++;
   }
@@ -1289,7 +1292,7 @@ function nfOverflowGroup(label,buttons){
 }
 function buildDesktopNfTools(text,insert,style){
   const [bold,italic,underline,strike,h1,h2,...textRest]=text;
-  const [check,date,photo,paste,diary,divider,quote]=insert;
+  const [check,date,photo,paste,diary,divider,quote,draw]=insert;
   const [marker,bullets,numbered]=style;
   const primary=document.createElement('div');
   primary.id='nfPrimaryTools';
@@ -1315,7 +1318,7 @@ function buildDesktopNfTools(text,insert,style){
   nfToolOverflow.setAttribute('aria-labelledby',nfMoreToggle.id);
   nfToolOverflow.append(
     nfOverflowGroup(T('grpText'),[strike,h2,...textRest]),
-    nfOverflowGroup(T('grpInsert'),[numbered,quote,date,photo,diary,divider])
+    nfOverflowGroup(T('grpInsert'),[numbered,quote,date,photo,diary,divider,draw])
   );
   // A command runs against the original editor selection before the popup
   // goes away. The nonmodal disclosure need not trap Tab or simulate a menu.
@@ -1363,7 +1366,8 @@ function buildNfToolbar(){
     },true),
     mkBtn('diary',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><p><br></p>');}),true),
     mkBtn('divider',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
-    mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
+    mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote'))),
+    mkBtn('edit',window.fnsNoteDraw?.label()||'Рисунок',e=>window.fnsNoteDraw?.open(e.currentTarget))
   ];
   const styleBtns=[
     mkBtn('marker',T('highlight'),toggleNfMarker),
@@ -1405,6 +1409,7 @@ function applyFocusPaper(n){
   nfPaper.style.color=tpl.color;
   nfPaper.style.borderColor=tpl.border;
   nfEditor.style.color=tpl.color;
+  window.fnsFont?.renderFocused(n);
 }
 nfTplCustom.addEventListener('click',()=>{if(!focusNote)return;openPicker('#7c3aed',hex=>{focusNote.tplCustom='linear-gradient(155deg,'+hex+'ee,'+hex+'44)';save(true);applyFocusPaper(focusNote);});});
 nfLinesChk.addEventListener('change',()=>{if(!focusNote)return;focusNote.paperLines=nfLinesChk.checked;save(true);applyFocusPaper(focusNote);});
@@ -1426,10 +1431,11 @@ function openNoteFocus(n,skipFade){
     document.body.classList.add('focus-note');
     noteFocus.classList.add('show');
     board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
+    if(window.fnsNoteMode?.open(n))return;
     if(window.fnsMobileEditor?.open())return;
     const startTyping=()=>{focusEnd(nfEditor);resetNfTypingMarker();};
     if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)startTyping();
-    else setTimeout(()=>{if(focusNote===n&&!noteFocus.contains(document.activeElement))startTyping();},80);
+    else setTimeout(()=>{if(focusNote===n&&!noteFocus.hasAttribute('data-fns-presentation')&&!noteFocus.contains(document.activeElement))startTyping();},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -1438,6 +1444,7 @@ function closeNoteFocus(skipFade){
   if(!focusNote)return;
   const close=()=>{
     closeNfMore();
+    window.fnsNoteMode?.close();
     nfEditor.blur();
     snapshotEditor();
     focusNote=null;
@@ -1449,6 +1456,11 @@ function closeNoteFocus(skipFade){
   };
   if(skipFade||!transEnabled())close();
   else withFade(close);
+}
+function savePresentation(note){
+  if(!started||closing||note!==focusNote||note.editorMode!=='presentation'||!state.notes.includes(note))return false;
+  note.updated=Date.now();markDirty();save(true);
+  return true;
 }
 function saveFocusNote(){
   if(!focusNote)return;
@@ -1553,8 +1565,8 @@ function placeImgAtDropX(fig,clientX){
 
 nfBack.addEventListener('click',()=>closeNoteFocus());
 
-function setNoteColor(n,el,hex,fl){n.flag=hex;n.bg=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(n.updated);}
-function clearNoteColor(n,el,fl){n.flag=null;n.bg=null;markDirty();save();fl.className='flag empty';fl.textContent='';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
+function setNoteColor(n,el,hex,fl){if(!Object.hasOwn(n,'cardColor')&&!n.bg)n.cardColor=null;n.flag=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(n.updated);}
+function clearNoteColor(n,el,fl){n.flag=null;markDirty();save();fl.className='flag empty';fl.textContent='';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
 // Only one card can place pins. Dispatch its usual toggle so the touch
 // confirmation button and desktop control always leave the mode together.
 function exitPinMode(){
@@ -1572,7 +1584,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)exitPinMode();else resetNfTypingMarker();
 });
 
-function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.flag;if(!n.tpl)n.tpl='purple';if(n.paperLines===undefined)n.paperLines=n.paper!==false;const el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.width=(n.w||240)+'px';if(n.h)el.style.minHeight=n.h+'px';el.style.setProperty('--rot',(n.rot||0)+'deg');applyNoteBg(el,n);let mmOn=false;let selMark=null;
+function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardColor')&&n.flag&&!n.bg)n.bg=n.flag;if(!n.tpl)n.tpl='purple';if(n.paperLines===undefined)n.paperLines=n.paper!==false;const el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.width=(n.w||240)+'px';if(n.h)el.style.minHeight=n.h+'px';el.style.setProperty('--rot',(n.rot||0)+'deg');let mmOn=false;let selMark=null;
  n.marks=n.marks||[];
  n.marks.forEach((m,i)=>{if(!m.id)m.id='m'+i+'_'+Math.random().toString(36).slice(2,7);});
  n.markLinks=(n.markLinks||[]).filter(l=>n.marks.some(m=>m.id===l[0])&&n.marks.some(m=>m.id===l[1]));
@@ -1591,10 +1603,12 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  const expB=document.createElement('button');expB.type='button';expB.className='mini';window.fnsIcons.set(expB,'book');expB.title=T('nfOpen');
  const delB=document.createElement('button');delB.type='button';delB.className='mini';window.fnsIcons.set(delB,'trash');delB.title=T('del');
  mins.append(photoB,mmB,expB,delB);head.append(mins);
+ const cardColor=window.fnsCardColor?.trigger(n);if(cardColor)head.append(cardColor);
  const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
- const t=n.text!=null?n.text:stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
+ const t=window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
  if(!t.trim())window.fnsPhotoTransfer?.thumbnail(ed,n.html);
- el.append(head,ed);
+ window.fnsFont?.apply(ed,n);
+ el.append(head,ed);applyNoteBg(el,n);
  const stamp=document.createElement('div');stamp.className='stamp';window.fnsIcons.set(stamp,'edit');if(n.updated)stamp.textContent=fmtTs(n.updated);el.append(stamp);
 
  const msvg=document.createElementNS('http://www.w3.org/2000/svg','svg');msvg.setAttribute('class','mlines');el.append(msvg);
@@ -1762,7 +1776,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  });
  return el;}
 function render(){cancelBoardMove();board.querySelectorAll('.note').forEach(e=>e.remove());for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();}
-function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
+function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults()};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
 wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
 // The Add button should never bury the previous note under the new one.
 // Double click deliberately bypasses placement and uses the exact point.
@@ -1860,6 +1874,7 @@ async function boot(){
 }
 document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageError(err,true)),{once:true});
 <!-- include:touch.js -->
+<!-- include:card-color.js -->
 <!-- include:font-picker.js -->
 <!-- include:planner-core.js -->
 <!-- include:planner.js -->
@@ -1870,6 +1885,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:onboarding.js -->
 <!-- include:browser-launcher.js -->
 <!-- include:photo-transfer.js -->
+<!-- include:note-transfer.js -->
 <!-- include:shortcuts.js -->
 <!-- include:browser-notes.js -->
 <!-- include:mobile-editor.js -->
@@ -1879,7 +1895,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:design.js -->
 <!-- include:wallpaper.js -->
 <!-- include:sketch.js -->
+<!-- include:presentation.js -->
 <!-- include:redesign.js -->
+<!-- include:note-mode.js -->
+<!-- include:note-draw.js -->
 </script>
 
 <script>

@@ -32,6 +32,8 @@ mod win32;
 #[cfg(windows)]
 mod win_clipboard;
 #[cfg(windows)]
+mod win_fonts;
+#[cfg(windows)]
 use win32 as desktop;
 
 #[cfg(not(any(windows, target_os = "linux")))]

@@ -105,7 +105,7 @@
     // open. Never create an empty card or draw underneath an existing card.
     const [x,y]=nextNoteSlot(...target.slot,b.notes,220),now=Date.now();
     const note={id:freshId('n'),x,y,w:240,rot:0,html:figures.join(''),text:'',imgs:[],
-      marks:[],markLinks:[],tpl:'purple',paperLines:true,created:now,updated:now};
+      marks:[],markLinks:[],tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults({documentOnly:true}),created:now,updated:now};
     b.notes.push(note);b.updated=now;persistDb();
     if(state.id===b.id&&!focusNote&&hub.style.display==='none')render();
     if(window.fnsNavigator?.current()==='notes')window.fnsNavigator.sync();

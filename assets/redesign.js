@@ -201,7 +201,7 @@
   const color=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
   function paint(canvas,b){
     const notes=b.notes;
-    const strokes=Array.isArray(b.sketch)?b.sketch:[];
+    const strokes=window.fnsSketch?.visibleSketch(b)||(Array.isArray(b.sketch)?b.sketch:[]);
     const objects=notes.length+strokes.length;
     canvas.parentElement.classList.toggle('atlas-clear',objects===0);
     if(!objects){canvas.width=1;return;}
@@ -229,8 +229,12 @@
     for(const item of strokes){
       const path=item.points;
       if(!path?.length)continue;
-      c.beginPath();c.strokeStyle=color(item.color,'#a8c8e8');
+      c.save();
+      c.globalAlpha=item.opacity==null?1:Math.max(.1,Math.min(1,num(item.opacity,100)/100));
+      if(['round','flat','square'].includes(item.tip))c.lineCap=item.tip==='flat'?'butt':item.tip;
+      c.beginPath();c.strokeStyle=color(item.color,'#a8c8e8');c.fillStyle=c.strokeStyle;
       c.lineWidth=Math.max(2/scale,Math.min(32,num(item.width,2)));
+      if(item.brush==='pencil'&&!Array.isArray(item.pressure))c.setLineDash([1,Math.max(.7,c.lineWidth*.28)]);
       const [x,y]=path[0],[u,v]=path[path.length-1];
       if(item.type==='rect')c.rect(x,y,u-x,v-y);
       else if(item.type==='ellipse')c.ellipse((u+x)/2,(v+y)/2,Math.abs(u-x)/2,Math.abs(v-y)/2,0,0,Math.PI*2);
@@ -238,7 +242,9 @@
         c.moveTo(x,y);
         for(const [a,d] of path)c.lineTo(a,d);
       }
+      if(item.fill&&(item.type==='rect'||item.type==='ellipse'))c.fill();
       c.stroke();
+      c.restore();
     }
     c.strokeStyle='rgba(193,211,237,.82)';
     c.lineWidth=3.5/scale;
@@ -248,7 +254,7 @@
     }
     let i=0;
     for(const [x,y,width,height,n] of bounds.values()){
-      const tone=color(n.bg||n.flag,palette[(style+i++)%palette.length]);
+      const tone=color(window.fnsCardColor?.color(n),palette[(style+i++)%palette.length]);
       const corner=Math.min(width,height)*.18;
       const radius=Math.min(13,corner*.55);
       c.save();c.translate(x+width/2,y+height/2);

@@ -124,6 +124,10 @@ fn action(session: &mut Session, next: Action) -> Option<Value> {
         Action::Close => json!({"kind":"close"}),
         Action::CancelClose => json!({"kind":"cancelClose"}),
         Action::OpenFontCatalog => json!({"kind":"fontCatalog"}),
+        Action::ListSystemFonts { id } => {
+            session.app.platform_result(id, Ok(json!([])));
+            return None;
+        }
         Action::OpenBrowser => json!({"kind":"openBrowser"}),
         Action::Glass { id, enabled, blur } => {
             if session.glass.len() == 32

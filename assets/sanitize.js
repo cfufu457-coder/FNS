@@ -182,6 +182,35 @@
       return [a, b];
     });
   }
+  const slideLimits = Object.freeze({count:40, title:160, body:8000});
+  function slideText(value, max) {
+    // Reject malformed UTF-16 as well as overlong fields: Rust counts
+    // Unicode scalar values and cannot serialize a lone UTF-16 surrogate.
+    if (typeof value !== 'string' || /[\uD800-\uDFFF]/u.test(value)) fail();
+    if (value.length > max) {
+      let count = 0;
+      for (const _ of value) if (++count > max) fail();
+    }
+    return value;
+  }
+  function slides(input) {
+    return array(input, slideLimits.count).map(raw => {
+      const row = object(raw);
+      if (Object.keys(row).length !== 2 || !Object.hasOwn(row,'title') || !Object.hasOwn(row,'body')) fail();
+      return {title:slideText(row.title, slideLimits.title), body:slideText(row.body, slideLimits.body)};
+    });
+  }
+  const exportFormats = new Set(['docx','pptx','pdf','txt','md']);
+  function exportFormat(value) {
+    if (value == null) return;
+    if (!exportFormats.has(value)) fail();
+    return value;
+  }
+  function editorMode(value) {
+    if (value == null) return 'document';
+    if (value !== 'document' && value !== 'presentation') fail();
+    return value;
+  }
   function note(raw) {
     const n = object(raw);
     const marks = array(n.marks ?? [], 2048).map((mark, index) => {
@@ -216,9 +245,19 @@
       created: timestamp(n.created), updated: timestamp(n.updated),
       marks, markLinks: links(legacyField(n,'markLinks','mark_links'), marks)
     };
+    if (editorMode(n.editorMode) === 'presentation') safe.editorMode = 'presentation';
+    if (exportFormat(n.exportFormat)) safe.exportFormat = n.exportFormat;
+    // Switching to Document hides rather than discards these slides.
+    if (Object.hasOwn(n,'slides')) safe.slides = slides(n.slides);
     if (n.h != null) safe.h = number(n.h, 120, 1, 1000000);
     if (/^linear-gradient\(155deg,\s*#[0-9a-f]{8},\s*#[0-9a-f]{8}\)$/i.test(str(n.tplCustom))) {
       safe.tplCustom = n.tplCustom;
+    }
+    const typeface = noteFontStyle(n.fontStyle);
+    if (typeface) safe.fontStyle = typeface;
+    if (Object.hasOwn(n,'cardColor')) {
+      if (n.cardColor !== null && (typeof n.cardColor !== 'string' || !hex.test(n.cardColor))) fail();
+      safe.cardColor = n.cardColor === null ? null : n.cardColor.toLowerCase();
     }
     return safe;
   }
@@ -230,12 +269,18 @@
       created: timestamp(b.created), updated: timestamp(b.updated)
     };
     if (b.id != null) result.id = id(b.id);
+    if (Object.hasOwn(b, 'sketchLayers')) {
+      const layers = window.fnsSketch?.cleanLayers(b.sketchLayers);
+      if (!layers) fail();
+      result.sketchLayers = layers;
+    }
     if (Object.hasOwn(b, 'sketch')) {
       // A filtered preview is not a faithful copy. Never replace a sketch
       // with only those strokes this renderer recognises.
       const source = array(b.sketch, 500);
       const sketch = window.fnsSketch?.clean(source);
-      if (!sketch || sketch.length !== source.length) fail();
+      const ids = new Set((result.sketchLayers || [{id:0}]).map(l => l.id));
+      if (!sketch || sketch.length !== source.length || sketch.some(stroke => !ids.has(stroke.layer ?? 0))) fail();
       if (sketch.length) result.sketch = sketch;
     }
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
@@ -266,6 +311,22 @@
       seen.add(value);
     }
     return safe;
+  }
+
+  // Only an installed family's name can be kept as a device preference.
+  // The renderer still matches it against the native enumeration before use.
+  function systemFontName(value) {
+    return typeof value === 'string' && value.length <= 31 && value === value.trim() &&
+      /[\p{L}\p{N}]/u.test(value) && /^[\p{L}\p{M}\p{N} ._()'+&-]+$/u.test(value) ? value : null;
+  }
+  const NOTE_FACES = ['classic','modern','note-serif','note-sans','note-mono','custom'];
+  const fontId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value) ? value : null;
+  function noteFontStyle(value) {
+    if (!value || typeof value !== 'object' || !NOTE_FACES.includes(value.preset)) return null;
+    const style={preset:value.preset}, system=systemFontName(value.system), id=fontId(value.customId);
+    if (system) style.system = system;
+    if (style.preset==='custom' && id) style.customId = id;
+    return style;
   }
 
   function db(raw) {
@@ -304,6 +365,20 @@
         window.fnsAssistantProfile?.clean) {
       settings.assistantProfile = window.fnsAssistantProfile.clean(s.assistantProfile);
     }
+    if (editorMode(s.defaultEditorMode) === 'presentation') settings.defaultEditorMode = 'presentation';
+    if (exportFormat(s.defaultExportFormat)) settings.defaultExportFormat = s.defaultExportFormat;
+    if (s.defaultNoteTemplate != null) {
+      if (!templates.has(s.defaultNoteTemplate)) fail();
+      settings.defaultNoteTemplate = s.defaultNoteTemplate;
+    }
+    if (s.defaultNotePaperLines != null) {
+      if (typeof s.defaultNotePaperLines !== 'boolean') fail();
+      settings.defaultNotePaperLines = s.defaultNotePaperLines;
+    }
+    if (s.defaultCardColor != null) {
+      if (typeof s.defaultCardColor !== 'string' || !hex.test(s.defaultCardColor)) fail();
+      settings.defaultCardColor = s.defaultCardColor.toLowerCase();
+    }
     if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
     if (s.hotkeys != null) settings.hotkeys = hotkeys(s.hotkeys);
     if (s.designTheme != null && window.fnsThemeCore) {
@@ -317,6 +392,8 @@
     }
     const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
     if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
+    const installed = systemFontName(s.systemNoteFont);
+    if (installed) settings.systemNoteFont = installed;
     const font = s.customFont;
     if (font && typeof font === 'object' && typeof font.family === 'string' &&
         ['woff2','woff','truetype','opentype'].includes(font.encoding) &&
@@ -330,6 +407,8 @@
         if (magic[font.encoding].includes(tag)) {
           const family = Array.from(font.family.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,80).join('') || 'Custom';
           settings.customFont = {family, encoding:font.encoding, data:font.data};
+          const id=fontId(font.id);
+          if(id) settings.customFont.id=id;
         }
       }
     }
@@ -346,5 +425,5 @@
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview, hotkeys, hotkeyDefaults, isHotkeyBinding})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, board, db, preview, slideLimits, slides, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();

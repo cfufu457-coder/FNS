@@ -122,6 +122,44 @@ fn drawings_survive_full_and_single_board_transfers_and_reopen() {
 }
 
 #[test]
+fn brush_and_layer_metadata_survives_and_bad_references_fail() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    let mut workspace = db();
+    let layers =
+        json!([{"id":0,"name":"Base","visible":true},{"id":1,"name":"Ink","visible":false}]);
+    let stroke = json!({"type":"pen","width":4,"color":"#123456","points":[[12,34],[15,39]],
+        "brush":"pencil","opacity":72,"pressure":[0,100],"layer":1});
+    workspace["boards"][0]["sketchLayers"] = layers.clone();
+    workspace["boards"][0]["sketch"] = json!([stroke]);
+    store.save(workspace.clone()).unwrap();
+    assert_eq!(
+        store.load().unwrap().unwrap()["boards"][0]["sketchLayers"],
+        layers
+    );
+    assert_eq!(
+        store.load().unwrap().unwrap()["boards"][0]["sketch"],
+        json!([stroke])
+    );
+    for (field, bad) in [
+        ("layer", json!(2)),
+        ("brush", json!("external")),
+        ("opacity", json!(111)),
+        ("pressure", json!([101, 2])),
+        ("pressure", json!([10])),
+        ("fill", json!(true)),
+    ] {
+        let mut bad_workspace = workspace.clone();
+        bad_workspace["boards"][0]["sketch"][0][field] = bad;
+        assert!(store.save(bad_workspace).is_err(), "{field}");
+    }
+    let mut bad_workspace = workspace;
+    bad_workspace["boards"][0]["sketchLayers"][1]["id"] = json!(0);
+    assert!(store.save(bad_workspace).is_err());
+}
+
+#[test]
 fn incomplete_drawings_are_never_silently_truncated_or_saved() {
     let dir = Temp::new();
     let mut store = Storage::open(&dir.0).unwrap();
@@ -628,7 +666,7 @@ fn rejects_future_backup_format_and_bad_font_or_reminder_without_new_data() {
     assert_eq!(store.load().unwrap(), None);
     for (field, invalid) in [
         ("/app", json!("another")),
-        ("/version", json!(3)),
+        ("/version", json!(4)),
         ("/format", json!("before")),
         ("/planner/items/0/date", json!("2100-02-29")),
         ("/planner/items/1/time", Value::Null),
@@ -666,6 +704,16 @@ fn export_refuses_format_suffix_mismatch_and_keeps_existing_content() {
     assert!(export(&dir.0.join("First.txt"), "Импорт".as_bytes()).is_ok());
     assert!(export(&dir.0.join("First.md"), "Импорт".as_bytes()).is_ok());
     assert!(export(&dir.0.join("Bad.md"), &[0xff]).is_err());
+    let brush = serde_json::to_vec(
+        &json!({"format":"fns.brush","version":1,"name":"Pencil","tip":"round",
+        "brush":"pencil","width":4,"opacity":70,"stabilizer":14,"pressure":true}),
+    )
+    .unwrap();
+    let path = dir.0.join("Pencil.fns-brush");
+    assert!(export(&path, &brush).is_ok());
+    assert_eq!(std::fs::read(&path).unwrap(), brush);
+    assert!(export(&path, b"{}").is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), brush);
 }
 
 const PIXEL: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2AxkAAAAASUVORK5CYII=";
@@ -1023,4 +1071,85 @@ fn malformed_shortcuts_or_transient_drafts_never_leak_into_a_backup() {
             .import(json!({"boards":[]}), invalid, "Copy".into(), 100.0, 100.0)
             .is_err()
     );
+}
+
+#[test]
+fn rich_transfers_keep_inactive_slides_settings_and_days() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    let mut backup = portable();
+    backup["version"] = json!(3);
+    backup["settings"]["defaultEditorMode"] = json!("presentation");
+    backup["settings"]["defaultExportFormat"] = json!("pdf");
+    backup["settings"]["defaultNoteTemplate"] = json!("paper");
+    backup["settings"]["defaultNotePaperLines"] = json!(false);
+    backup["settings"]["defaultCardColor"] = json!("#6bc8ff");
+    backup["days"] = json!({"2026-12-15":day("Day","notes",Value::Null,false)});
+    let original = &mut backup["boards"][0]["notes"][0];
+    original["html"] = json!("<p><b>Original document</b></p>");
+    original["editorMode"] = json!("document");
+    original["exportFormat"] = json!("docx");
+    original["slides"] = json!([{"title":"隠れたスライド", "body":"<literal text> 🎞️"}]);
+    let original = original.clone();
+    assert!(validate_export_workspace(&backup).is_ok());
+    let mut downgraded = backup.clone();
+    downgraded["version"] = json!(2);
+    assert!(validate_export_workspace(&downgraded).is_err());
+    assert!(
+        store
+            .import(json!({"boards":[]}), downgraded, "Copy".into(), 0.0, 0.0)
+            .is_err()
+    );
+    let merged = store
+        .import(
+            json!({"boards":[]}),
+            backup.clone(),
+            "Copy".into(),
+            0.0,
+            0.0,
+        )
+        .unwrap();
+    assert_eq!(merged["days"], backup["days"]);
+    for key in [
+        "defaultEditorMode",
+        "defaultExportFormat",
+        "defaultNoteTemplate",
+        "defaultNotePaperLines",
+        "defaultCardColor",
+    ] {
+        assert_eq!(merged["settings"][key], backup["settings"][key]);
+    }
+    for key in ["html", "editorMode", "exportFormat", "slides"] {
+        assert_eq!(merged["boards"][0]["notes"][0][key], original[key]);
+    }
+    store.save(merged.clone()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(merged));
+
+    let board = json!({"app":"FNS","format":"fns-board","version":2,"board":backup["boards"][0]});
+    assert!(validate_export_board(&board).is_ok());
+    let untagged = json!({"app":"FNS","board":board["board"]});
+    assert!(validate_export_board(&untagged).is_err());
+    assert!(
+        store
+            .import(json!({"boards":[]}), untagged, "Board".into(), 0.0, 0.0)
+            .is_err()
+    );
+    let copied = store
+        .import(
+            json!({"boards":[]}),
+            board.clone(),
+            "Board".into(),
+            0.0,
+            0.0,
+        )
+        .unwrap();
+    assert_eq!(
+        copied["boards"][0]["notes"][0]["slides"],
+        original["slides"]
+    );
+    assert!(copied["settings"].is_null());
+    let mut malformed = board;
+    malformed["board"]["notes"][0]["slides"][0]["title"] = json!("🧪".repeat(161));
+    assert!(validate_export_board(&malformed).is_err());
 }

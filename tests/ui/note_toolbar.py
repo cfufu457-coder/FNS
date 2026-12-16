@@ -15,7 +15,7 @@ from studio import mount
 PRIMARY = ["bold", "italic", "underline", "h1", "marker", "todo", "bullets", "paste"]
 TEXT = ["bold", "italic", "underline", "strike", "h1", "h2", "align-left", "align-center",
         "align-right", "larger", "smaller", "ink"]
-INSERT = ["todo", "calendar", "photo", "paste", "diary", "divider", "quote"]
+INSERT = ["todo", "calendar", "photo", "paste", "diary", "divider", "quote", "edit"]
 STYLE = ["marker", "bullets", "numbered"]
 PIXEL = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
@@ -75,6 +75,10 @@ def desktop(browser, html, host, dims, reduced):
         assert sorted(icons(tools.locator(".nfb:not(#nfMoreTools)"))) == sorted(TEXT+INSERT+STYLE)
         assert sorted(icons(pop.locator(".nfb"))) == sorted(set(TEXT+INSERT+STYLE)-set(PRIMARY))
         expect(pop.locator(".nf-overflow-group")).to_have_count(2)
+        drawing=pop.get_by_role("button", name="Рисунок", exact=True, include_hidden=True)
+        expect(drawing).to_have_count(1)
+        expect(drawing).to_have_attribute("data-fns-icon", "edit")
+        expect(drawing).to_be_hidden()
 
         def tool(icon):
             return tools.locator(f".nfb[data-fns-icon={icon}]")
@@ -185,6 +189,17 @@ def desktop(browser, html, host, dims, reduced):
         k.press("Escape")
         expect(more).to_be_focused()
 
+        # Drawing is reached from the actual disclosure, not its global API.
+        more.press("Enter")
+        expect(drawing).to_be_visible()
+        drawing.press("Enter")
+        expect(v("#fnsNoteDrawCanvas")).to_be_focused()
+        expect(pop).to_be_hidden()
+        k.press("Escape")
+        expect(v("#fnsNoteDrawDialog")).to_be_hidden()
+        expect(more).to_be_focused()
+        expect(v("#noteFocus")).to_be_visible()
+
         # A nested picker owns Escape; it does not close the note or steal the
         # following editor toggle lifecycle.
         select_word(editor,"Гамма")
@@ -220,6 +235,13 @@ def mobile(browser,html):
         assert sorted(icons(v("#nfTools .nfb"))) == sorted(TEXT+INSERT+STYLE)
         assert icons(v("#nfTools .nf-grp").nth(2).locator(".nfb")) == STYLE
         v("#nfDock [data-group=insert]").tap()
+        drawing=v("#nfTools .nf-grp:visible").get_by_role("button", name="Рисунок", exact=True)
+        expect(drawing).to_have_attribute("data-fns-icon", "edit")
+        drawing.tap()
+        expect(v("#fnsNoteDrawDialog")).to_be_visible()
+        assert page.evaluate("window.__fnsBackNative()")
+        expect(v("#fnsNoteDrawDialog")).to_be_hidden()
+        expect(v("#noteFocus")).to_be_visible()
         v("#nfTools [data-fns-icon=calendar]").tap()
         expect(editor).to_contain_text("16 декабря 2026")
         assert page.evaluate("window.__fnsBackNative()")

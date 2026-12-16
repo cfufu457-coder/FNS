@@ -191,7 +191,11 @@ def check_board(page, legacy):
     vis = page.locator
     note = vis(".note").first
     x = note.bounding_box()["x"]
-    drag(page, note.locator(".head"), -330, -100, 0.88)
+    if legacy:
+        drag(page, note.locator(".head"), -330, -100, 0.88)
+    else:
+        # The card color button now occupies the right end of the header.
+        drag(page, note.locator(".stamp"), -330, -100)
     assert note.bounding_box()["x"] < x - 300
     width = note.bounding_box()["width"]
     drag(page, note.locator(".rs"), 40, 35)
@@ -221,7 +225,10 @@ def check_board(page, legacy):
     vis("#link").click()
     line = vis("#lines line")
     x = float(line.get_attribute("x2"))
-    drag(page, vis(".note .head").nth(1), 66, 30, 0.88)
+    if legacy:
+        drag(page, vis(".note .head").nth(1), 66, 30, 0.88)
+    else:
+        drag(page, vis(".note .stamp").nth(1), 66, 30)
     assert float(line.get_attribute("x2")) > x + 50
     vis("#search").fill("улИка")
     expect(vis(".note.found")).to_have_count(1)

@@ -106,6 +106,8 @@
       native: !!transport,
       platform,
       openFontCatalog: () => post('fontCatalog'),
+      listSystemFonts: () => platform === 'windows' ? post('listSystemFonts') : Promise.resolve([]),
+      onSystemFontsChanged: fn => on('fontsChanged', fn),
       openCreatorTwitch: () => post('openCreatorTwitch'),
       openBrowser: () => {
         if (platform==='android') {

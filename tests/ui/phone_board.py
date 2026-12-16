@@ -67,9 +67,12 @@ def run(browser, width):
     sheet=l('#phoneNoteSheet')
     expect(sheet).to_be_visible()
     l('#phoneNoteSheet .sheetColors button').nth(3).tap()
-    assert p.evaluate("state.notes[0].bg")=='#f59e0b'
+    assert p.evaluate("state.notes[0].flag")=='#f59e0b'
+    assert p.evaluate("state.notes[0].bg") is None
+    assert p.evaluate("Object.hasOwn(state.notes[0],'cardColor') && state.notes[0].cardColor===null")
     l('.phoneOptions').tap()
     l('#phoneNoteSheet .sheetColors button').last.tap()
+    assert p.evaluate("state.notes[0].flag") is None
     assert p.evaluate("state.notes[0].bg") is None
     l('.phoneOptions').tap()
     assert p.evaluate('window.__fnsBackNative()')

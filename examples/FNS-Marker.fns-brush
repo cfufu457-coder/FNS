@@ -1,0 +1,9 @@
+{
+  "format": "fns.brush",
+  "version": 1,
+  "brush": "marker",
+  "width": 20,
+  "opacity": 32,
+  "stabilizer": 24,
+  "pressure": false
+}

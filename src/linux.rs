@@ -563,6 +563,10 @@ unsafe fn handle(h: &Host, act: Action) {
                 null_mut(),
             );
         },
+        Action::ListSystemFonts { id } => h
+            .app
+            .borrow_mut()
+            .platform_result(id, Ok(serde_json::json!([]))),
         Action::OpenCreatorTwitch => unsafe {
             let _ = g_app_info_launch_default_for_uri(
                 c"https://www.twitch.tv/cfufix_ktf".as_ptr(),

@@ -1,0 +1,79 @@
+/* Presentation editing is a separate, local pane; never restyle note HTML. */
+#fnsPresentation[hidden],#fnsSlideConfirm[hidden]{display:none!important}
+#fnsPresentation{
+ --ps-bg:var(--des-base,var(--at-base,#191d27));--ps-panel:var(--des-panel,var(--at-panel,#222937));
+ --ps-paper:var(--des-card,var(--at-raised,#2c3444));--ps-ink:var(--des-text,var(--at-ink,#fff));
+ --ps-sub:var(--des-muted,var(--at-sub,#b8c2d3));--ps-line:var(--des-border,var(--at-border,#4a5569));
+ --ps-accent:var(--des-accent,var(--at-sun,#ffc887));
+ display:grid;grid-template-columns:minmax(150px,208px) minmax(0,1fr);
+ width:100%;flex:1;min-width:0;min-height:0;overflow:hidden;
+ color:var(--ps-ink);background:var(--ps-bg);
+}
+#noteFocus.pocket #fnsPresentation{grid-area:2/1/4/-1}
+#fnsPresentation .ps-sidebar{
+ display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;
+ padding:12px;border-inline-end:1px solid var(--ps-line);background:var(--ps-panel);
+}
+#fnsPresentation h2{margin:0 0 2px;font-size:15px;line-height:1.35}
+#fnsSlideList{
+ list-style:none;padding:0 2px 6px;margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ display:flex;flex-direction:column;gap:7px;scroll-padding-block:6px
+}
+#fnsSlideList>li{flex:none;min-width:0}
+#fnsPresentation :is(.ps-control,.ps-tile){
+ color:var(--ps-ink);font:inherit;font-size:13px;
+ border:1px solid var(--ps-line);border-radius:8px;background:var(--ps-panel);cursor:pointer;
+}
+#fnsPresentation .ps-control{min-height:40px;padding:6px 9px;white-space:normal}
+#fnsPresentation .ps-control:hover:not(:disabled),#fnsPresentation .ps-tile:hover{background:var(--ps-paper)}
+#fnsPresentation .ps-control:disabled{opacity:.55;cursor:default}
+#fnsPresentation .ps-tile{
+ display:flex;align-items:center;text-align:start;gap:7px;width:100%;min-height:44px;padding:5px 7px;
+}
+#fnsPresentation .ps-tile[aria-current=true]{border-color:var(--ps-accent);background:var(--ps-paper)}
+#fnsPresentation .ps-number{
+ flex:0 0 24px;text-align:center;border-radius:4px;padding-block:4px;
+ background:var(--ps-paper);font-size:12px
+}
+#fnsPresentation .ps-slide-title{
+ display:-webkit-box;min-width:0;overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical
+}
+#fnsPresentation .ps-stage{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+#fnsPresentation .ps-toolbar,#fnsSlideConfirm{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 12px;
+ border-bottom:1px solid var(--ps-line);background:var(--ps-panel)
+}
+#fnsSlidePosition{margin-inline-end:auto;color:var(--ps-sub);font-variant-numeric:tabular-nums}
+#fnsSlideConfirm span{margin-inline-end:auto;min-width:0;overflow-wrap:anywhere}
+#fnsPresentation .ps-stage-scroll{
+ flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(10px,2.4vw,25px);
+}
+#fnsSlideCard{
+ display:flex;flex-direction:column;box-sizing:border-box;gap:7px;min-width:0;
+ width:min(100%,790px);min-height:240px;aspect-ratio:16/9;margin:auto;
+ padding:clamp(14px,3vw,34px);border:1px solid var(--ps-line);border-top:4px solid var(--ps-accent);
+ border-radius:12px;background:var(--ps-paper);box-shadow:0 12px 30px #03060a35;
+}
+#fnsPresentation .ps-field-label{font-size:12px;color:var(--ps-sub);font-weight:600}
+#fnsSlideTitle,#fnsSlideBody{
+ box-sizing:border-box;width:100%;min-width:0;padding:7px 9px;
+ font:inherit;font-size:16px;line-height:1.45;color:var(--ps-ink);background:var(--ps-panel);
+ border:1px solid var(--ps-line);border-radius:7px;
+}
+#fnsSlideTitle{font-size:clamp(18px,3vw,27px);font-weight:700}
+#fnsSlideBody{flex:1;min-height:120px;resize:vertical;overflow:auto;tab-size:2}
+#fnsPresentation :is(button,input,textarea):focus-visible{outline:2px solid var(--ps-accent);outline-offset:-1px}
+#fnsSlideStatus:not(:empty){padding:4px 12px;color:var(--ps-sub);font-size:12px}
+@media(max-width:640px){
+ #fnsPresentation{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #fnsPresentation .ps-sidebar{
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;
+  border-inline-end:0;border-bottom:1px solid var(--ps-line);padding:7px 9px
+ }
+ #fnsSlideList{grid-column:1/-1;flex-direction:row;scroll-padding-inline:6px}
+ #fnsSlideList>li{width:128px}
+ #fnsPresentation .ps-toolbar,#fnsSlideConfirm{padding:6px 8px}
+ #fnsSlideCard{aspect-ratio:auto}
+}
+@media(any-pointer:coarse){#fnsPresentation .ps-control{min-height:44px}}

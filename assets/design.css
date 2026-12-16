@@ -180,21 +180,30 @@ html[data-fns-design] body #fnsQuickNote #quickSave.btn{
 html[data-fns-design] body[data-note-font=custom] :is(#nfEditor,.note .editor,.fns-preview-copy){
  font-family:var(--fns-note-font),var(--des-font)!important
 }
+#fnsNoteFontLabel{
+ display:grid;gap:4px;min-width:0;max-width:100%;
+ color:var(--des-text,#f0e9fb);font:500 12px/1.35 var(--des-font,system-ui)
+}
+#fnsNoteFont{
+ width:100%;min-width:0;min-height:36px;padding:5px 7px;
+ color:var(--des-text,#f0e9fb);background:var(--des-panel,#261941);
+ border:1px solid var(--des-border,#9777cb);border-radius:8px;font:inherit
+}
 
 /* Classic's purple settings and mobile board must not sit on a custom
    palette. Keep explicit note colours and their editor markup intact. */
 html[data-fns-design] body.atlas #wrap{background:transparent}
-html[data-fns-design] body.atlas #board .note:not([style*="background"]){
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]){
  background:var(--des-note);background-color:var(--des-note)!important;
  color:var(--fns-design-note-ink);border-radius:var(--des-r)
 }
-html[data-fns-design] body.atlas #board .note:not([style*="background"]) :is(.editor,.stamp,.mini:not([data-arm="1"],.active)){
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]) :is(.editor,.stamp,.mini:not([data-arm="1"],.active)){
  color:var(--fns-design-note-ink);text-shadow:none
 }
-html[data-fns-design] body.atlas #board .note:not([style*="background"]) .head::before{
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]) .head::before{
  background:var(--fns-design-note-ink);opacity:.4
 }
-html[data-fns-design] body.atlas #board .note:not([style*="background"]) .rs::after{border-color:var(--fns-design-note-ink)}
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]) .rs::after{border-color:var(--fns-design-note-ink)}
 html[data-fns-design] body.atlas :is(#themePanel .tp-row,#themePanel summary,#guideBody,#fnsNotes .fns-note-group h3){
  color:var(--des-text)
 }

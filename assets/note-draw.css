@@ -1,0 +1,55 @@
+/* Drawing is a device-size dialog, independent of board pan and zoom. */
+body.atlas #fnsNoteDrawDialog{
+ box-sizing:border-box;width:min(720px,calc(100vw - 20px));max-width:none;
+ max-height:calc(var(--fns-view-height,100vh) - 20px);max-height:calc(var(--fns-view-height,100dvh) - 20px);
+ margin:auto;padding:clamp(11px,3vw,19px);border:1px solid var(--at-border);border-radius:var(--at-radius);
+ color:var(--at-ink);background:var(--at-panel);box-shadow:0 16px 55px #05080f80;
+ font:500 calc(13px * var(--des-scale,1))/1.4 var(--at-font);overflow:auto;overscroll-behavior:contain;
+}
+body.atlas #fnsNoteDrawDialog[open]{display:grid;gap:10px}
+body.atlas #fnsNoteDrawDialog:not([open]){display:none}
+body.atlas #fnsNoteDrawDialog::backdrop{background:#080b1288}
+body.atlas #fnsNoteDrawDialog :is(header,footer){
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+body.atlas #fnsNoteDrawDialog h2{
+ margin:0;font:700 calc(18px * var(--des-scale,1))/1.25 var(--at-font);overflow-wrap:anywhere
+}
+body.atlas #fnsNoteDrawDialog :is(p,output){margin:0;color:var(--at-sub);overflow-wrap:anywhere}
+body.atlas #fnsNoteDrawDialog output:empty{display:none}
+body.atlas #fnsNoteDrawTools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+body.atlas #fnsNoteDrawDialog :is(button,input[type=color]){
+ min-height:40px;padding:6px 9px;border:1px solid var(--at-border);border-radius:min(8px,var(--at-radius));
+ color:var(--at-ink);background:var(--at-raised);cursor:pointer;white-space:normal
+}
+body.atlas #fnsNoteDrawDialog button{font:650 calc(12px * var(--des-scale,1))/1.35 var(--at-font);overflow-wrap:anywhere}
+body.atlas #fnsNoteDrawDialog button:disabled{opacity:.55;cursor:default}
+body.atlas #fnsNoteDrawDialog button:not(:disabled):hover{background:var(--at-hover)}
+body.atlas #fnsNoteDrawDialog button[aria-pressed=true],body.atlas #fnsNoteDrawDialog #fnsNoteDrawInsert{
+ background:var(--at-sun);color:var(--at-on);border-color:var(--at-sun)
+}
+body.atlas #fnsNoteDrawDialog :is(button,input,canvas):focus-visible{outline:2px solid var(--at-sun);outline-offset:1px}
+body.atlas #fnsNoteDrawDialog label{display:inline-flex;align-items:center;gap:6px;min-width:0}
+body.atlas #fnsNoteDrawDialog input{accent-color:var(--at-sun)}
+body.atlas #fnsNoteDrawDialog input[type=color]{min-width:42px;width:42px;padding:4px}
+body.atlas #fnsNoteDrawDialog input[type=range]{width:clamp(64px,18vw,112px)}
+body.atlas #fnsNoteDrawDialog input[type=checkbox]{width:19px;height:19px;margin:0}
+body.atlas #fnsNoteDrawStage{
+ position:relative;box-sizing:border-box;width:min(100%,640px,max(210px,calc((var(--fns-view-height,100vh) - 175px) * 1.6)));
+ width:min(100%,640px,max(210px,calc((var(--fns-view-height,100dvh) - 175px) * 1.6)));
+ aspect-ratio:8/5;margin-inline:auto;border:1px solid var(--at-border);border-radius:7px;
+ background:repeating-conic-gradient(#e2e5eb 0 25%,#fafbfc 0 50%) 0 0/24px 24px
+}
+body.atlas #fnsNoteDrawStage[data-opaque=true]{background:#fff}
+body.atlas #fnsNoteDrawCanvas{
+ position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:inherit;
+ touch-action:none;user-select:none;cursor:crosshair
+}
+body.atlas #fnsNoteDrawCursor{
+ position:absolute;width:13px;height:13px;border:2px solid #fff;box-shadow:0 0 0 1px #111;border-radius:50%;
+ pointer-events:none;transform:translate(-50%,-50%)
+}
+body.atlas #fnsNoteDrawCursor[data-pen=true]{background:#171923}
+@media(any-pointer:coarse){
+ body.atlas #fnsNoteDrawDialog :is(button,input[type=color]){min-height:44px}
+}

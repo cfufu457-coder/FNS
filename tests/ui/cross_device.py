@@ -206,10 +206,10 @@ def run(project,exe):
             assert deadline["noteId"]==nb["notes"][0]["id"]
             assert n["settings"]["customFont"]==state["settings"]["customFont"]
             assert n["theme"]["thread"]=="#b95d8c"
-            expect(mobile_page.locator("body")).to_have_attribute("data-note-font","custom")
+            expect(mobile_page.locator("#fontChoice")).to_have_value("custom")
             mobile_page.reload()
             expect(mobile_page.locator(".bcard")).to_have_count(2)
-            expect(mobile_page.locator("body")).to_have_attribute("data-note-font","custom")
+            expect(mobile_page.locator("#fontChoice")).to_have_value("custom")
             newer_backup=transfer_out(mobile_page,phone)
             tap(mobile_page,"#fnsPhoneSettingsClose")
             expect(mobile_page.locator("#themePanel")).not_to_be_visible()

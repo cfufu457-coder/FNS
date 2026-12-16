@@ -58,6 +58,10 @@ fn main() -> Result<(), String> {
                     app.platform_result(id, Ok(serde_json::Value::Null));
                 }
                 Action::OpenFontCatalog => summary = "catalog", // Test never opens a browser.
+                Action::ListSystemFonts { id } => {
+                    summary = "system-fonts";
+                    app.platform_result(id, Ok(json!([])));
+                }
                 Action::OpenCreatorTwitch => summary = "creator", // Test never opens a browser.
                 Action::Autostart { id, change } => {
                     summary = "autostart";
@@ -80,6 +84,8 @@ fn main() -> Result<(), String> {
                     // Simulate file dialog output with only the temporary test directory.
                     let extension = if name.ends_with(".fns-backup.json") {
                         "fns-backup.json"
+                    } else if name.ends_with(".fns-note.json") {
+                        "fns-note.json"
                     } else if name.ends_with(".fns.json") {
                         "fns.json"
                     } else {
@@ -89,7 +95,15 @@ fn main() -> Result<(), String> {
                     };
                     assert!(matches!(
                         extension,
-                        "fns.json" | "fns-backup.json" | "pdf" | "docx" | "pptx" | "txt" | "md"
+                        "fns.json"
+                            | "fns-note.json"
+                            | "fns-backup.json"
+                            | "fns-brush"
+                            | "pdf"
+                            | "docx"
+                            | "pptx"
+                            | "txt"
+                            | "md"
                     ));
                     let local = format!("export.{extension}");
                     app.export_to(id, Some(dir.join(&local)), bytes);

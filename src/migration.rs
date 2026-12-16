@@ -14,12 +14,18 @@ const MAX_LINKS: usize = 100_000;
 const LIMIT: f64 = 10_000_000.0;
 const MAX_PLANNER: usize = 2048;
 const MAX_FONT_BYTES: usize = 4 * 1024 * 1024;
+const MAX_SLIDES: usize = 40;
+const MAX_SLIDE_TITLE: usize = 160;
+const MAX_SLIDE_BODY: usize = 8000;
 // Give dates at the edge of supported civil years room for every time zone.
 const MIN_DATE_MS: i64 = 946_598_400_000;
 const MAX_DATE_MS: i64 = 7_258_204_800_000;
 pub(super) const WORKSPACE_FORMAT: &str = "fns-workspace";
 const WORKSPACE_V1: u64 = 1;
 const WORKSPACE_V2: u64 = 2;
+const WORKSPACE_V3: u64 = 3;
+const BOARD_FORMAT: &str = "fns-board";
+const BOARD_V2: u64 = 2;
 #[path = "daily_transfer.rs"]
 mod daily;
 
@@ -44,6 +50,11 @@ const PORTABLE_SETTINGS: &[&str] = &[
     "dailyMode",
     "hotkeys",
     "quickBoardId",
+    "defaultEditorMode",
+    "defaultExportFormat",
+    "defaultNoteTemplate",
+    "defaultNotePaperLines",
+    "defaultCardColor",
 ];
 
 const HOTKEY_DEFAULTS: &[(&str, &str)] = &[
@@ -333,11 +344,48 @@ fn validate_font(settings: &Value) -> Checked<()> {
     Ok(())
 }
 
+// Match interchange.js. Adding a reader for a new field is not enough:
+// older apps must reject enriched copies rather than open and strip them.
+fn board_needs_rich_transfer(board: &Value) -> bool {
+    board.get("sketchLayers").is_some()
+        || board["sketch"].as_array().is_some_and(|strokes| {
+            strokes.iter().any(|stroke| {
+                ["brush", "opacity", "pressure", "fill", "layer", "tip"]
+                    .iter()
+                    .any(|key| stroke.get(key).is_some())
+            })
+        })
+        || board["notes"].as_array().is_some_and(|notes| {
+            notes.iter().any(|note| {
+                note["editorMode"].as_str() == Some("presentation")
+                    || ["slides", "cardColor", "fontStyle", "exportFormat"]
+                        .iter()
+                        .any(|key| note.get(key).is_some())
+            })
+        })
+}
+
+fn workspace_needs_rich_transfer(workspace: &Value) -> bool {
+    workspace["settings"]["defaultEditorMode"].as_str() == Some("presentation")
+        || [
+            "defaultExportFormat",
+            "defaultNoteTemplate",
+            "defaultNotePaperLines",
+            "defaultCardColor",
+        ]
+        .iter()
+        .any(|key| workspace["settings"].get(key).is_some())
+        || workspace["boards"]
+            .as_array()
+            .is_some_and(|boards| boards.iter().any(board_needs_rich_transfer))
+}
+
 pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
     let version = value["version"].as_u64();
     if value["app"].as_str() != Some("FNS")
         || value["format"].as_str() != Some(WORKSPACE_FORMAT)
-        || !matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2))
+        || !matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3))
+        || (version != Some(WORKSPACE_V3) && workspace_needs_rich_transfer(value))
         || (version == Some(WORKSPACE_V1) && daily::contains_content(&value["days"]))
         || value.get("board").is_some()
         || value.get("notes").is_some()
@@ -399,6 +447,31 @@ fn restore_settings(current: &mut Value, imported: Value) {
     }
 }
 
+fn is_editor_mode(value: &Value) -> bool {
+    matches!(value.as_str(), Some("document" | "presentation"))
+}
+
+fn is_export_format(value: &Value) -> bool {
+    matches!(value.as_str(), Some("docx" | "pptx" | "pdf" | "txt" | "md"))
+}
+
+fn validate_note_slides(note: &Value) -> Checked<()> {
+    for slide in rows(note, "slides", false, MAX_SLIDES)? {
+        object(slide)?;
+        if slide.as_object().is_none_or(|fields| fields.len() != 2)
+            || slide["title"]
+                .as_str()
+                .is_none_or(|s| s.chars().count() > MAX_SLIDE_TITLE)
+            || slide["body"]
+                .as_str()
+                .is_none_or(|s| s.chars().count() > MAX_SLIDE_BODY)
+        {
+            return Err("Неверное содержимое слайда FNS".into());
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn validate(data: &Value) -> Checked<()> {
     object(data)?;
     typed(data, &["settings", "theme"], Value::is_object)?;
@@ -411,6 +484,32 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
         })?;
         validate_assistant_profile(&settings["assistantProfile"])?;
         typed(settings, &["lang"], Value::is_string)?;
+        typed(settings, &["defaultEditorMode"], is_editor_mode)?;
+        typed(settings, &["defaultExportFormat"], is_export_format)?;
+        typed(settings, &["defaultNoteTemplate"], |v| {
+            matches!(
+                v.as_str(),
+                Some(
+                    "purple"
+                        | "paper"
+                        | "night"
+                        | "sunset"
+                        | "forest"
+                        | "ocean"
+                        | "rose"
+                        | "minimal"
+                        | "vintage"
+                )
+            )
+        })?;
+        typed(settings, &["defaultNotePaperLines"], Value::is_boolean)?;
+        typed(settings, &["defaultCardColor"], |v| {
+            v.as_str().is_some_and(|s| {
+                s.len() == 7
+                    && s.starts_with('#')
+                    && s.as_bytes()[1..].iter().all(|b| b.is_ascii_hexdigit())
+            })
+        })?;
         typed(settings, &["appOpacity", "bgOpacity"], geometry)?;
         typed(
             settings,
@@ -462,12 +561,19 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
 // A single board goes through the same checks as a full workspace. Otherwise
 // an apparently successful export can leave its owner with an unusable copy.
 pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
-    if content["app"].as_str() != Some("FNS")
-        || content.as_object().is_none_or(|fields| fields.len() != 2)
-    {
+    let board = &content["board"];
+    let versioned = content.get("format").is_some() || content.get("version").is_some();
+    let valid_envelope = if versioned {
+        content["format"].as_str() == Some(BOARD_FORMAT)
+            && content["version"].as_u64() == Some(BOARD_V2)
+            && content.as_object().is_some_and(|fields| fields.len() == 4)
+    } else {
+        !board_needs_rich_transfer(board)
+            && content.as_object().is_some_and(|fields| fields.len() == 2)
+    };
+    if content["app"].as_str() != Some("FNS") || !valid_envelope {
         return Err("Не удалось подготовить доску.".into());
     }
-    let board = &content["board"];
     object(board)?;
     validate_board(board)?;
     Ok(())
@@ -491,6 +597,16 @@ fn validate_board(board: &Value) -> Checked<usize> {
         typed(note, &["x", "y", "w", "h", "rot"], geometry)?;
         typed(note, &["created", "updated"], Value::is_number)?;
         typed(note, &["paperLines", "exp", "paper"], Value::is_boolean)?;
+        typed(note, &["cardColor"], |color| {
+            color.as_str().is_some_and(|s| {
+                s.len() == 7
+                    && s.starts_with('#')
+                    && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
+            })
+        })?;
+        typed(note, &["editorMode"], is_editor_mode)?;
+        typed(note, &["exportFormat"], is_export_format)?;
+        validate_note_slides(note)?;
         for image in rows(note, "imgs", false, 4096)? {
             object(image)?;
             typed(image, &["id", "src", "align"], Value::is_string)?;
@@ -516,6 +632,37 @@ fn validate_sketch(board: &Value) -> Checked<()> {
         v.as_f64()
             .is_some_and(|n| n.fract() == 0.0 && (low..=high).contains(&n))
     };
+    let invalid = || "Повреждён рисунок на доске. Проверь файл FNS.".to_owned();
+    let mut layer_ids = HashSet::new();
+    if let Some(raw) = board.get("sketchLayers") {
+        let layers = raw
+            .as_array()
+            .filter(|l| (1..=8).contains(&l.len()))
+            .ok_or_else(invalid)?;
+        for layer in layers {
+            object(layer)?;
+            let id = layer["id"]
+                .as_f64()
+                .filter(|&n| n.fract() == 0.0 && (0.0..=63.0).contains(&n))
+                .ok_or_else(invalid)? as u8;
+            let name = layer["name"].as_str().ok_or_else(invalid)?;
+            if !layer_ids.insert(id)
+                || !layer["visible"].is_boolean()
+                || name.trim().is_empty()
+                || name.chars().count() > 40
+                || name.chars().any(|c| {
+                    c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+                })
+            {
+                return Err(invalid());
+            }
+        }
+        if !layer_ids.contains(&0) {
+            return Err(invalid());
+        }
+    } else {
+        layer_ids.insert(0);
+    }
     let mut total = 0;
     for stroke in rows(board, "sketch", false, MAX_STROKES)? {
         object(stroke)?;
@@ -526,7 +673,27 @@ fn validate_sketch(board: &Value) -> Checked<()> {
             Some("line" | "rect" | "ellipse") => points.len() == 2,
             _ => false,
         };
+        let kind = stroke["type"].as_str();
+        let style_ok = stroke.get("layer").is_none_or(|v| {
+            int(v, 0.0, 63.0) && v.as_f64().is_some_and(|n| layer_ids.contains(&(n as u8)))
+        }) && stroke.get("opacity").is_none_or(|v| int(v, 10.0, 100.0))
+            && stroke.get("tip").is_none_or(|v| {
+                kind == Some("pen") && matches!(v.as_str(), Some("round" | "flat" | "square"))
+            })
+            && stroke.get("brush").is_none_or(|v| {
+                kind == Some("pen") && matches!(v.as_str(), Some("solid" | "marker" | "pencil"))
+            })
+            && stroke
+                .get("fill")
+                .is_none_or(|v| matches!(kind, Some("rect" | "ellipse")) && v.is_boolean())
+            && stroke.get("pressure").is_none_or(|v| {
+                kind == Some("pen")
+                    && v.as_array().is_some_and(|samples| {
+                        samples.len() == points.len() && samples.iter().all(|n| int(n, 0.0, 100.0))
+                    })
+            });
         if !correct_count
+            || !style_ok
             || total > MAX_POINTS
             || !int(&stroke["width"], 1.0, 32.0)
             || !stroke["color"].as_str().is_some_and(|color| {
@@ -690,14 +857,22 @@ pub(super) fn merge(
     {
         return Err("Ожидался файл FNS".into());
     }
-    let versioned = incoming.get("format").is_some() || incoming.get("version").is_some();
-    if versioned {
+    let tagged = incoming.get("format").is_some() || incoming.get("version").is_some();
+    let versioned_board = incoming["format"].as_str() == Some(BOARD_FORMAT);
+    let versioned = tagged && !versioned_board;
+    if versioned_board {
+        validate_board_export(&incoming)?;
+    } else if versioned {
         // Device-only behavior in an old or hand-edited backup is neither
         // restored nor allowed to make valid portable records inaccessible.
         if let Some(settings) = incoming.get_mut("settings").and_then(Value::as_object_mut) {
             settings.retain(|key, _| PORTABLE_SETTINGS.contains(&key.as_str()));
         }
         validate_workspace_file(&incoming)?;
+    } else if workspace_needs_rich_transfer(&incoming)
+        || board_needs_rich_transfer(incoming.get("board").unwrap_or(&incoming))
+    {
+        return Err("Неизвестная версия рабочего пространства FNS".into());
     }
     let has_group = incoming.get("boards").is_some();
     let has_single = incoming.get("board").is_some();
@@ -843,7 +1018,10 @@ pub(super) fn merge(
             &note_ids,
             &prefix,
         )?;
-        if incoming["version"].as_u64() == Some(WORKSPACE_V2) {
+        if matches!(
+            incoming["version"].as_u64(),
+            Some(WORKSPACE_V2 | WORKSPACE_V3)
+        ) {
             daily::merge(&mut current, incoming["days"].take())?;
         }
         if fresh {

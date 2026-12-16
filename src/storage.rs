@@ -126,6 +126,27 @@ pub fn validate_export_board(value: &Value) -> Result<(), String> {
     migration::validate_board_export(value)
 }
 
+/// Validate an isolated note using the same rules as a durable workspace.
+/// Move its body for validation instead of cloning a potentially large image.
+pub fn validate_export_note(value: &mut Value) -> Result<(), String> {
+    if value.as_object().is_none_or(|record| record.len() != 4)
+        || value["app"].as_str() != Some("FNS")
+        || value["format"].as_str() != Some("fns-note")
+        || value["version"].as_u64() != Some(1)
+        || !value["note"].is_object()
+    {
+        return Err("Не удалось подготовить заметку.".into());
+    }
+    let mut unit = serde_json::json!({
+        "boards":[{"id":"portable-note","notes":[null],"links":[]}],
+        "boardLinks":[]
+    });
+    unit["boards"][0]["notes"][0] = value["note"].take();
+    let outcome = migration::validate(&unit);
+    value["note"] = unit["boards"][0]["notes"][0].take();
+    outcome
+}
+
 pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let name = path
         .file_name()
@@ -155,6 +176,11 @@ pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
         "docx" => office(b"word/document.xml"),
         "pptx" => office(b"ppt/presentation.xml"),
         "txt" | "md" => std::str::from_utf8(bytes).is_ok(),
+        "fns-brush" => {
+            bytes.len() <= 4096
+                && serde_json::from_slice::<Value>(bytes)
+                    .is_ok_and(|v| crate::exports::brush_export(&v).is_ok())
+        }
         _ => false,
     };
     if !valid {

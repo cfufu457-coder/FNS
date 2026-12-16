@@ -1,0 +1,29 @@
+/* Keep the mode switch in the same header on both editor surfaces. */
+#fnsNoteEditorMode,#fnsNewNoteDefaults select{
+ max-width:100%;min-height:36px;padding:4px 8px;border:1px solid var(--at-border,#675486);
+ border-radius:var(--at-radius,10px);background:var(--at-raised,#281d39);
+ color:var(--at-ink,#f6efff);font:600 12px/1.35 var(--at-font,system-ui,sans-serif);
+}
+#fnsNoteEditorMode:focus-visible,#fnsNewNoteDefaults :is(select,input,summary):focus-visible{
+ outline:2px solid var(--at-sun,#ffd27e);outline-offset:1px
+}
+.fns-note-mode-pref{flex-wrap:wrap}
+#fnsNewNoteDefaults select{min-height:42px}
+#fnsNewNoteDefaults{
+ border:1px solid var(--at-border,#675486);border-radius:var(--at-radius,10px);padding:4px 9px
+}
+#fnsNewNoteDefaults summary{cursor:pointer;padding:7px 3px}
+#fnsNewNoteDefaults [hidden]{display:none!important}
+#fnsDefaultCardColor{width:44px;min-height:36px}
+#noteFocus.pocket #nfTop{
+ grid-template-columns:48px minmax(78px,108px) minmax(0,1fr) auto auto
+}
+#noteFocus.pocket #fnsNoteEditorMode{
+ grid-column:2;grid-row:1/3;min-height:44px;width:100%;min-width:0;padding:4px 3px
+}
+#noteFocus.pocket #nfTop :is(#nfTitle,#nfStats){grid-column:3}
+#noteFocus.pocket #nfTop #planner-launch-nfTop{grid-column:4}
+#noteFocus.pocket #nfTop #fnsDocNote{grid-column:5}
+#noteFocus[data-fns-presentation] :is(#nfScroll,#nfTools,#nfTplPanel,#nfDock,#atlasPaperToggle,#atlasPaperEdge,#planner-launch-nfTop,#nfStats){
+ display:none!important
+}

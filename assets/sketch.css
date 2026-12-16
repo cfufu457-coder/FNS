@@ -45,3 +45,16 @@ body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools .sket
 #fnsSketchTools{inset-inline-start:50%;inset-inline-end:auto;transform:translateX(-50%);width:max-content}
 #fnsSketchTools button[data-sketch=tool]{justify-self:center}
 #wrap.sketch-engaged #phoneBlank,#wrap.has-sketch #phoneBlank{display:none!important}
+#fnsSketchTools .sketch-brush-settings{gap:6px 12px;max-width:min(100%,520px);justify-content:flex-start}
+#fnsSketchTools .sketch-brush-settings label{display:flex;align-items:center;gap:6px;min-height:34px}
+#fnsSketchTools .sketch-brush-settings input[type=range]{width:70px;accent-color:var(--des-accent,#ffd27e)}
+#fnsSketchTools .sketch-brush-settings select{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:3px}
+#fnsSketchBrushImport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
+#fnsSketchLayers>button{padding-inline:7px;min-height:36px;font:inherit;border-color:var(--des-border,#3b4150)}
+#fnsSketchLayerName{width:min(118px,35vw);min-height:34px;background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
+#fnsSketchBrushExport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
+#fnsSketchBrushName{width:min(112px,32vw);background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
+/* The dock uses one bounded track; popovers cannot widen the canvas toolbar. */
+#fnsSketchTools{width:min(780px,calc(100% - 20px));grid-template-columns:minmax(0,1fr);justify-items:center}
+#fnsSketchTools .sketch-tool-row{min-width:0;justify-self:center}
+@media (max-width:540px){#fnsSketchTools{width:calc(100% - 12px)}}

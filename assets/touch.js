@@ -259,6 +259,7 @@
     }
     row(T('nfOpen'),'edit',()=>open.click());
     row(T('photo'),'photo',()=>photo.click());
+    if(window.fnsCardColor)row(window.fnsCardColor.label(),'palette',()=>window.fnsCardColor.open(n,card.querySelector('.phoneOptions')));
     row(card.classList.contains('markmode')?T('ok'):msg(4),'pin',()=>marks.click());
     const links=state.links.filter(edge=>edge.includes(n.id));
     if(links.length){

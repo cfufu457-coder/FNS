@@ -2,6 +2,76 @@
 (() => {
   'use strict';
   const kinds=new Set(['pen','line','rect','ellipse']);
+  const brushKinds=['solid','marker','pencil'];
+  const brushTips=['round','flat','square'];
+  const brushNameOk=n=>typeof n==='string'&&n.trim().length>0&&[...n].length<=60&&
+    !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(n);
+
+  const brushPresets=Object.freeze({
+    solid:Object.freeze({brush:'solid',width:4,opacity:100,stabilizer:20,pressure:true}),
+    marker:Object.freeze({brush:'marker',width:17,opacity:36,stabilizer:16,pressure:false}),
+    pencil:Object.freeze({brush:'pencil',width:4,opacity:72,stabilizer:8,pressure:true})
+  });
+  const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  function cleanBrushPreset(v){
+    const keys=['format','version','brush','width','opacity','stabilizer','pressure'];
+    if(!v||typeof v!=='object'||Array.isArray(v)||
+      !keys.every(k=>Object.hasOwn(v,k))||!Object.keys(v).every(k=>keys.includes(k)||k==='name'||k==='tip')||
+      v.format!=='fns.brush'||v.version!==1||!brushKinds.includes(v.brush)||
+      !integer(v.width,1,32)||!integer(v.opacity,10,100)||!integer(v.stabilizer,0,85)||
+      typeof v.pressure!=='boolean'||(Object.hasOwn(v,'name')&&!brushNameOk(v.name))||
+      (Object.hasOwn(v,'tip')&&!brushTips.includes(v.tip)))return null;
+    return {...Object.fromEntries(keys.slice(2).map(k=>[k,v[k]])),name:v.name?.trim()||'',tip:v.tip||'round'};
+  }
+  const MAX_LAYERS=8,MAX_LAYER_ID=63;
+  function cleanLayers(raw){
+    if(!Array.isArray(raw)||!raw.length||raw.length>MAX_LAYERS)return null;
+    const ids=new Set(),result=[];
+    for(const l of raw){
+      if(!l||typeof l!=='object'||!integer(l.id,0,MAX_LAYER_ID)||ids.has(l.id)||
+        typeof l.name!=='string'||[...l.name].length>40||
+        /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(l.name)||!l.name.trim()||
+        typeof l.visible!=='boolean')return null;
+      ids.add(l.id);result.push({id:l.id,name:l.name,visible:l.visible});
+    }
+    return ids.has(0)?result:null;
+  }
+  function visibleSketch(b){
+    const layers=b.sketchLayers||[],shown=new Map(layers.map(l=>[l.id,l]));
+    const index=new Map(layers.map((l,i)=>[l.id,i]));
+    return (b.sketch||[]).filter(s=>shown.get(s.layer??0)?.visible!==false)
+      .sort((a,z)=>(index.get(a.layer??0)||0)-(index.get(z.layer??0)||0));
+  }
+  function cleanStrokeStyle(v){
+    const stroke={};
+    if(Object.hasOwn(v,'layer')){
+      if(!integer(v.layer,0,MAX_LAYER_ID))return null;
+      stroke.layer=v.layer;
+    }
+    if(Object.hasOwn(v,'brush')){
+      if(v.type!=='pen'||!brushKinds.includes(v.brush))return null;
+      stroke.brush=v.brush;
+    }
+    if(Object.hasOwn(v,'tip')){
+      if(v.type!=='pen'||!brushTips.includes(v.tip))return null;
+      stroke.tip=v.tip;
+    }
+    if(Object.hasOwn(v,'opacity')){
+      if(!integer(v.opacity,10,100))return null;
+      stroke.opacity=v.opacity;
+    }
+    if(Object.hasOwn(v,'pressure')){
+      if(v.type!=='pen'||!Array.isArray(v.pressure)||v.pressure.length!==v.points.length||
+          !v.pressure.every(n=>integer(n,0,100)))return null;
+      stroke.pressure=v.pressure.slice();
+    }
+    if(Object.hasOwn(v,'fill')){
+      if(!['rect','ellipse'].includes(v.type)||typeof v.fill!=='boolean')return null;
+      stroke.fill=v.fill;
+    }
+    return stroke;
+  }
+
   const MAX_STROKES=500, MAX_POINTS=30000, MAX_STROKE_POINTS=1600, MAX_COORD=10000000;
   const finitePoint=(v)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_COORD);
   function clean(raw){
@@ -13,8 +83,10 @@
         !Number.isInteger(v.width)||v.width<1||v.width>32||!Array.isArray(v.points))continue;
       const limit=Math.min(v.type==='pen'?MAX_STROKE_POINTS:2,MAX_POINTS-used);
       if(limit<1||v.points.length<1||v.points.length>limit||(v.type!=='pen'&&v.points.length!==2)||!v.points.every(finitePoint))continue;
+      const style=cleanStrokeStyle(v);
+      if(!style)continue;
       used+=v.points.length;
-      result.push({type:v.type,color:v.color.toLowerCase(),width:v.width,points:v.points.map(p=>[p[0],p[1]])});
+      result.push({type:v.type,color:v.color.toLowerCase(),width:v.width,points:v.points.map(p=>[p[0],p[1]]),...style});
       if(used>=MAX_POINTS)break;
     }
     return result;
@@ -26,7 +98,7 @@
     }
     return Number.isFinite(x)?{x,y,r,b}:null;
   }
-  if(typeof module!=='undefined')module.exports={clean,bounds};
+  if(typeof module!=='undefined')module.exports={clean,bounds,cleanBrushPreset,cleanLayers,visibleSketch};
   if(typeof document==='undefined')return;
   const NS='http://www.w3.org/2000/svg';
   function svgEl(tag,attrs={}){
@@ -42,13 +114,13 @@
     undo:'M9 7l-4 4 4 4M5 11h10a4 4 0 0 1 0 8h-2',
     redo:'M15 7l4 4-4 4M19 11H9a4 4 0 0 0 0 8h2',
     fit:'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M9 9h6v6H9z',
-    tool:'M4 20l5-1L20 8l-4-4L5 15zM12 20h8',close:'M6 6l12 12M18 6L6 18'
+    brush:'M16 3 21 8 11 18 5 19 6 13ZM13 6l5 5M3 21h8',layers:'M12 3 22 9l-10 6L2 9l10-6ZM2 13l10 6 10-6M2 17l10 6 10-6',tool:'M4 20l5-1L20 8l-4-4L5 15zM12 20h8',close:'M6 6l12 12M18 6L6 18'
   };
   const labels={
     ru:{tools:'Рисование',hand:'Рука',select:'Выбрать и двигать',pen:'Перо',line:'Линия',rect:'Прямоугольник',ellipse:'Эллипс',erase:'Ластик',
-      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование'},
+      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть файл кисти…',brushExport:'Сохранить кисть…',brushName:'Название кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushSaved:'Файл кисти сохранён.',brushSaveError:'Не удалось сохранить кисть.',brushOk:'Настройки кисти загружены.',brushError:'Нужен файл кисти FNS (.json), а не QR или ссылка.',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
     en:{tools:'Drawing',hand:'Hand',select:'Select and move',pen:'Pen',line:'Line',rect:'Rectangle',ellipse:'Ellipse',erase:'Eraser',
-      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing'}
+      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open brush file…',brushExport:'Save brush…',brushName:'Brush name',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushSaved:'Brush file saved.',brushSaveError:'Could not save this brush.',brushOk:'Brush settings loaded.',brushError:'Choose an FNS brush JSON file, not a QR code or link.',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
   };
   const L=k=>(labels[document.documentElement.lang]||labels.en)[k]||k;
   const layer=svgEl('svg',{id:'fnsSketchLayer','aria-hidden':'true'});
@@ -58,9 +130,9 @@
   const dock=document.createElement('div'), status=document.createElement('span'), row=document.createElement('div');
   dock.id='fnsSketchTools';dock.setAttribute('role','toolbar');dock.hidden=true;
   dock.addEventListener('pointerdown', e=>e.stopPropagation());
-  row.className='sketch-tool-row';
+  row.id='fnsSketchMainTools';row.className='sketch-tool-row';
   status.className='sketch-status';status.setAttribute('role','status');
-  let active='hand', expanded=false, selected=-1, pen=null, activeBoard=null, history=[], future=[];
+  let active='hand', expanded=false, selected=-1, pen=null, activeBoard=null, history=[], future=[], layerId=0, drawn=[];
   const btns={};
   function icon(key){
     const node=svgEl('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});
@@ -94,7 +166,112 @@
   const value=document.createElement('output');value.textContent=width.value+' px';
   width.addEventListener('input',()=>{value.textContent=width.value+' px';});
   props.append(color,width,value);row.append(props);
-  dock.append(row,status);wrap.prepend(dock);
+  const brushPane=document.createElement('section');brushPane.id='fnsSketchBrushSettings';brushPane.className='sketch-tool-row sketch-brush-settings';brushPane.hidden=true;
+  const brushToggle=button('brush',()=>{brushPane.hidden=!brushPane.hidden;if(!brushPane.hidden)layerPane.hidden=true;sync();});
+  brushToggle.setAttribute('aria-controls',brushPane.id);
+  const makeField=(id,type,opts={})=>{
+    const n=document.createElement(type==='select'?type:'input');
+    n.id='fnsSketch'+id;
+    if(type!=='select')n.type=type;
+    Object.assign(n,opts);return n;
+  };
+  const brush=makeField('Brush','select'),opacity=makeField('Opacity','range',{min:10,max:100,value:100}),
+    stabilizer=makeField('Stabilizer','range',{min:0,max:85,value:20}),
+    pressure=makeField('Pressure','checkbox',{checked:true}),fill=makeField('Fill','checkbox'),
+    tip=makeField('Tip','select'),brushName=makeField('BrushName','text',{maxLength:60});
+  const fieldLabels={};
+  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,brushName})){
+    const label=document.createElement('label'),text=document.createElement('span');
+    label.append(text,n);brushPane.append(label);fieldLabels[key]=text;
+  }
+  for(const key of brushKinds)brush.add(new Option(L(key),key));
+  for(const key of brushTips)tip.add(new Option(L(key),key));
+  const importer=document.createElement('button');importer.type='button';importer.id='fnsSketchBrushImport';
+  const exporter=document.createElement('button');exporter.type='button';exporter.id='fnsSketchBrushExport';
+  brushPane.append(importer,exporter);
+  const file=makeField('BrushFile','file',{accept:'.json,.fns-brush,application/json',hidden:true});
+  importer.addEventListener('click',()=>file.click());
+  const setPreset=p=>{
+    brush.value=p.brush;width.value=p.width;opacity.value=p.opacity;stabilizer.value=p.stabilizer;pressure.checked=p.pressure;
+    tip.value=p.tip||'round';brushName.value=p.name||'';
+    value.textContent=width.value+' px';
+  };
+  brush.addEventListener('change',()=>setPreset(brushPresets[brush.value]||brushPresets.solid));
+  file.addEventListener('change',async()=>{
+    const f=file.files?.[0];file.value='';
+    if(!f)return;
+    try{
+      if(f.size<2||f.size>4096)throw Error();
+      const p=cleanBrushPreset(JSON.parse(await f.text()));
+      if(!p)throw Error();
+      setPreset(p);status.textContent=L('brushOk');
+    }catch(_){status.textContent=L('brushError');}
+  });
+  function currentBrush(){
+    const name=brushName.value.trim()||L('brushDefault');
+    return {format:'fns.brush',version:1,name,brush:brush.value,tip:tip.value,
+      color:color.value,width:Number(width.value),opacity:Number(opacity.value),stabilizer:Number(stabilizer.value),pressure:pressure.checked};
+  }
+  exporter.addEventListener('click',async()=>{
+    const preset=currentBrush();
+    delete preset.color; // A shared tip does not force the recipient's ink color.
+    if(!cleanBrushPreset(preset)){status.textContent=L('brushSaveError');return;}
+    exporter.disabled=true;
+    try{
+      const title=preset.name.replace(/[\\/:*?"<>|]/g,'').trim()||L('brushDefault');
+      if(window.fnsWin.native){
+        const saved=await window.fnsWin.export(title,preset,'fns-brush');
+        if(!saved)return;
+      }else{
+        const blob=new Blob([JSON.stringify(preset,null,2)],{type:'application/json'});
+        const a=document.createElement('a'),url=URL.createObjectURL(blob);
+        a.href=url;a.download=title+'.fns-brush';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      }
+      status.textContent=L('brushSaved');
+    }catch(_){status.textContent=L('brushSaveError');}
+    finally{exporter.disabled=false;}
+  });
+  const layerPane=document.createElement('section');layerPane.id='fnsSketchLayers';layerPane.className='sketch-tool-row sketch-brush-settings';layerPane.hidden=true;
+  const layerToggle=button('layers',()=>{layerPane.hidden=!layerPane.hidden;if(!layerPane.hidden)brushPane.hidden=true;sync();});
+  layerToggle.setAttribute('aria-controls',layerPane.id);
+  const layerSelect=makeField('LayerSelect','select'),layerName=makeField('LayerName','text',{maxLength:40});
+  const plainButton=(id,fn)=>{
+    const b=document.createElement('button');b.type='button';b.id='fnsSketch'+id;b.addEventListener('click',fn);return b;
+  };
+  const layerAdd=plainButton('LayerAdd',()=>{
+    const list=layers();
+    if(list.length>=MAX_LAYERS)return;
+    const id=Array.from({length:MAX_LAYER_ID},(_,i)=>i+1).find(n=>!list.some(l=>l.id===n));
+    if(!id)return;
+    layerId=id;
+    updateLayers([...list,{id,name:L('layer')+' '+(list.length+1),visible:true}]);
+  });
+  const visibility=plainButton('LayerVisibility',()=>{
+    updateLayers(layers().map(l=>l.id===layerId?{...l,visible:!l.visible}:l));
+  });
+  const raise=plainButton('LayerUp',()=>moveLayer(1)),lower=plainButton('LayerDown',()=>moveLayer(-1));
+  layerSelect.addEventListener('change',()=>{cancelGesture();layerId=+layerSelect.value;selected=-1;drawSelection();sync();});
+  layerName.addEventListener('change',()=>{
+    const name=layerName.value.trim();
+    const list=layers().map(l=>l.id===layerId&&name?{...l,name}:l);
+    if(cleanLayers(list))updateLayers(list);else sync();
+  });
+  layerPane.append(layerSelect,layerName,layerAdd,visibility,raise,lower);
+  dock.append(row,brushPane,layerPane,file,status);wrap.prepend(dock);
+  function layers(){return activeBoard?.sketchLayers||[{id:0,name:L('baseLayer'),visible:true}];}
+  function canSee(id){return layers().find(l=>l.id===id)?.visible!==false;}
+  function updateLayers(list){
+    if(!activeBoard||activeBoard!==target()||!cleanLayers(list))return;
+    cancelGesture();
+    activeBoard.sketchLayers=list;activeBoard.updated=Date.now();selected=-1;
+    persistDb();render();sync();window.fnsBoardPreview?.refresh(activeBoard.id);
+  }
+  function moveLayer(step){
+    const list=layers().slice(),i=list.findIndex(l=>l.id===layerId),k=i+step;
+    if(i<0||k<0||k>=list.length)return;
+    [list[i],list[k]]=[list[k],list[i]];
+    updateLayers(list);
+  }
   function target(){return state.id&&db?.boards?.find(b=>b.id===state.id)||null;}
   function strokes(){return activeBoard?.sketch||[];}
   function labelTools(){
@@ -103,11 +280,27 @@
     toggle.lastElementChild.textContent=L('tools');
     for(const [key,b] of Object.entries(btns))if(key!=='tool'){b.title=L(key);b.setAttribute('aria-label',L(key));}
     color.setAttribute('aria-label',L('color'));width.setAttribute('aria-label',L('width'));
+    for(const [key,el] of Object.entries(fieldLabels))el.textContent=L(key);
+    for(const opt of brush.options)opt.textContent=L(opt.value);
+    for(const opt of tip.options)opt.textContent=L(opt.value);
+    importer.textContent=L('brushImport');exporter.textContent=L('brushExport');brushName.placeholder=L('brushDefault');
+    layerSelect.setAttribute('aria-label',L('layer'));layerName.setAttribute('aria-label',L('layerName'));
+    layerAdd.textContent=L('addLayer');visibility.textContent=L(canSee(layerId)?'hideLayer':'showLayer');
+    raise.textContent=L('raiseLayer');lower.textContent=L('lowerLayer');
   }
   function sync(){
     dock.hidden=!activeBoard;
     row.hidden=!expanded;
     toggle.setAttribute('aria-expanded',String(expanded));
+    if(!expanded)brushPane.hidden=layerPane.hidden=true;
+    brushToggle.setAttribute('aria-expanded',String(!brushPane.hidden));
+    layerToggle.setAttribute('aria-expanded',String(!layerPane.hidden));
+    const list=layers(),i=list.findIndex(l=>l.id===layerId);
+    if(!layerPane.hidden){
+      layerSelect.replaceChildren(...list.map(l=>new Option(l.name+(l.visible?'':' · '+L('showLayer')),String(l.id))));
+      layerSelect.value=String(layerId);layerName.value=list[i]?.name||'';
+      layerAdd.disabled=list.length>=MAX_LAYERS;raise.disabled=i<0||i+1>=list.length;lower.disabled=i<=0;
+    }
     for(const key of ['hand','select','pen','line','rect','ellipse','erase'])
       btns[key].setAttribute('aria-pressed',String(active===key));
     btns.undo.disabled=!history.length;btns.redo.disabled=!future.length;
@@ -118,10 +311,35 @@
   }
   function node(s){
     const [a,z]=[s.points[0],s.points.at(-1)];
-    const common={fill:'none',stroke:s.color,'stroke-width':s.width,'stroke-linecap':'round','stroke-linejoin':'round'};
+    const common={fill:s.fill?s.color:'none',stroke:s.color,'stroke-width':s.width,'stroke-linecap':'round','stroke-linejoin':'round'};
+    if(s.opacity!=null)common.opacity=s.opacity/100;
+    if(s.tip)common['stroke-linecap']=s.tip==='flat'?'butt':s.tip;
     if(s.type==='line')return svgEl('line',{x1:a[0],y1:a[1],x2:z[0]+(a[0]===z[0]&&a[1]===z[1] ? .2 : 0),y2:z[1],...common});
     if(s.type==='rect')return svgEl('rect',{x:Math.min(a[0],z[0]),y:Math.min(a[1],z[1]),width:Math.max(1,Math.abs(a[0]-z[0])),height:Math.max(1,Math.abs(a[1]-z[1])),...common});
     if(s.type==='ellipse')return svgEl('ellipse',{cx:(a[0]+z[0])/2,cy:(a[1]+z[1])/2,rx:Math.max(.5,Math.abs(a[0]-z[0])/2),ry:Math.max(.5,Math.abs(a[1]-z[1])/2),...common});
+    if(s.pressure&&s.pressure.length===s.points.length){
+      const g=svgEl('g',{opacity:s.opacity==null?1:s.opacity/100,fill:s.color});
+      const left=[],right=[],radii=[];
+      for(let i=0;i<s.points.length;i++){
+        const [x,y]=s.points[i],p=s.points[Math.max(0,i-1)],q=s.points[Math.min(i+1,s.points.length-1)];
+        const dx=q[0]-p[0],dy=q[1]-p[1],norm=Math.hypot(dx,dy)||1;
+        const radius=s.width*(0.14+0.36*s.pressure[i]/100);
+        radii.push(radius);
+        left.push([+(x-dy*radius/norm).toFixed(2),+(y+dx*radius/norm).toFixed(2)]);
+        right.push([+(x+dy*radius/norm).toFixed(2),+(y-dx*radius/norm).toFixed(2)]);
+      }
+      if(left.length>1)g.append(svgEl('path',{d:'M'+left.concat(right.reverse()).map(p=>p.join(' ')).join('L')+'Z'}));
+      if(!s.tip||s.tip==='round'){
+        g.append(svgEl('circle',{cx:a[0],cy:a[1],r:radii[0]}));
+        if(left.length>1)g.append(svgEl('circle',{cx:z[0],cy:z[1],r:radii.at(-1)}));
+      }else if(s.tip==='square'||left.length===1){
+        const cap=(p,r)=>svgEl('rect',{x:p[0]-r,y:p[1]-r,width:2*r,height:2*r});
+        g.append(cap(a,radii[0]));
+        if(left.length>1)g.append(cap(z,radii.at(-1)));
+      }
+      return g;
+    }
+    if(s.brush==='pencil')common['stroke-dasharray']='1 '+Math.max(.7,s.width*.28);
     const d='M'+a.join(' ')+(s.points.length>1?s.points.slice(1).map(p=>'L'+p.join(' ')).join(''):'l.2 0');
     return svgEl('path',{d,...common});
   }
@@ -133,7 +351,17 @@
       class:'sketch-selected-outline','stroke-dasharray':'5 3','vector-effect':'non-scaling-stroke'}));
   }
   function render(list=strokes()){
-    wrap.classList.toggle('has-sketch',!!list.length);existing.replaceChildren(...list.map(node));drawSelection(list);
+    wrap.classList.toggle('has-sketch',!!list.length);
+    const order=new Map(layers().map((l,i)=>[l.id,i]));
+    drawn=list.map(s=>{
+      const el=node(s);
+      if(!canSee(s.layer??0))el.setAttribute('display','none');
+      return el;
+    });
+    const indexes=list.map((_,i)=>i).sort((a,z)=>
+      (order.get(list[a].layer??0)||0)-(order.get(list[z].layer??0)||0));
+    existing.replaceChildren(...indexes.map(i=>drawn[i]));
+    drawSelection(list);
   }
   function size(){
     // Board transforms change on every pan. Don't resize the SVG unless the canvas grew.
@@ -146,7 +374,7 @@
     const b=target();
     if(activeBoard!==b){
       if(pen)end(null,true);
-      activeBoard=b;history=[];future=[];expanded=false;selected=-1;active='hand';status.textContent='';
+      activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';
       render();sync();
     }
     size();
@@ -189,7 +417,7 @@
   }
   function fit(){
     cancelGesture();
-    const r=bounds(strokes());if(!r)return;
+    const r=bounds(visibleSketch(activeBoard||{}));if(!r)return;
     const rect=wrap.getBoundingClientRect(),controls=document.getElementById('zoomer').getBoundingClientRect();
     // Fit into the visible gap between tools, not underneath the expanded dock.
     const top=dock.getBoundingClientRect().bottom-rect.top+12;
@@ -224,24 +452,40 @@
       const outer=v=>[(v[0]-cx)/(rx+eps),(v[1]-cy)/(ry+eps)];
       const outsideInner=v=>Math.hypot((v[0]-cx)/(rx-eps),(v[1]-cy)/(ry-eps))>=1;
       return distance(outer(p),outer(q),[0,0])<=1 &&
-       (rx<=eps||ry<=eps||outsideInner(p)||outsideInner(q));
+       (s.fill||rx<=eps||ry<=eps||outsideInner(p)||outsideInner(q));
+    }
+    if(s.type==='rect'&&s.fill){
+      const inRect=([x,y])=>x>=Math.min(a[0],z[0])&&x<=Math.max(a[0],z[0])&&
+        y>=Math.min(a[1],z[1])&&y<=Math.max(a[1],z[1]);
+      if(inRect(p)||inRect(q))return true;
     }
     const test=s.type==='rect'?[a,[z[0],a[1]],z,[a[0],z[1]],a]:s.points;
     if(test.length===1)return distance(p,q,a)<=eps;
     return test.some((x,i)=>i>0&&crosses(test[i-1],x,p,q,eps));
   }
-  function at(arr,p){for(let i=arr.length-1;i>=0;i--)if(near(arr[i],p))return i;return -1;}
+  function at(arr,p){for(let i=arr.length-1;i>=0;i--)if((arr[i].layer??0)===layerId&&near(arr[i],p))return i;return -1;}
   function ignore(e){return dock.contains(e.target)||!wrap.contains(e.target)||!activeBoard||active==='hand'||focusNote;}
   function take(e){e.preventDefault();e.stopImmediatePropagation();}
   function start(e){
     if(ignore(e)||e.button!==0)return;
     take(e);if(pen)return;
+    if(!canSee(layerId)){status.textContent=L('layerHidden');return;}
     const p=point(e),arr=strokes();
     const room=MAX_POINTS-arr.reduce((n,s)=>n+s.points.length,0);
     if(kinds.has(active)&&(arr.length>=MAX_STROKES||room<(active==='pen'?1:2))){status.textContent=L('limit');return;}
     pen={id:e.pointerId,mode:active,old:arr,start:p,last:p,list:arr,stroke:null,limit:Math.min(MAX_STROKE_POINTS,room)};
     if(kinds.has(active)){
       const sample={type:active,color:color.value.toLowerCase(),width:Number(width.value),points:active==='pen'?[p]:[p,p]};
+      if(layerId)sample.layer=layerId;
+      const ink=Number(opacity.value);
+      if(ink!==100)sample.opacity=ink;
+      if(active==='pen'){
+        if(brush.value!=='solid'||tip.value!=='round')sample.brush=brush.value;
+        if(tip.value!=='round')sample.tip=tip.value;
+        pen.smooth=Number(stabilizer.value);
+        if(pressure.checked&&e.pointerType==='pen')sample.pressure=[penForce(e)];
+      }
+      if((active==='rect'||active==='ellipse')&&fill.checked)sample.fill=true;
       pen.stroke=sample;preview.replaceChildren(node(sample));
     }
     if(active==='select'){
@@ -258,15 +502,16 @@
     // A tap erases only the topmost stroke. A swipe also hits thin strokes
     // crossed between two input events, even at low touch sampling rates.
     for(let i=pen.list.length-1;i>=0;i--){
-      if(!near(pen.list[i],prev,p))continue;
+      if((pen.list[i].layer??0)!==layerId||!near(pen.list[i],prev,p))continue;
       if(pen.list===pen.old)pen.list=pen.old.slice();
-      pen.list.splice(i,1);existing.children[i].remove();
+      pen.list.splice(i,1);drawn.splice(i,1)[0]?.remove();
       if(tap)break;
     }
   }
-  function drag(e){
+  const penForce=e=>integer(Math.round(e.pressure*100),1,100)?Math.round(e.pressure*100):50;
+  function drag(e,final=false){
     if(!pen||e.pointerId!==pen.id)return;
-    take(e);const p=point(e);
+    take(e);let p=point(e);
     if(pen.mode==='erase'){eraseAt(p);return;}
     if(pen.mode==='select'){
       if(pen.index<0)return;
@@ -276,25 +521,30 @@
       pen.dx=Math.max(-x-w,Math.min(MAX_COORD-r+w,p[0]-pen.start[0]));
       pen.dy=Math.max(-y-w,Math.min(MAX_COORD-b+w,p[1]-pen.start[1]));
       const move='translate('+pen.dx+' '+pen.dy+')';
-      existing.children[pen.index].setAttribute('transform',move);
+      drawn[pen.index]?.setAttribute('transform',move);
       highlight.setAttribute('transform',move);return;
     }
     if(pen.mode==='pen'){
       const last=pen.stroke.points.at(-1);
       if(pen.stroke.points.length>=pen.limit){status.textContent=L('limit');return;}
+      if(!final&&pen.smooth){
+        const mix=(100-pen.smooth)/100;
+        p=last.map((n,i)=>clamp(n+(p[i]-n)*mix));
+      }
       if(Math.hypot(p[0]-last[0],p[1]-last[1])<Math.max(1,1.5/zoom))return;
       pen.stroke.points.push(p);
+      if(pen.stroke.pressure)pen.stroke.pressure.push(final&&e.pressure===0?pen.stroke.pressure.at(-1):penForce(e));
     }else pen.stroke.points[1]=p;
     preview.replaceChildren(node(pen.stroke));
   }
   function end(e,abort){
     if(!pen||(e&&e.pointerId!==pen.id))return;
-    if(e){if(!abort)drag(e);else take(e);}
+    if(e){if(!abort)drag(e,true);else take(e);}
     const last=pen;pen=null;
     try{if(wrap.hasPointerCapture(last.id))wrap.releasePointerCapture(last.id);}catch(_){}
     preview.replaceChildren();
     if(last.mode==='select'&&last.index>=0){
-      existing.children[last.index]?.removeAttribute('transform');highlight.removeAttribute('transform');
+      drawn[last.index]?.removeAttribute('transform');highlight.removeAttribute('transform');
       if(!abort&&(last.dx||last.dy)){
         const s=last.old[last.index];
         last.list=last.old.slice();
@@ -318,6 +568,8 @@
   document.addEventListener('dblclick',e=>{if(!ignore(e))take(e);},true);
   function dismiss(){
     if(!activeBoard||focusNote||document.querySelector('dialog[open],#themePanel.show,#cpick.show'))return false;
+    if(!brushPane.hidden){brushPane.hidden=true;brushToggle.focus({preventScroll:true});sync();return true;}
+    if(!layerPane.hidden){layerPane.hidden=true;layerToggle.focus({preventScroll:true});sync();return true;}
     if(active!=='hand'){setMode('hand');return true;}
     if(expanded){expanded=false;sync();return true;}return false;
   }
@@ -341,6 +593,6 @@
   new MutationObserver(updateBoard).observe(board,{attributes:true,attributeFilter:['style'],childList:true});
   new MutationObserver(updateBoard).observe(logo,{characterData:true,childList:true,subtree:true});
   new MutationObserver(labelTools).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.fnsSketch=Object.freeze({clean,bounds,current:()=>target()?.sketch||[],boardChanged:updateBoard,cancelGesture});
+  window.fnsSketch=Object.freeze({clean,bounds,cleanLayers,visibleSketch,current:()=>target()?.sketch||[],currentLayers:()=>target()?.sketchLayers,currentBrush,boardChanged:updateBoard,cancelGesture});
   sync();
 })();

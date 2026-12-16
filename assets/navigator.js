@@ -127,6 +127,10 @@
     }
     function close(restore=false){
       if(!mode||isPinned())return false;
+      // A native dialog launched by this panel must be able to restore its
+      // invoking control instead of focusing a now-hidden Paper palette.
+      const id=document.querySelector('dialog[open]')?.id;
+      if(id&&sheet.querySelector('[aria-controls="'+CSS.escape(id)+'"]'))return false;
       const returnFocus=restore&&inside(document.activeElement);
       show(null);
       if(returnFocus)toggle.focus({preventScroll:true});
@@ -342,7 +346,7 @@
       const includeBoard=!q||name.toLocaleLowerCase(locale).includes(q);
       let stack;
       for(const n of b.notes){
-        const copy=typeof n.text==='string'?n.text:stripHtmlPreview(n.html);
+        const copy=window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html);
         if(!includeBoard&&!copy.toLocaleLowerCase(locale).includes(q))continue;
         if(shown>=limit){hasMore=true;break outer;}
         if(!stack){
@@ -356,6 +360,7 @@
         if(n.bg)card.style.background=noteBgCss(n.bg);
         const excerpt=make('span',null,'fns-preview-copy'),date=make('span',null,'fns-preview-time');
         excerpt.textContent=copy.trim().slice(0,320)||L[12];
+        window.fnsFont?.apply(excerpt,n);
         date.textContent=fmtTs(n.updated||n.created);
         card.append(excerpt,date);stack.append(card);shown++;
       }

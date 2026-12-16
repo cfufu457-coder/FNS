@@ -29,6 +29,9 @@ pub(crate) enum Action {
     Close,
     CancelClose,
     OpenFontCatalog,
+    ListSystemFonts {
+        id: u64,
+    },
     OpenCreatorTwitch,
     OpenBrowser,
     ReadBrowserPhoto {
@@ -198,22 +201,31 @@ fn export_action(id: u64, raw: &str) -> Result<Action, String> {
     }
     let Export {
         name,
-        content,
+        mut content,
         format,
     } = serde_json::from_str(raw).map_err(|_| "Неверные данные экспорта.")?;
-    let (suffix, bytes) = if let Some(fmt) = format.as_deref().filter(|s| *s != "json") {
+    let (suffix, bytes) = if format.as_deref() == Some("fns-brush") {
+        (".fns-brush".to_owned(), exports::brush_export(&content)?)
+    } else if let Some(fmt) = format.as_deref().filter(|s| *s != "json") {
         let info = exports::format_info(fmt).ok_or("Неизвестный формат экспорта.")?;
         (
             format!(".{}", info.extension.trim_start_matches('.')),
             exports::render(fmt, &content)?,
         )
     } else {
-        let suffix = if content.get("format").and_then(Value::as_str) == Some("fns-workspace") {
-            storage::validate_export_workspace(&content)?;
-            ".fns-backup.json"
-        } else {
-            storage::validate_export_board(&content)?;
-            ".fns.json"
+        let suffix = match content.get("format").and_then(Value::as_str) {
+            Some("fns-workspace") => {
+                storage::validate_export_workspace(&content)?;
+                ".fns-backup.json"
+            }
+            Some("fns-note") => {
+                storage::validate_export_note(&mut content)?;
+                ".fns-note.json"
+            }
+            _ => {
+                storage::validate_export_board(&content)?;
+                ".fns.json"
+            }
         };
         (
             suffix.to_owned(),
@@ -387,6 +399,9 @@ impl App {
                 return Ok(Action::Reminders { id, alarms });
             }
             "fontCatalog" if data == "null" => Action::OpenFontCatalog,
+            "listSystemFonts" if self.ready && data == "null" => {
+                return Ok(Action::ListSystemFonts { id });
+            }
             "openCreatorTwitch" if data == "null" => Action::OpenCreatorTwitch,
             "openBrowser" if self.ready && data == "null" => Action::OpenBrowser,
             "readBrowserPhoto" if self.ready && data == "null" => {
@@ -471,6 +486,27 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::{fs, time::Duration};
+
+    #[test]
+    fn exact_brush_export_is_small_plain_data_not_a_path_or_url() {
+        let brush = json!({"format":"fns.brush","version":1,"name":"My brush","tip":"square",
+            "brush":"marker","width":22,"opacity":35,"stabilizer":40,"pressure":true});
+        let raw = json!({"name":"My brush","format":"fns-brush","content":brush}).to_string();
+        let Action::Export { name, bytes, .. } = export_action(1, &raw).unwrap() else {
+            panic!()
+        };
+        assert_eq!(name, "My brush.fns-brush");
+        assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), brush);
+        for (field, bad) in [
+            ("tip", json!("remote")),
+            ("width", json!(33)),
+            ("url", json!("https://invalid.invalid/")),
+        ] {
+            let mut clone = brush.clone();
+            clone[field] = bad;
+            assert!(exports::brush_export(&clone).is_err());
+        }
+    }
 
     #[test]
     fn glass_uses_a_closed_payload_and_replies_only_after_the_host() {

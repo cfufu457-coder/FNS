@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9xuhP6+jC8PJ40caKYEGIAutNuOKMAFtS4uEeG6Aaek=' 'sha256-V3fSEsaEhsK3Hh3kh7fpvj+kke+gJN/T/SRi/e6IAbw=' 'sha256-KAS5Uf0NfH2YuqAsWuJxKVccw+gro969Ohan/t2dDm0=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IoBgTopQiNjbfQVzBle+sN3Qxep+CF7c2ZHcIVxtd7o=' 'sha256-yENcu5Lo9A+8rDfFLWr+fInOONTMrmXbLF1NTTU6nhA=' 'sha256-oDmxKrp3AUFpx2j4ATDRPWHzQJYm6S2I7c/6EC1N/i8=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -1056,14 +1056,31 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
 #fnsAssistantEditor h2{margin:.15rem 0 1rem;font-size:1.25rem}
 #fnsAssistantEditor form{display:grid;gap:.8rem;margin:0}
 #fnsAssistantEditor input:not([type=file]){min-width:0;width:100%;margin-top:.35rem;padding:.65rem .8rem;border:1px solid #9273b9;background:#2c1c42;color:white;border-radius:9px;font:inherit}
-.fns-ap-rows{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))}
-.fns-ap-card{min-width:0;padding:.65rem;border:1px solid #755c94;border-radius:12px;background:#2b2041}
-.fns-ap-preview{height:5rem;display:grid;place-items:center;background:radial-gradient(#47335f,#20182c);border-radius:8px;margin:.45rem 0;overflow:hidden;font-size:1.8rem}
-.fns-ap-preview img{max-width:100%;height:100%;object-fit:contain}
+.fns-ap-hint,.fns-ap-description{margin:0;color:#e3d3f0;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.fns-ap-description{margin-top:.3rem;flex:1}
+.fns-ap-rows{display:grid;gap:.7rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fns-ap-card{display:flex;flex-direction:column;min-width:0;padding:.65rem;border:1px solid #755c94;border-radius:12px;background:#2b2041}
+.fns-ap-visuals{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.45rem;margin:.5rem 0}
+.fns-ap-visuals.has-upload{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fns-ap-figure{min-width:0;margin:0;text-align:center}
+.fns-ap-figure[hidden]{display:none}
+.fns-ap-figure figcaption{margin-top:.22rem;color:#e3d3f0;font-size:.75rem;line-height:1.25;overflow-wrap:anywhere}
+.fns-ap-example,.fns-ap-preview{height:5.2rem;display:grid;place-items:center;overflow:hidden;border:1px solid #715b92;border-radius:8px;background:#2e2342;background-image:conic-gradient(#49365e 25%,#302548 0 50%,#49365e 0 75%,#302548 0);background-size:16px 16px}
+.fns-ap-example svg{display:block;width:min(6rem,100%);height:100%}
+.fns-ap-preview img{display:block;width:100%;height:100%;object-fit:contain}
 .fns-ap-actions{display:flex;flex-flow:row wrap;gap:.4rem}
-.fns-ap-actions button{min-height:36px;border:1px solid #814eab;background:#402663;color:#fff;border-radius:8px;padding:.4rem .55rem;font:inherit}
+.fns-ap-actions button{min-width:0;min-height:36px;max-width:100%;overflow-wrap:anywhere;border:1px solid #814eab;background:#402663;color:#fff;border-radius:8px;padding:.4rem .55rem;font:inherit}
 .fns-ap-actions button:focus-visible,#fnsAssistantEditor input:focus-visible{outline:2px solid #dfbfff;outline-offset:3px}
 .fns-ap-actions button[disabled]{opacity:.5}
+@media(max-width:420px){
+  .fns-ap-rows{gap:.42rem}
+  .fns-ap-card{padding:.42rem}
+  .fns-ap-card>strong{font-size:.875rem;line-height:1.3;overflow-wrap:anywhere}
+  .fns-ap-description{font-size:.8rem}
+  .fns-ap-card .fns-ap-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .fns-ap-card .fns-ap-actions button{padding-inline:.25rem;font-size:.875rem}
+  .fns-ap-visuals.has-upload{grid-template-columns:minmax(0,1fr)}
+}
 #fnsAssistantCredit{font-size:.875rem;line-height:1.5;color:#e3d3f0;overflow-wrap:anywhere}
 #fnsAssistantError{min-height:1em;font-size:.85rem;color:#ffc0cc}
 #fnsAssistantSettings{display:block;margin:.45rem 0}
@@ -1857,21 +1874,30 @@ html[data-fns-design] body #fnsQuickNote #quickSave.btn{
 html[data-fns-design] body[data-note-font=custom] :is(#nfEditor,.note .editor,.fns-preview-copy){
  font-family:var(--fns-note-font),var(--des-font)!important
 }
+#fnsNoteFontLabel{
+ display:grid;gap:4px;min-width:0;max-width:100%;
+ color:var(--des-text,#f0e9fb);font:500 12px/1.35 var(--des-font,system-ui)
+}
+#fnsNoteFont{
+ width:100%;min-width:0;min-height:36px;padding:5px 7px;
+ color:var(--des-text,#f0e9fb);background:var(--des-panel,#261941);
+ border:1px solid var(--des-border,#9777cb);border-radius:8px;font:inherit
+}
 
 /* Classic's purple settings and mobile board must not sit on a custom
    palette. Keep explicit note colours and their editor markup intact. */
 html[data-fns-design] body.atlas #wrap{background:transparent}
-html[data-fns-design] body.atlas #board .note:not([style*="background"]){
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]){
  background:var(--des-note);background-color:var(--des-note)!important;
  color:var(--fns-design-note-ink);border-radius:var(--des-r)
 }
-html[data-fns-design] body.atlas #board .note:not([style*="background"]) :is(.editor,.stamp,.mini:not([data-arm="1"],.active)){
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]) :is(.editor,.stamp,.mini:not([data-arm="1"],.active)){
  color:var(--fns-design-note-ink);text-shadow:none
 }
-html[data-fns-design] body.atlas #board .note:not([style*="background"]) .head::before{
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]) .head::before{
  background:var(--fns-design-note-ink);opacity:.4
 }
-html[data-fns-design] body.atlas #board .note:not([style*="background"]) .rs::after{border-color:var(--fns-design-note-ink)}
+html[data-fns-design] body.atlas #board .note:not([style*="background"],[data-card-color]) .rs::after{border-color:var(--fns-design-note-ink)}
 html[data-fns-design] body.atlas :is(#themePanel .tp-row,#themePanel summary,#guideBody,#fnsNotes .fns-note-group h3){
  color:var(--des-text)
 }
@@ -2252,6 +2278,99 @@ body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools .sket
 #fnsSketchTools{inset-inline-start:50%;inset-inline-end:auto;transform:translateX(-50%);width:max-content}
 #fnsSketchTools button[data-sketch=tool]{justify-self:center}
 #wrap.sketch-engaged #phoneBlank,#wrap.has-sketch #phoneBlank{display:none!important}
+#fnsSketchTools .sketch-brush-settings{gap:6px 12px;max-width:min(100%,520px);justify-content:flex-start}
+#fnsSketchTools .sketch-brush-settings label{display:flex;align-items:center;gap:6px;min-height:34px}
+#fnsSketchTools .sketch-brush-settings input[type=range]{width:70px;accent-color:var(--des-accent,#ffd27e)}
+#fnsSketchTools .sketch-brush-settings select{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:3px}
+#fnsSketchBrushImport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
+#fnsSketchLayers>button{padding-inline:7px;min-height:36px;font:inherit;border-color:var(--des-border,#3b4150)}
+#fnsSketchLayerName{width:min(118px,35vw);min-height:34px;background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
+#fnsSketchBrushExport{font:inherit;padding-inline:8px!important;min-height:36px!important;border-color:var(--des-border,#3b4150)!important}
+#fnsSketchBrushName{width:min(112px,32vw);background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:8px;padding:4px 6px}
+/* The dock uses one bounded track; popovers cannot widen the canvas toolbar. */
+#fnsSketchTools{width:min(780px,calc(100% - 20px));grid-template-columns:minmax(0,1fr);justify-items:center}
+#fnsSketchTools .sketch-tool-row{min-width:0;justify-self:center}
+@media (max-width:540px){#fnsSketchTools{width:calc(100% - 12px)}}
+
+/* Presentation editing is a separate, local pane; never restyle note HTML. */
+#fnsPresentation[hidden],#fnsSlideConfirm[hidden]{display:none!important}
+#fnsPresentation{
+ --ps-bg:var(--des-base,var(--at-base,#191d27));--ps-panel:var(--des-panel,var(--at-panel,#222937));
+ --ps-paper:var(--des-card,var(--at-raised,#2c3444));--ps-ink:var(--des-text,var(--at-ink,#fff));
+ --ps-sub:var(--des-muted,var(--at-sub,#b8c2d3));--ps-line:var(--des-border,var(--at-border,#4a5569));
+ --ps-accent:var(--des-accent,var(--at-sun,#ffc887));
+ display:grid;grid-template-columns:minmax(150px,208px) minmax(0,1fr);
+ width:100%;flex:1;min-width:0;min-height:0;overflow:hidden;
+ color:var(--ps-ink);background:var(--ps-bg);
+}
+#noteFocus.pocket #fnsPresentation{grid-area:2/1/4/-1}
+#fnsPresentation .ps-sidebar{
+ display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;
+ padding:12px;border-inline-end:1px solid var(--ps-line);background:var(--ps-panel);
+}
+#fnsPresentation h2{margin:0 0 2px;font-size:15px;line-height:1.35}
+#fnsSlideList{
+ list-style:none;padding:0 2px 6px;margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ display:flex;flex-direction:column;gap:7px;scroll-padding-block:6px
+}
+#fnsSlideList>li{flex:none;min-width:0}
+#fnsPresentation :is(.ps-control,.ps-tile){
+ color:var(--ps-ink);font:inherit;font-size:13px;
+ border:1px solid var(--ps-line);border-radius:8px;background:var(--ps-panel);cursor:pointer;
+}
+#fnsPresentation .ps-control{min-height:40px;padding:6px 9px;white-space:normal}
+#fnsPresentation .ps-control:hover:not(:disabled),#fnsPresentation .ps-tile:hover{background:var(--ps-paper)}
+#fnsPresentation .ps-control:disabled{opacity:.55;cursor:default}
+#fnsPresentation .ps-tile{
+ display:flex;align-items:center;text-align:start;gap:7px;width:100%;min-height:44px;padding:5px 7px;
+}
+#fnsPresentation .ps-tile[aria-current=true]{border-color:var(--ps-accent);background:var(--ps-paper)}
+#fnsPresentation .ps-number{
+ flex:0 0 24px;text-align:center;border-radius:4px;padding-block:4px;
+ background:var(--ps-paper);font-size:12px
+}
+#fnsPresentation .ps-slide-title{
+ display:-webkit-box;min-width:0;overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical
+}
+#fnsPresentation .ps-stage{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+#fnsPresentation .ps-toolbar,#fnsSlideConfirm{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 12px;
+ border-bottom:1px solid var(--ps-line);background:var(--ps-panel)
+}
+#fnsSlidePosition{margin-inline-end:auto;color:var(--ps-sub);font-variant-numeric:tabular-nums}
+#fnsSlideConfirm span{margin-inline-end:auto;min-width:0;overflow-wrap:anywhere}
+#fnsPresentation .ps-stage-scroll{
+ flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(10px,2.4vw,25px);
+}
+#fnsSlideCard{
+ display:flex;flex-direction:column;box-sizing:border-box;gap:7px;min-width:0;
+ width:min(100%,790px);min-height:240px;aspect-ratio:16/9;margin:auto;
+ padding:clamp(14px,3vw,34px);border:1px solid var(--ps-line);border-top:4px solid var(--ps-accent);
+ border-radius:12px;background:var(--ps-paper);box-shadow:0 12px 30px #03060a35;
+}
+#fnsPresentation .ps-field-label{font-size:12px;color:var(--ps-sub);font-weight:600}
+#fnsSlideTitle,#fnsSlideBody{
+ box-sizing:border-box;width:100%;min-width:0;padding:7px 9px;
+ font:inherit;font-size:16px;line-height:1.45;color:var(--ps-ink);background:var(--ps-panel);
+ border:1px solid var(--ps-line);border-radius:7px;
+}
+#fnsSlideTitle{font-size:clamp(18px,3vw,27px);font-weight:700}
+#fnsSlideBody{flex:1;min-height:120px;resize:vertical;overflow:auto;tab-size:2}
+#fnsPresentation :is(button,input,textarea):focus-visible{outline:2px solid var(--ps-accent);outline-offset:-1px}
+#fnsSlideStatus:not(:empty){padding:4px 12px;color:var(--ps-sub);font-size:12px}
+@media(max-width:640px){
+ #fnsPresentation{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #fnsPresentation .ps-sidebar{
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;
+  border-inline-end:0;border-bottom:1px solid var(--ps-line);padding:7px 9px
+ }
+ #fnsSlideList{grid-column:1/-1;flex-direction:row;scroll-padding-inline:6px}
+ #fnsSlideList>li{width:128px}
+ #fnsPresentation .ps-toolbar,#fnsSlideConfirm{padding:6px 8px}
+ #fnsSlideCard{aspect-ratio:auto}
+}
+@media(any-pointer:coarse){#fnsPresentation .ps-control{min-height:44px}}
 
 /* FNS canvas / gallery. User-selected palette, type, scale and textures
    remain in charge. The studio below is the default, not a stored migration. */
@@ -3082,6 +3201,197 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
 
 
 
+/* Board card colour is independent of the flag and of the editor's paper. */
+html body.atlas #board .note[data-card-color]{
+ background:var(--note-card-color)!important;color:var(--note-card-ink)
+}
+body.atlas #board .note[data-card-color]:not(.found,.selected,.markmode){
+ border-color:color-mix(in srgb,var(--note-card-ink) 24%,var(--note-card-color))
+}
+body.atlas #board .note[data-card-color] :is(.editor,.stamp,.note-card-color,
+ .mini:not(.on,.active,[data-arm="1"]),.phoneOptions:not(.markmode *)){
+ color:var(--note-card-ink);text-shadow:none
+}
+body.atlas #board .note[data-card-color] .stamp{opacity:1}
+body.atlas #board .note[data-card-color] .editor:empty::before{color:inherit;opacity:1}
+body.atlas.fns-phone #board .note[data-card-color] .head::before{
+ background:var(--note-card-ink);opacity:.28
+}
+body.atlas.fns-phone #board .note[data-card-color] .rs::after{border-color:var(--note-card-ink)}
+body.atlas:not(.fns-phone) #board .note .head:has(>.note-card-color){flex-wrap:nowrap}
+body.atlas:not(.fns-phone) #board .note .head:has(>.note-card-color)>.mins{flex:1 1 auto;min-width:0}
+body.atlas #board .note .note-card-color{
+ display:grid;place-items:center;flex:none;width:30px;height:29px;
+ border:1px solid currentColor;border-radius:7px;background:none;color:var(--at-ink);
+ padding:0;cursor:pointer;opacity:var(--at-note-tools,1);--fns-icon-size:16px
+}
+body.atlas #board .note .note-card-color:hover{
+ background:color-mix(in srgb,currentColor 13%,transparent)
+}
+body.atlas #board .note .note-card-color:focus-visible{
+ outline:2px solid currentColor;outline-offset:2px
+}
+/* The phone's existing note actions sheet exposes this same colour picker. */
+body.atlas.fns-phone #board .note .head .note-card-color{display:none}
+body.atlas #fnsNoteCardColorEditor{
+ min-height:36px;width:auto;padding:5px 8px;white-space:nowrap;justify-content:flex-start
+}
+body.atlas #nfTplPanel #fnsNoteCardColorEditor{max-width:100%;margin-bottom:3px}
+body.atlas #noteFocus.pocket #nfTplPanel #fnsNoteCardColorEditor{
+ min-height:48px;min-width:44px;margin:0
+}
+body.atlas #noteFocus.pocket #nfTop #fnsNoteCardColorEditor{
+ grid-column:4;width:48px;min-height:48px;--nf-icon:var(--fns-glyph)
+}
+
+body.atlas #fnsCardColorDialog{
+ box-sizing:border-box;width:min(410px,calc(100vw - 20px));max-width:none;
+ max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);margin:auto;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:clamp(12px,4vw,20px);border:1px solid var(--at-border);border-radius:var(--at-radius);
+ color:var(--at-ink);background:var(--at-panel);box-shadow:0 16px 55px #05080f80;
+ font:500 calc(13px * var(--des-scale,1))/1.4 var(--at-font);overflow-wrap:anywhere
+}
+body.atlas #fnsCardColorDialog:not([open]){display:none}
+body.atlas #fnsCardColorDialog[open]{display:grid;gap:12px}
+body.atlas #fnsCardColorDialog::backdrop{background:#080b1288}
+body.atlas #fnsCardColorDialog :is(h1,h2,h3){margin:0;font:700 calc(17px * var(--des-scale,1))/1.25 var(--at-font)}
+body.atlas #fnsCardColorDialog p{margin:0;color:var(--at-sub)}
+body.atlas #fnsCardColorDialog>header{
+ display:grid;grid-template-columns:28px minmax(0,1fr) max-content;align-items:center;gap:8px
+}
+body.atlas #fnsCardColorDialog .card-color-preview{
+ width:28px;height:28px;border:1px solid var(--at-border);border-radius:8px;
+ background:var(--card-color-swatch,var(--at-raised))
+}
+body.atlas #fnsCardColorDialog .card-color-form{
+ display:grid;gap:7px;padding-top:10px;border-top:1px solid var(--at-border)
+}
+body.atlas #fnsCardColorDialog .card-color-form>label{
+ display:grid;gap:5px;color:var(--at-sub)
+}
+body.atlas #fnsCardColorDialog .card-color-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px
+}
+body.atlas #fnsCardColorDialog .card-color-swatches{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px
+}
+body.atlas #fnsCardColorDialog .card-color-chip{
+ position:relative;display:grid;place-items:center;min-width:0;min-height:44px;
+ padding:0;border:1px solid color-mix(in srgb,var(--at-ink) 32%,var(--at-border));
+ border-radius:min(8px,var(--at-radius));color:inherit;
+ background:var(--card-color-swatch,var(--at-raised));cursor:pointer
+}
+body.atlas #fnsCardColorDialog .card-color-chip[aria-pressed=true]{
+ border-color:transparent;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #000
+}
+body.atlas #fnsCardColorDialog .card-color-chip:hover:not([aria-pressed=true]){border-color:var(--at-sun)}
+body.atlas #fnsCardColorDialog :is(.card-color-clear,.card-color-cancel,.card-color-apply,.card-color-custom){
+ box-sizing:border-box;min-width:0;min-height:44px;padding:8px 11px;
+ border:1px solid var(--at-border);border-radius:min(8px,var(--at-radius));
+ color:var(--at-ink);background:var(--at-raised);font:inherit
+}
+body.atlas #fnsCardColorDialog .card-color-custom{width:100%;font-size:max(16px,1em)}
+body.atlas #fnsCardColorDialog :is(.card-color-clear,.card-color-cancel,.card-color-apply){
+ cursor:pointer;font-weight:650
+}
+body.atlas #fnsCardColorDialog .card-color-apply{
+ color:var(--at-on);background:var(--at-sun);border-color:var(--at-sun)
+}
+body.atlas #fnsCardColorDialog :is(button,input):focus-visible{
+ outline:2px solid var(--at-sun);outline-offset:1px
+}
+@media(max-width:365px){
+ body.atlas #fnsCardColorDialog .card-color-swatches{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+/* Keep the mode switch in the same header on both editor surfaces. */
+#fnsNoteEditorMode,#fnsNewNoteDefaults select{
+ max-width:100%;min-height:36px;padding:4px 8px;border:1px solid var(--at-border,#675486);
+ border-radius:var(--at-radius,10px);background:var(--at-raised,#281d39);
+ color:var(--at-ink,#f6efff);font:600 12px/1.35 var(--at-font,system-ui,sans-serif);
+}
+#fnsNoteEditorMode:focus-visible,#fnsNewNoteDefaults :is(select,input,summary):focus-visible{
+ outline:2px solid var(--at-sun,#ffd27e);outline-offset:1px
+}
+.fns-note-mode-pref{flex-wrap:wrap}
+#fnsNewNoteDefaults select{min-height:42px}
+#fnsNewNoteDefaults{
+ border:1px solid var(--at-border,#675486);border-radius:var(--at-radius,10px);padding:4px 9px
+}
+#fnsNewNoteDefaults summary{cursor:pointer;padding:7px 3px}
+#fnsNewNoteDefaults [hidden]{display:none!important}
+#fnsDefaultCardColor{width:44px;min-height:36px}
+#noteFocus.pocket #nfTop{
+ grid-template-columns:48px minmax(78px,108px) minmax(0,1fr) auto auto
+}
+#noteFocus.pocket #fnsNoteEditorMode{
+ grid-column:2;grid-row:1/3;min-height:44px;width:100%;min-width:0;padding:4px 3px
+}
+#noteFocus.pocket #nfTop :is(#nfTitle,#nfStats){grid-column:3}
+#noteFocus.pocket #nfTop #planner-launch-nfTop{grid-column:4}
+#noteFocus.pocket #nfTop #fnsDocNote{grid-column:5}
+#noteFocus[data-fns-presentation] :is(#nfScroll,#nfTools,#nfTplPanel,#nfDock,#atlasPaperToggle,#atlasPaperEdge,#planner-launch-nfTop,#nfStats){
+ display:none!important
+}
+
+/* Drawing is a device-size dialog, independent of board pan and zoom. */
+body.atlas #fnsNoteDrawDialog{
+ box-sizing:border-box;width:min(720px,calc(100vw - 20px));max-width:none;
+ max-height:calc(var(--fns-view-height,100vh) - 20px);max-height:calc(var(--fns-view-height,100dvh) - 20px);
+ margin:auto;padding:clamp(11px,3vw,19px);border:1px solid var(--at-border);border-radius:var(--at-radius);
+ color:var(--at-ink);background:var(--at-panel);box-shadow:0 16px 55px #05080f80;
+ font:500 calc(13px * var(--des-scale,1))/1.4 var(--at-font);overflow:auto;overscroll-behavior:contain;
+}
+body.atlas #fnsNoteDrawDialog[open]{display:grid;gap:10px}
+body.atlas #fnsNoteDrawDialog:not([open]){display:none}
+body.atlas #fnsNoteDrawDialog::backdrop{background:#080b1288}
+body.atlas #fnsNoteDrawDialog :is(header,footer){
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+body.atlas #fnsNoteDrawDialog h2{
+ margin:0;font:700 calc(18px * var(--des-scale,1))/1.25 var(--at-font);overflow-wrap:anywhere
+}
+body.atlas #fnsNoteDrawDialog :is(p,output){margin:0;color:var(--at-sub);overflow-wrap:anywhere}
+body.atlas #fnsNoteDrawDialog output:empty{display:none}
+body.atlas #fnsNoteDrawTools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+body.atlas #fnsNoteDrawDialog :is(button,input[type=color]){
+ min-height:40px;padding:6px 9px;border:1px solid var(--at-border);border-radius:min(8px,var(--at-radius));
+ color:var(--at-ink);background:var(--at-raised);cursor:pointer;white-space:normal
+}
+body.atlas #fnsNoteDrawDialog button{font:650 calc(12px * var(--des-scale,1))/1.35 var(--at-font);overflow-wrap:anywhere}
+body.atlas #fnsNoteDrawDialog button:disabled{opacity:.55;cursor:default}
+body.atlas #fnsNoteDrawDialog button:not(:disabled):hover{background:var(--at-hover)}
+body.atlas #fnsNoteDrawDialog button[aria-pressed=true],body.atlas #fnsNoteDrawDialog #fnsNoteDrawInsert{
+ background:var(--at-sun);color:var(--at-on);border-color:var(--at-sun)
+}
+body.atlas #fnsNoteDrawDialog :is(button,input,canvas):focus-visible{outline:2px solid var(--at-sun);outline-offset:1px}
+body.atlas #fnsNoteDrawDialog label{display:inline-flex;align-items:center;gap:6px;min-width:0}
+body.atlas #fnsNoteDrawDialog input{accent-color:var(--at-sun)}
+body.atlas #fnsNoteDrawDialog input[type=color]{min-width:42px;width:42px;padding:4px}
+body.atlas #fnsNoteDrawDialog input[type=range]{width:clamp(64px,18vw,112px)}
+body.atlas #fnsNoteDrawDialog input[type=checkbox]{width:19px;height:19px;margin:0}
+body.atlas #fnsNoteDrawStage{
+ position:relative;box-sizing:border-box;width:min(100%,640px,max(210px,calc((var(--fns-view-height,100vh) - 175px) * 1.6)));
+ width:min(100%,640px,max(210px,calc((var(--fns-view-height,100dvh) - 175px) * 1.6)));
+ aspect-ratio:8/5;margin-inline:auto;border:1px solid var(--at-border);border-radius:7px;
+ background:repeating-conic-gradient(#e2e5eb 0 25%,#fafbfc 0 50%) 0 0/24px 24px
+}
+body.atlas #fnsNoteDrawStage[data-opaque=true]{background:#fff}
+body.atlas #fnsNoteDrawCanvas{
+ position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:inherit;
+ touch-action:none;user-select:none;cursor:crosshair
+}
+body.atlas #fnsNoteDrawCursor{
+ position:absolute;width:13px;height:13px;border:2px solid #fff;box-shadow:0 0 0 1px #111;border-radius:50%;
+ pointer-events:none;transform:translate(-50%,-50%)
+}
+body.atlas #fnsNoteDrawCursor[data-pen=true]{background:#171923}
+@media(any-pointer:coarse){
+ body.atlas #fnsNoteDrawDialog :is(button,input[type=color]){min-height:44px}
+}
+
+
 </style>
 </head>
 <body inert>
@@ -3506,6 +3816,8 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
       native: !!transport,
       platform,
       openFontCatalog: () => post('fontCatalog'),
+      listSystemFonts: () => platform === 'windows' ? post('listSystemFonts') : Promise.resolve([]),
+      onSystemFontsChanged: fn => on('fontsChanged', fn),
       openCreatorTwitch: () => post('openCreatorTwitch'),
       openBrowser: () => {
         if (platform==='android') {
@@ -3731,6 +4043,35 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
       return [a, b];
     });
   }
+  const slideLimits = Object.freeze({count:40, title:160, body:8000});
+  function slideText(value, max) {
+    // Reject malformed UTF-16 as well as overlong fields: Rust counts
+    // Unicode scalar values and cannot serialize a lone UTF-16 surrogate.
+    if (typeof value !== 'string' || /[\uD800-\uDFFF]/u.test(value)) fail();
+    if (value.length > max) {
+      let count = 0;
+      for (const _ of value) if (++count > max) fail();
+    }
+    return value;
+  }
+  function slides(input) {
+    return array(input, slideLimits.count).map(raw => {
+      const row = object(raw);
+      if (Object.keys(row).length !== 2 || !Object.hasOwn(row,'title') || !Object.hasOwn(row,'body')) fail();
+      return {title:slideText(row.title, slideLimits.title), body:slideText(row.body, slideLimits.body)};
+    });
+  }
+  const exportFormats = new Set(['docx','pptx','pdf','txt','md']);
+  function exportFormat(value) {
+    if (value == null) return;
+    if (!exportFormats.has(value)) fail();
+    return value;
+  }
+  function editorMode(value) {
+    if (value == null) return 'document';
+    if (value !== 'document' && value !== 'presentation') fail();
+    return value;
+  }
   function note(raw) {
     const n = object(raw);
     const marks = array(n.marks ?? [], 2048).map((mark, index) => {
@@ -3765,9 +4106,19 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
       created: timestamp(n.created), updated: timestamp(n.updated),
       marks, markLinks: links(legacyField(n,'markLinks','mark_links'), marks)
     };
+    if (editorMode(n.editorMode) === 'presentation') safe.editorMode = 'presentation';
+    if (exportFormat(n.exportFormat)) safe.exportFormat = n.exportFormat;
+    // Switching to Document hides rather than discards these slides.
+    if (Object.hasOwn(n,'slides')) safe.slides = slides(n.slides);
     if (n.h != null) safe.h = number(n.h, 120, 1, 1000000);
     if (/^linear-gradient\(155deg,\s*#[0-9a-f]{8},\s*#[0-9a-f]{8}\)$/i.test(str(n.tplCustom))) {
       safe.tplCustom = n.tplCustom;
+    }
+    const typeface = noteFontStyle(n.fontStyle);
+    if (typeface) safe.fontStyle = typeface;
+    if (Object.hasOwn(n,'cardColor')) {
+      if (n.cardColor !== null && (typeof n.cardColor !== 'string' || !hex.test(n.cardColor))) fail();
+      safe.cardColor = n.cardColor === null ? null : n.cardColor.toLowerCase();
     }
     return safe;
   }
@@ -3779,12 +4130,18 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
       created: timestamp(b.created), updated: timestamp(b.updated)
     };
     if (b.id != null) result.id = id(b.id);
+    if (Object.hasOwn(b, 'sketchLayers')) {
+      const layers = window.fnsSketch?.cleanLayers(b.sketchLayers);
+      if (!layers) fail();
+      result.sketchLayers = layers;
+    }
     if (Object.hasOwn(b, 'sketch')) {
       // A filtered preview is not a faithful copy. Never replace a sketch
       // with only those strokes this renderer recognises.
       const source = array(b.sketch, 500);
       const sketch = window.fnsSketch?.clean(source);
-      if (!sketch || sketch.length !== source.length) fail();
+      const ids = new Set((result.sketchLayers || [{id:0}]).map(l => l.id));
+      if (!sketch || sketch.length !== source.length || sketch.some(stroke => !ids.has(stroke.layer ?? 0))) fail();
       if (sketch.length) result.sketch = sketch;
     }
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
@@ -3815,6 +4172,22 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
       seen.add(value);
     }
     return safe;
+  }
+
+  // Only an installed family's name can be kept as a device preference.
+  // The renderer still matches it against the native enumeration before use.
+  function systemFontName(value) {
+    return typeof value === 'string' && value.length <= 31 && value === value.trim() &&
+      /[\p{L}\p{N}]/u.test(value) && /^[\p{L}\p{M}\p{N} ._()'+&-]+$/u.test(value) ? value : null;
+  }
+  const NOTE_FACES = ['classic','modern','note-serif','note-sans','note-mono','custom'];
+  const fontId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value) ? value : null;
+  function noteFontStyle(value) {
+    if (!value || typeof value !== 'object' || !NOTE_FACES.includes(value.preset)) return null;
+    const style={preset:value.preset}, system=systemFontName(value.system), id=fontId(value.customId);
+    if (system) style.system = system;
+    if (style.preset==='custom' && id) style.customId = id;
+    return style;
   }
 
   function db(raw) {
@@ -3853,6 +4226,20 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
         window.fnsAssistantProfile?.clean) {
       settings.assistantProfile = window.fnsAssistantProfile.clean(s.assistantProfile);
     }
+    if (editorMode(s.defaultEditorMode) === 'presentation') settings.defaultEditorMode = 'presentation';
+    if (exportFormat(s.defaultExportFormat)) settings.defaultExportFormat = s.defaultExportFormat;
+    if (s.defaultNoteTemplate != null) {
+      if (!templates.has(s.defaultNoteTemplate)) fail();
+      settings.defaultNoteTemplate = s.defaultNoteTemplate;
+    }
+    if (s.defaultNotePaperLines != null) {
+      if (typeof s.defaultNotePaperLines !== 'boolean') fail();
+      settings.defaultNotePaperLines = s.defaultNotePaperLines;
+    }
+    if (s.defaultCardColor != null) {
+      if (typeof s.defaultCardColor !== 'string' || !hex.test(s.defaultCardColor)) fail();
+      settings.defaultCardColor = s.defaultCardColor.toLowerCase();
+    }
     if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
     if (s.hotkeys != null) settings.hotkeys = hotkeys(s.hotkeys);
     if (s.designTheme != null && window.fnsThemeCore) {
@@ -3866,6 +4253,8 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
     }
     const fontChoices = ['classic','modern','note-serif','note-sans','note-mono','custom'];
     if (fontChoices.includes(s.fontChoice)) settings.fontChoice = s.fontChoice;
+    const installed = systemFontName(s.systemNoteFont);
+    if (installed) settings.systemNoteFont = installed;
     const font = s.customFont;
     if (font && typeof font === 'object' && typeof font.family === 'string' &&
         ['woff2','woff','truetype','opentype'].includes(font.encoding) &&
@@ -3879,6 +4268,8 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
         if (magic[font.encoding].includes(tag)) {
           const family = Array.from(font.family.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,80).join('') || 'Custom';
           settings.customFont = {family, encoding:font.encoding, data:font.data};
+          const id=fontId(font.id);
+          if(id) settings.customFont.id=id;
         }
       }
     }
@@ -3895,7 +4286,7 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({html, image, board, db, preview, hotkeys, hotkeyDefaults, isHotkeyBinding})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, board, db, preview, slideLimits, slides, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();
 
 </script>
@@ -4391,7 +4782,7 @@ const shapesToggle=document.getElementById('shapesToggle'),blobsToggle=document.
 let winFocused=true;
 const NOTE_FLAG_COLORS=['#7c3aed','#ec4899','#f43f5e','#f59e0b','#22c55e','#06b6d4','#3b82f6','#e5dbff'];
 function noteBgCss(hex){if(!hex)return '';const[r,g,b]=hexToRgb(hex);return `linear-gradient(155deg,rgba(${r},${g},${b},.74),rgba(${Math.round(r*.28)},${Math.round(g*.28)},${Math.round(b*.28)},.9))`;}
-function applyNoteBg(el,n){if(n.bg)el.style.background=noteBgCss(n.bg);else el.style.background='';}
+function applyNoteBg(el,n){window.fnsCardColor?.applyCard(el,n);}
 function applyAppearance(){
   if (!db) return;
   const s=db.settings||{};
@@ -4820,11 +5211,13 @@ function hubPlacement(boards) {
 }
 
 const WORKSPACE_FORMAT = 'fns-workspace';
-const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2;
+const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3;
+const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
-  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId'
+  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId','defaultEditorMode',
+  'defaultExportFormat','defaultNoteTemplate','defaultNotePaperLines','defaultCardColor'
 ]);
 
 function portableSettings(settings) {
@@ -4887,16 +5280,39 @@ function mergeTransferDays(live, incoming) {
 }
 
 
+// Older renderers would silently drop these optional fields. Use an explicit
+// version only for files that need it so ordinary exports stay backward compatible.
+function boardNeedsRichTransfer(board) {
+  return !!(board && (Object.hasOwn(board,'sketchLayers') ||
+    (Array.isArray(board.sketch) && board.sketch.some(stroke=>stroke && typeof stroke==='object' &&
+      ['brush','opacity','pressure','fill','layer','tip'].some(key=>Object.hasOwn(stroke,key)))) ||
+    (Array.isArray(board.notes) && board.notes.some(note=>note && typeof note==='object' &&
+      (note.editorMode==='presentation' || ['slides','cardColor','fontStyle','exportFormat'].some(key=>Object.hasOwn(note,key)))))));
+}
+function workspaceNeedsRichTransfer(value) {
+  return (value.settings?.defaultEditorMode==='presentation' ||
+      ['defaultExportFormat','defaultNoteTemplate','defaultNotePaperLines','defaultCardColor']
+        .some(key=>value.settings!=null&&Object.hasOwn(value.settings,key))) ||
+    (Array.isArray(value.boards) && value.boards.some(boardNeedsRichTransfer));
+}
+
 function transferVersion(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid board');
   if ((Object.hasOwn(value,'app') && value.app !== 'FNS') ||
       ['board','boards','notes'].filter(key => Object.hasOwn(value,key)).length !== 1) {
     throw new Error(transferLabel('version'));
   }
-  if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) return false;
-  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT || ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION].includes(value.version)
-      || !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes')
-      || (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length)) {
+  if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) {
+    if (workspaceNeedsRichTransfer(value) || boardNeedsRichTransfer(value.board ?? value)) throw new Error(transferLabel('version'));
+    return false;
+  }
+  if (value.app === 'FNS' && value.format === BOARD_FORMAT && value.version === BOARD_RICH_VERSION &&
+      value.board && typeof value.board === 'object' && !Array.isArray(value.board) && Object.keys(value).length===4) return false;
+  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT ||
+      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION].includes(value.version) ||
+      !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes') ||
+      (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length) ||
+      (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value))) {
     throw new Error(transferLabel('version'));
   }
   return true;
@@ -5023,7 +5439,7 @@ async function importBoards(file) {
   const combined = {...db, boards: db.boards.concat(incomingDb.boards),
     boardLinks: db.boardLinks.concat(incomingDb.boardLinks),
     planner: {items: retainedItems.concat(addedItems)}};
-  if (full && incoming.version === WORKSPACE_DAYS_VERSION && sourceDays != null) {
+  if (full && incoming.version >= WORKSPACE_DAYS_VERSION && sourceDays != null) {
     // Merge against the latest edits, not the snapshot sent across the bridge
     // earlier. An open day may have changed while reading a large backup.
     combined.days = mergeTransferDays(db.days, sourceDays);
@@ -5078,6 +5494,10 @@ async function exportBoard() {
   const content = {app: 'FNS', board: {name: state.name, notes: state.notes, links: state.links}};
   const sketch=window.fnsSketch?.current();
   if(sketch?.length)content.board.sketch=sketch;
+  const source=db.boards.find(b=>b.id===state.id);
+  const layers=window.fnsSketch?.currentLayers?.()??source?.sketchLayers;
+  if(layers?.length || (source && Object.hasOwn(source,'sketchLayers')))content.board.sketchLayers=layers;
+  if(boardNeedsRichTransfer(content.board)){content.format=BOARD_FORMAT;content.version=BOARD_RICH_VERSION;}
   if (FNS_NATIVE) return window.fnsWin.export(state.name, content);
   const blob = new Blob([JSON.stringify(content)], {type: 'application/json'});
   if (blob.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
@@ -5096,7 +5516,9 @@ function makeWorkspace() {
   const withDays = Object.keys(days).length > 0;
   const settings = portableSettings(db.settings);
   if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
-  const content = {app:'FNS', format:WORKSPACE_FORMAT, version:withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
+  const rich=workspaceNeedsRichTransfer({settings,boards:db.boards});
+  const content = {app:'FNS', format:WORKSPACE_FORMAT,
+    version:rich ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
     boards: db.boards, boardLinks: db.boardLinks, settings,
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
   if (withDays) content.days = days;
@@ -5251,7 +5673,7 @@ function applySearch(){
   let found=0;
   for(const el of board.querySelectorAll('.note')){
     const n=notes.get(el.dataset.id);if(!n)continue;
-    const match=!!q&&(n.text??stripHtmlPreview(n.html)).toLowerCase().includes(q);
+    const match=!!q&&(window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html)).toLowerCase().includes(q);
     el.classList.toggle('dim',!!q&&!match);el.classList.toggle('found',match);
     if(match)found++;
   }
@@ -5457,7 +5879,7 @@ function nfOverflowGroup(label,buttons){
 }
 function buildDesktopNfTools(text,insert,style){
   const [bold,italic,underline,strike,h1,h2,...textRest]=text;
-  const [check,date,photo,paste,diary,divider,quote]=insert;
+  const [check,date,photo,paste,diary,divider,quote,draw]=insert;
   const [marker,bullets,numbered]=style;
   const primary=document.createElement('div');
   primary.id='nfPrimaryTools';
@@ -5483,7 +5905,7 @@ function buildDesktopNfTools(text,insert,style){
   nfToolOverflow.setAttribute('aria-labelledby',nfMoreToggle.id);
   nfToolOverflow.append(
     nfOverflowGroup(T('grpText'),[strike,h2,...textRest]),
-    nfOverflowGroup(T('grpInsert'),[numbered,quote,date,photo,diary,divider])
+    nfOverflowGroup(T('grpInsert'),[numbered,quote,date,photo,diary,divider,draw])
   );
   // A command runs against the original editor selection before the popup
   // goes away. The nonmodal disclosure need not trap Tab or simulate a menu.
@@ -5531,7 +5953,8 @@ function buildNfToolbar(){
     },true),
     mkBtn('diary',T('diary'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><p><br></p>');}),true),
     mkBtn('divider',T('insertHr'),()=>nfCmd(()=>document.execCommand('insertHTML',false,'<hr>'))),
-    mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote')))
+    mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote'))),
+    mkBtn('edit',window.fnsNoteDraw?.label()||'Рисунок',e=>window.fnsNoteDraw?.open(e.currentTarget))
   ];
   const styleBtns=[
     mkBtn('marker',T('highlight'),toggleNfMarker),
@@ -5573,6 +5996,7 @@ function applyFocusPaper(n){
   nfPaper.style.color=tpl.color;
   nfPaper.style.borderColor=tpl.border;
   nfEditor.style.color=tpl.color;
+  window.fnsFont?.renderFocused(n);
 }
 nfTplCustom.addEventListener('click',()=>{if(!focusNote)return;openPicker('#7c3aed',hex=>{focusNote.tplCustom='linear-gradient(155deg,'+hex+'ee,'+hex+'44)';save(true);applyFocusPaper(focusNote);});});
 nfLinesChk.addEventListener('change',()=>{if(!focusNote)return;focusNote.paperLines=nfLinesChk.checked;save(true);applyFocusPaper(focusNote);});
@@ -5594,10 +6018,11 @@ function openNoteFocus(n,skipFade){
     document.body.classList.add('focus-note');
     noteFocus.classList.add('show');
     board.querySelectorAll('.note').forEach(e=>e.classList.toggle('found',e.dataset.id===n.id));
+    if(window.fnsNoteMode?.open(n))return;
     if(window.fnsMobileEditor?.open())return;
     const startTyping=()=>{focusEnd(nfEditor);resetNfTypingMarker();};
     if(window.fnsWin.platform==='android'||matchMedia('(pointer:coarse)').matches)startTyping();
-    else setTimeout(()=>{if(focusNote===n&&!noteFocus.contains(document.activeElement))startTyping();},80);
+    else setTimeout(()=>{if(focusNote===n&&!noteFocus.hasAttribute('data-fns-presentation')&&!noteFocus.contains(document.activeElement))startTyping();},80);
   };
   if(skipFade||!transEnabled())open();
   else withFade(open);
@@ -5606,6 +6031,7 @@ function closeNoteFocus(skipFade){
   if(!focusNote)return;
   const close=()=>{
     closeNfMore();
+    window.fnsNoteMode?.close();
     nfEditor.blur();
     snapshotEditor();
     focusNote=null;
@@ -5617,6 +6043,11 @@ function closeNoteFocus(skipFade){
   };
   if(skipFade||!transEnabled())close();
   else withFade(close);
+}
+function savePresentation(note){
+  if(!started||closing||note!==focusNote||note.editorMode!=='presentation'||!state.notes.includes(note))return false;
+  note.updated=Date.now();markDirty();save(true);
+  return true;
 }
 function saveFocusNote(){
   if(!focusNote)return;
@@ -5721,8 +6152,8 @@ function placeImgAtDropX(fig,clientX){
 
 nfBack.addEventListener('click',()=>closeNoteFocus());
 
-function setNoteColor(n,el,hex,fl){n.flag=hex;n.bg=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(n.updated);}
-function clearNoteColor(n,el,fl){n.flag=null;n.bg=null;markDirty();save();fl.className='flag empty';fl.textContent='';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
+function setNoteColor(n,el,hex,fl){if(!Object.hasOwn(n,'cardColor')&&!n.bg)n.cardColor=null;n.flag=hex;markDirty();save();fl.classList.remove('empty');fl.textContent='';fl.style.background=hex;fl.style.boxShadow=`0 3px 10px rgba(0,0,0,.45),0 0 12px ${hex}99`;applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);n.updated=Date.now();const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(n.updated);}
+function clearNoteColor(n,el,fl){n.flag=null;markDirty();save();fl.className='flag empty';fl.textContent='';fl.style.background='';fl.style.boxShadow='';applyNoteBg(el,n);if(focusNote&&focusNote.id===n.id)applyFocusPaper(n);}
 // Only one card can place pins. Dispatch its usual toggle so the touch
 // confirmation button and desktop control always leave the mode together.
 function exitPinMode(){
@@ -5740,7 +6171,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)exitPinMode();else resetNfTypingMarker();
 });
 
-function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.flag;if(!n.tpl)n.tpl='purple';if(n.paperLines===undefined)n.paperLines=n.paper!==false;const el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.width=(n.w||240)+'px';if(n.h)el.style.minHeight=n.h+'px';el.style.setProperty('--rot',(n.rot||0)+'deg');applyNoteBg(el,n);let mmOn=false;let selMark=null;
+function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardColor')&&n.flag&&!n.bg)n.bg=n.flag;if(!n.tpl)n.tpl='purple';if(n.paperLines===undefined)n.paperLines=n.paper!==false;const el=document.createElement('div');el.className='note';el.dataset.id=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.style.width=(n.w||240)+'px';if(n.h)el.style.minHeight=n.h+'px';el.style.setProperty('--rot',(n.rot||0)+'deg');let mmOn=false;let selMark=null;
  n.marks=n.marks||[];
  n.marks.forEach((m,i)=>{if(!m.id)m.id='m'+i+'_'+Math.random().toString(36).slice(2,7);});
  n.markLinks=(n.markLinks||[]).filter(l=>n.marks.some(m=>m.id===l[0])&&n.marks.some(m=>m.id===l[1]));
@@ -5759,10 +6190,12 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  const expB=document.createElement('button');expB.type='button';expB.className='mini';window.fnsIcons.set(expB,'book');expB.title=T('nfOpen');
  const delB=document.createElement('button');delB.type='button';delB.className='mini';window.fnsIcons.set(delB,'trash');delB.title=T('del');
  mins.append(photoB,mmB,expB,delB);head.append(mins);
+ const cardColor=window.fnsCardColor?.trigger(n);if(cardColor)head.append(cardColor);
  const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
- const t=n.text!=null?n.text:stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
+ const t=window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
  if(!t.trim())window.fnsPhotoTransfer?.thumbnail(ed,n.html);
- el.append(head,ed);
+ window.fnsFont?.apply(ed,n);
+ el.append(head,ed);applyNoteBg(el,n);
  const stamp=document.createElement('div');stamp.className='stamp';window.fnsIcons.set(stamp,'edit');if(n.updated)stamp.textContent=fmtTs(n.updated);el.append(stamp);
 
  const msvg=document.createElementNS('http://www.w3.org/2000/svg','svg');msvg.setAttribute('class','mlines');el.append(msvg);
@@ -5930,7 +6363,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(n.flag&&!n.bg)n.bg=n.fl
  });
  return el;}
 function render(){cancelBoardMove();board.querySelectorAll('.note').forEach(e=>e.remove());for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();}
-function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
+function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults()};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
 wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
 // The Add button should never bury the previous note under the new one.
 // Double click deliberately bypasses placement and uses the exact point.
@@ -6288,6 +6721,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     row(T('nfOpen'),'edit',()=>open.click());
     row(T('photo'),'photo',()=>photo.click());
+    if(window.fnsCardColor)row(window.fnsCardColor.label(),'palette',()=>window.fnsCardColor.open(n,card.querySelector('.phoneOptions')));
     row(card.classList.contains('markmode')?T('ok'):msg(4),'pin',()=>marks.click());
     const links=state.links.filter(edge=>edge.includes(n.id));
     if(links.length){
@@ -6344,9 +6778,205 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 })();
 
 
-/* Note and board-title typography. The interface itself keeps the original
-   Montserrat controls. A custom typeface is imported from a file, validated
-   by the current WebView, and stored with the workspace as data, not CSS. */
+/* Colors of canvas cards are independent of their label and editor paper.
+   Absent = legacy appearance; null = explicit current theme default. */
+(() => {
+  'use strict';
+  const swatches = [
+    '#ffffff','#f2e7d5','#c6bdad','#656b79','#252832','#141019',
+    '#f5b5bb','#f97797','#d54057','#b53629','#fa8b51','#ffd466',
+    '#adce62','#42bb89','#2d8e56','#55ccce','#4dbbff','#2771cb',
+    '#b2a1ff','#8d5be8','#583da8','#f4acdd','#b6458d','#432946'
+  ];
+  const copy = {
+    ru:['Цвет карточки','Свой HEX-цвет','Применить','Цвет темы','Закрыть','Введите 6 цифр или букв A–F, например #7AB4DC.'],
+    en:['Card color','Custom hex color','Apply','Theme default','Close','Enter six hex digits, e.g. #7AB4DC.'],
+    be:['Колер карткі','Свой HEX-колер','Ужыць','Колер тэмы','Закрыць','Увядзіце шэсць знакаў HEX, напрыклад #7AB4DC.'],
+    de:['Kartenfarbe','Eigene Hex-Farbe','Anwenden','Designstandard','Schließen','Gib sechs Hex-Zeichen ein, z. B. #7AB4DC.'],
+    fr:['Couleur de la carte','Couleur hex personnalisée','Appliquer','Couleur du thème','Fermer','Saisissez six chiffres hexadécimaux, par ex. #7AB4DC.'],
+    zh:['卡片颜色','自定义 HEX 颜色','应用','主题默认色','关闭','输入六位十六进制数，例如 #7AB4DC。'],
+    hi:['कार्ड का रंग','कस्टम HEX रंग','लागू करें','थीम का रंग','बंद करें','छह HEX अंक डालें, जैसे #7AB4DC।'],
+    ja:['カードの色','カスタム HEX 色','適用','テーマの既定色','閉じる','例：#7AB4DC のように16進数6桁を入力してください。']
+  };
+  const msg = () => copy[lang()] || copy.en;
+  const valid = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  let current = null, modal, title, preview, form, input, field, apply, reset, cancel, chips;
+  function color(n) { return Object.hasOwn(n,'cardColor') ? n.cardColor : n.bg || n.flag || null; }
+  function ink(hex) {
+    const [r,g,b] = hexToRgb(hex).map(v => {
+      v /= 255;
+      return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+    });
+    return .2126*r + .7152*g + .0722*b > .1791288 ? '#000000' : '#ffffff';
+  }
+  function applyCard(el,n) {
+    const explicit = Object.hasOwn(n,'cardColor');
+    const custom = explicit && valid(n.cardColor) ? n.cardColor : null;
+    // The historic gradient is only for legacy notes. Clearing the color
+    // resumes the current theme even when an older marker or bg is present.
+    el.style.background = explicit ? '' : noteBgCss(n.bg);
+    if(custom){
+      el.dataset.cardColor = custom;
+      el.style.setProperty('--note-card-color',custom);
+      el.style.setProperty('--note-card-ink',ink(custom));
+    }else{
+      delete el.dataset.cardColor;
+      el.style.removeProperty('--note-card-color');
+      el.style.removeProperty('--note-card-ink');
+    }
+    const button = el.querySelector('.note-card-color');
+    if(button)button.style.setProperty('--card-color-swatch',custom || 'transparent');
+  }
+  function button(id,klass,fn) {
+    const b = document.createElement('button');b.type='button';
+    if(id)b.id=id;
+    b.className=klass;
+    if(fn)b.addEventListener('click',fn);
+    return b;
+  }
+  function dismiss() {
+    if(!modal?.open)return false;
+    const origin=current?.origin;
+    current=null;
+    modal.close();
+    if(origin?.isConnected&&origin.getClientRects().length)origin.focus({preventScroll:true});
+    return true;
+  }
+  function commit(value) {
+    const session=current;
+    if(!session||!started||closing||state.id!==session.board||get(session.note.id)!==session.note){
+      dismiss();
+      return;
+    }
+    const n=session.note;
+    if((Object.hasOwn(n,'cardColor')&&n.cardColor===value)||(value===null&&!color(n))){
+      dismiss();
+      return;
+    }
+    n.cardColor=value;
+    n.updated=Date.now();
+    const card=board.querySelector('.note[data-id="'+n.id+'"]');
+    if(card){
+      applyCard(card,n);
+      const stamp=card.querySelector('.stamp');
+      if(stamp)stamp.textContent=fmtTs(n.updated);
+    }
+    markDirty();save();
+    dismiss();
+  }
+  function localize() {
+    if(!modal)return;
+    const s=msg();
+    title.textContent=s[0];field.textContent=s[1];apply.textContent=s[2];reset.textContent=s[3];cancel.textContent=s[4];
+    for(const chip of chips)chip.setAttribute('aria-label',s[0]+' '+chip.dataset.hex.toUpperCase());
+  }
+  function sync() {
+    const hex = color(current.note);
+    const selected = valid(hex) ? hex.toLowerCase() : null;
+    input.value=selected || '';
+    input.setCustomValidity('');
+    preview.style.setProperty('--card-color-swatch',selected || 'transparent');
+    for(const chip of chips)chip.setAttribute('aria-pressed',String(selected===chip.dataset.hex));
+    reset.setAttribute('aria-pressed',String(!selected));
+  }
+  function mount() {
+    modal=document.createElement('dialog');modal.id='fnsCardColorDialog';modal.className='note-card-palette';
+    modal.setAttribute('aria-labelledby','fnsCardColorTitle');
+    const header=document.createElement('header');
+    title=document.createElement('h2');title.id='fnsCardColorTitle';
+    preview=document.createElement('span');preview.className='card-color-preview';preview.setAttribute('aria-hidden','true');
+    cancel=button('fnsCardColorCancel','card-color-cancel',dismiss);
+    header.append(preview,title,cancel);
+    const grid=document.createElement('div');grid.className='card-color-swatches';
+    chips=swatches.map(hex=>{
+      const chip=button(null,'card-color-chip',()=>commit(hex));
+      chip.dataset.hex=hex;chip.style.setProperty('--card-color-swatch',hex);return chip;
+    });
+    grid.append(...chips);
+    form=document.createElement('form');form.className='card-color-form';form.noValidate=true;
+    const label=document.createElement('label');
+    field=document.createElement('span');
+    input=document.createElement('input');input.type='text';input.id='fnsCardColorHex';input.className='card-color-custom';
+    input.autocomplete='off';input.spellcheck=false;input.maxLength=9;input.placeholder='#7AB4DC';
+    label.append(field,input);
+    apply=button('fnsCardColorApply','card-color-apply');apply.type='submit';
+    reset=button('fnsCardColorReset','card-color-clear',()=>commit(null));
+    const actions=document.createElement('div');actions.className='card-color-actions';actions.append(apply,reset);
+    form.append(label,actions);
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      const raw=input.value.trim(),hex=raw.startsWith('#')?raw:'#'+raw;
+      if(!valid(hex)){input.setCustomValidity(msg()[5]);input.reportValidity();return;}
+      commit(hex.toLowerCase());
+    });
+    input.addEventListener('input',()=>{
+      input.setCustomValidity('');
+      const raw=input.value.trim(),hex=raw.startsWith('#')?raw:'#'+raw;
+      if(valid(hex))preview.style.setProperty('--card-color-swatch',hex);
+    });
+    modal.append(header,grid,form);
+    modal.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+    // Native dialog cancel owns Escape; never pass it to the note's Back key.
+    modal.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation();});
+    modal.addEventListener('click',e=>{
+      const r=modal.getBoundingClientRect();
+      if(e.target===modal&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dismiss();
+    });
+    document.body.append(modal);
+    new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    localize();
+  }
+  function open(n,origin) {
+    const fromEditor=origin===editorButton;
+    if(!started||closing||transitioning||linkMode||!state.id||get(n.id)!==n||
+       (fromEditor?focusNote!==n:!!focusNote)||document.querySelector('dialog[open]'))return false;
+    if(!modal)mount();
+    exitPinMode();
+    current={note:n,board:state.id,origin};
+    sync();
+    modal.showModal();
+    const selected=chips.find(chip=>chip.getAttribute('aria-pressed')==='true');
+    (selected||chips[0]).focus({preventScroll:true});
+    return true;
+  }
+  function trigger(n) {
+    const b=button(null,'note-card-color',e=>{
+      e.stopPropagation();open(n,e.currentTarget);
+    });
+    b.addEventListener('pointerdown',e=>e.stopPropagation());
+    b.title=msg()[0];b.setAttribute('aria-label',msg()[0]);b.setAttribute('aria-haspopup','dialog');
+    b.setAttribute('aria-controls','fnsCardColorDialog');
+    window.fnsIcons.set(b,'palette');return b;
+  }
+  const editorButton=button('fnsNoteCardColorEditor','atlas-button',e=>{
+    e.stopPropagation();
+    if(focusNote)open(focusNote,e.currentTarget);
+  });
+  editorButton.setAttribute('aria-haspopup','dialog');
+  editorButton.setAttribute('aria-controls','fnsCardColorDialog');
+  window.fnsIcons.set(editorButton,'palette');
+  function placeEditorButton(){
+    const anchor=noteFocus.hasAttribute('data-fns-presentation')
+      ? document.getElementById('fnsNoteEditorMode')
+      : document.getElementById('nfTplGrid');
+    if(anchor&&editorButton.parentElement!==anchor.parentElement){
+      if(anchor.id==='nfTplGrid')anchor.before(editorButton);
+      else anchor.after(editorButton);
+    }
+    const label=msg()[0];
+    editorButton.textContent=label;
+    editorButton.title=label;
+    editorButton.setAttribute('aria-label',label);
+  }
+  placeEditorButton();
+  new MutationObserver(placeEditorButton).observe(noteFocus,{attributes:true,attributeFilter:['data-fns-presentation']});
+  new MutationObserver(placeEditorButton).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  window.fnsWin.onBack(dismiss);
+  window.fnsCardColor=Object.freeze({applyCard,open,trigger,color,label:()=>msg()[0]});
+})();
+
+/* Note-only typography. A new note takes the currently selected default;
+   the paper panel changes only the font reference of the open note. */
 (() => {
   const maxBytes=4*1024*1024;
   const choices=['classic','modern','note-serif','note-sans','note-mono'];
@@ -6361,6 +6991,28 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     ja:['メモのフォント','手書き（Caveat）','幾何学（Montserrat）','セリフ','サンセリフ','等幅','フォントを読み込む','フォントをダウンロード','読み込んだフォントを削除','4 MiB 以下の .ttf、.otf、.woff または .woff2 を選択してください。','ブラウザでフォントをダウンロードし、必要なら解凍してから読み込みます。','読み込めませんでした。現在のフォントは変更されていません。']
   };
   const small=()=>labels[lang()]||labels.en;
+  const windows=window.fnsWin.platform==='windows';
+  const systemCopy={
+    ru:['Установлены в Windows','Не установлен','Шрифт этой заметки','Шрифт новых заметок','Этот шрифт доступен на устройствах, где он установлен.'],
+    be:['Усталяваныя ў Windows','Не ўсталяваны','Шрыфт гэтай нататкі','Шрыфт новых нататак','Гэты шрыфт даступны там, дзе ён усталяваны.'],
+    en:['Installed in Windows','Not installed','Font for this note','Font for new notes','This font is used on devices where it is installed.'],
+    de:['In Windows installiert','Nicht installiert','Schrift dieser Notiz','Schrift für neue Notizen','Diese Schrift ist auf Geräten verfügbar, auf denen sie installiert ist.'],
+    fr:['Installées dans Windows','Non installée','Police de cette note','Police des nouvelles notes','Cette police est utilisée sur les appareils où elle est installée.'],
+    zh:['Windows 已安装','未安装','当前便签字体','新便签字体','此字体适用于已安装它的设备。'],
+    hi:['Windows में इंस्टॉल किए गए','इंस्टॉल नहीं है','इस नोट का फ़ॉन्ट','नए नोट का फ़ॉन्ट','यह फ़ॉन्ट उन डिवाइस पर लागू होगा जहाँ यह इंस्टॉल है।'],
+    ja:['Windows にインストール済み','未インストール','このメモのフォント','新しいメモのフォント','インストール済みの端末で使われるフォントです。']
+  };
+  const systemLabels=()=>systemCopy[lang()]||systemCopy.en;
+  const SYSTEM='system:';
+  const cleanSystemName=window.fnsClean.systemFontName;
+  const cleanStyle=window.fnsClean.noteFontStyle;
+  const familyCSS={
+    classic:'"Caveat",cursive', modern:'"Montserrat",system-ui,sans-serif',
+    'note-serif':'serif','note-sans':'system-ui,sans-serif','note-mono':'monospace',
+    custom:'"FNS Custom","Caveat",cursive'
+  };
+  const designPreset={system:'note-sans',montserrat:'modern',serif:'note-serif',mono:'note-mono'};
+  let systemFonts=new Map(),systemRequested=false,systemJob;
   const section=document.createElement('section'), heading=document.createElement('div');
   const line=document.createElement('div'), label=document.createElement('label');
   const chooser=document.createElement('select'), group=document.createElement('div');
@@ -6381,6 +7033,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   line.append(label,chooser);group.append(upload,catalog,remove);
   section.append(heading,line,group,info,file);
   themePanel.append(section);
+  const noteLabel=document.createElement('label'),noteTitle=document.createElement('span');
+  const noteChooser=document.createElement('select');
+  noteLabel.id='fnsNoteFontLabel';noteLabel.htmlFor='fnsNoteFont';
+  noteChooser.id='fnsNoteFont';
+  noteLabel.append(noteTitle,noteChooser);
+  const paperPanel=document.getElementById('nfTplPanel');
+  paperPanel.insertBefore(noteLabel,document.getElementById('nfTplGrid'));
 
   let face=null, loadedData=null, task=0;
   let mode='default';
@@ -6414,36 +7073,160 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     face=fontFace;loadedData=data;
     document.fonts.add(face);
   }
-  function noteStyle(v){document.body.dataset.noteFont=v;}
-  function sync(){
-    if(!db)return;
-    const L=small(),current=db.settings.fontChoice||'modern', custom=db.settings.customFont;
-    label.textContent=L[0];upload.textContent=L[6];catalog.textContent=L[7];remove.textContent=L[8];
+  function defaultStyle(assignId=false){
+    const s=db.settings, custom=s.customFont;
+    const design=designPreset[s.designTheme?.active?.font];
+    const selected=s.fontChoice||design||'modern';
+    const style={preset:choices.includes(selected)||selected==='custom'&&custom?selected:'classic'};
+    if(style.preset==='custom'){
+      if(assignId&&!custom.id)custom.id=freshId('font');
+      if(custom.id)style.customId=custom.id;
+    }
+    const family=cleanSystemName(s.systemNoteFont);
+    if(family&&windows)style.system=family;
+    return style;
+  }
+  function styleOf(note){
+    return cleanStyle(note?.fontStyle)||legacyStyle();
+  }
+  function legacyStyle(assignId=false){
+    const style=defaultStyle(assignId);
+    const design=designPreset[db.settings.designTheme?.active?.font];
+    return design&&style.preset!=='custom'&&!style.system?{preset:design}:style;
+  }
+  function freezeLegacy(){
+    const style=legacyStyle(true);
+    for(const board of db.boards)for(const note of board.notes){
+      if(!cleanStyle(note.fontStyle))note.fontStyle={...style};
+    }
+  }
+  function installed(family){
+    const name=windows&&cleanSystemName(family);
+    return name?systemFonts.get(name.toLowerCase()):null;
+  }
+  function apply(element,note){
+    if(!db||!element||!note)return;
+    const style=styleOf(note), family=installed(style.system), custom=db.settings.customFont;
+    const customUsable=style.preset==='custom'&&custom&&(!style.customId||style.customId===custom.id);
+    const preset=style.preset==='custom'&&!customUsable?'classic':style.preset;
+    // The full family is a bounded, quoted GDI name, not a CSS fragment.
+    // Style lives on an editor/preview wrapper, never in the saved note HTML.
+    const value=(family?JSON.stringify(family)+',':'')+familyCSS[preset];
+    element.style.setProperty('font-family',value,'important');
+  }
+  function makeOptions(select,style){
+    const L=small(),S=systemLabels(),custom=db.settings.customFont;
     const available=choices.map((key,i)=>new Option(L[i+1],key));
     if(custom)available.push(new Option(custom.family,'custom'));
-    chooser.replaceChildren(...available);chooser.value=custom||current!=='custom'?current:'classic';
+    const pref=windows?style.system:null, family=installed(pref);
+    if(windows&&(systemFonts.size||pref)){
+      const local=document.createElement('optgroup');local.label=S[0];
+      for(const value of systemFonts.values())local.append(new Option(value,SYSTEM+value));
+      if(pref&&!family){
+        const missing=new Option(pref+(systemRequested&&!systemJob?' ('+S[1]+')':''),SYSTEM+pref);
+        missing.disabled=true;local.append(missing);
+      }
+      available.push(local);
+    }
+    select.replaceChildren(...available);
+    const preset=style.preset==='custom'&&(!custom||style.customId&&style.customId!==custom.id)
+      ? 'classic':style.preset;
+    select.value=pref?SYSTEM+(family||pref):preset;
+  }
+  function renderFocused(n){
+    if(!db||!n)return;
+    querySystemFonts();
+    makeOptions(noteChooser,styleOf(n));apply(nfEditor,n);
+  }
+  function repaint(){
+    if(!db)return;
+    if(focusNote)renderFocused(focusNote);
+    const shown=new Map(state.notes.map(n=>[n.id,n]));
+    for(const el of board.querySelectorAll('.note'))apply(el.querySelector('.editor'),shown.get(el.dataset.id));
+    for(const el of document.querySelectorAll('.fns-note-preview')){
+      const b=db.boards.find(b=>b.id===el.dataset.boardId);
+      apply(el.querySelector('.fns-preview-copy'),b?.notes.find(n=>n.id===el.dataset.noteId));
+    }
+  }
+  function sync(){
+    if(!db)return;
+    const L=small(),S=systemLabels(),custom=db.settings.customFont;
+    label.textContent=S[3];noteTitle.textContent=S[2];
+    upload.textContent=L[6];catalog.textContent=L[7];remove.textContent=L[8];
+    const spec=defaultStyle();
+    makeOptions(chooser,spec);
     remove.hidden=!custom;
-    info.textContent=mode==='invalid'?L[11]:mode==='catalog'?L[10]:L[9];
+    info.textContent=mode==='invalid'?L[11]:mode==='catalog'?L[10]:installed(spec.system)?S[4]:L[9];
+    if(focusNote)renderFocused(focusNote);
+  }
+  function selectedSpec(value,old){
+    if(windows&&value.startsWith(SYSTEM)){
+      const family=installed(value.slice(SYSTEM.length));
+      if(!family)return null;
+      return {...old,system:family};
+    }
+    if(choices.includes(value))return {preset:value};
+    const font=db.settings.customFont;
+    if(value!=='custom'||!font)return null;
+    if(!font.id)font.id=freshId('font');
+    return {preset:'custom',customId:font.id};
+  }
+  function anySystemRef(){
+    return !!db&&(cleanSystemName(db.settings.systemNoteFont)||
+      db.boards.some(b=>b.notes.some(n=>cleanSystemName(n.fontStyle?.system))));
+  }
+
+  function querySystemFonts(recheck=false){
+    if(!windows||!db||closing)return;
+    if(recheck)systemRequested=false;
+    if(systemRequested||systemJob)return;
+    systemRequested=true;
+    systemJob=window.fnsWin.listSystemFonts().then(list=>{
+      if(!Array.isArray(list))return;
+      const found=new Map();
+      for(const item of list.slice(0,1024)){
+        const valid=cleanSystemName(item);
+        if(valid&&!found.has(valid.toLowerCase()))found.set(valid.toLowerCase(),valid);
+      }
+      systemFonts=found;
+    }).catch(()=>{}).finally(()=>{
+      systemJob=null;sync();repaint();
+      if(!systemRequested)querySystemFonts();
+    });
+  }
+
+  if(windows){
+    let open=false;
+    new MutationObserver(()=>{
+      const next=themePanel.classList.contains('show');
+      if(next&&!open)querySystemFonts(true);
+      open=next;
+    }).observe(themePanel,{attributes:true,attributeFilter:['class']});
+    window.fnsWin.onSystemFontsChanged(()=>{
+      if(open||anySystemRef())querySystemFonts(true);
+      else systemRequested=false;
+    });
   }
 
   async function refresh(){
     if(!db)return;
     const seq=++task;
-    sync();
-    const settings=db.settings, selected=settings.fontChoice||'modern';
-    if(selected!=='custom'||!settings.customFont){
-      noteStyle(choices.includes(selected)?selected:'classic');
+    if(windows&&anySystemRef())querySystemFonts();
+    sync();repaint();
+    const custom=db.settings.customFont;
+    if(!custom){
+      if(face)document.fonts.delete(face);
+      face=null;loadedData=null;
       return;
     }
-    const {encoding:tag,data}=settings.customFont;
-    if(face&&loadedData===data){noteStyle('custom');return;}
-    noteStyle('classic');
+    const {encoding:tag,data}=custom;
+    if(face&&loadedData===data)return;
     try{
       const bytes=fromBase64(data);
       if(bytes.length>maxBytes||bytes.length<12||encoding(bytes)!==tag)throw new Error('Invalid font');
       const loaded=await font(bytes);
       if(seq!==task)return;
-      adopt(loaded,data);noteStyle('custom');
+      adopt(loaded,data);repaint();
     }catch(_){
       if(seq!==task)return;
       mode='invalid';sync();
@@ -6451,12 +7234,29 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }
 
   chooser.addEventListener('change',()=>{
-    if(!db)return;
+    if(!db||closing)return;
     mode='default';
-    db.settings.fontChoice=chooser.value;
+    const choice=chooser.value;
+    const next=selectedSpec(choice,defaultStyle(true));
+    if(!next)return;
+    freezeLegacy();
+    if(next.system) db.settings.systemNoteFont=next.system;
+    else delete db.settings.systemNoteFont;
+    db.settings.fontChoice=next.preset;
     persistDb();
     refresh();
   });
+  noteChooser.addEventListener('change',()=>{
+    if(!db||!focusNote||closing)return;
+    const next=selectedSpec(noteChooser.value,styleOf(focusNote));
+    if(!next)return;
+    focusNote.fontStyle=next;
+    persistDb();repaint();
+  });
+  // The settings may be opened directly from a new note without opening
+  // global Settings first. No OS enumeration on non-Windows renderers.
+  noteChooser.addEventListener('pointerdown',()=>querySystemFonts());
+  noteChooser.addEventListener('focus',()=>querySystemFonts());
   upload.addEventListener('click',()=>file.click());
   file.addEventListener('change',()=>{
     const source=file.files[0];file.value='';
@@ -6468,14 +7268,16 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         const tag=encoding(bytes),newFace=await font(bytes);
         if(seq!==task)return;
         const data=toBase64(bytes), family=cleanFamily(source.name);
-        adopt(newFace,data);
-        db.settings.customFont={family,encoding:tag,data};db.settings.fontChoice='custom';
-        mode='default';persistDb();sync();noteStyle('custom');
+        freezeLegacy();adopt(newFace,data);
+        db.settings.customFont={family,encoding:tag,data,id:freshId('font')};db.settings.fontChoice='custom';
+        delete db.settings.systemNoteFont;
+        mode='default';persistDb();sync();repaint();
       }catch(_){mode='invalid';sync();}
     })());
   });
   remove.addEventListener('click',()=>{
     if(!db)return;
+    freezeLegacy();
     delete db.settings.customFont;
     if(db.settings.fontChoice==='custom')db.settings.fontChoice='classic';
     if(face)document.fonts.delete(face);
@@ -6493,7 +7295,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       window.open(url,'_blank','noopener,noreferrer');
     }
   });
-  Object.defineProperty(window,'fnsFont',{value:Object.freeze({refresh,sync})});
+  Object.defineProperty(window,'fnsFont',{value:Object.freeze({
+    refresh,sync,apply,renderFocused,initial:()=>db?{fontStyle:defaultStyle(true)}:{}
+  })});
 })();
 
 /* FNS planner dates and local deadline recognition. No network/model download. */
@@ -7452,6 +8256,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     ja: ['文書', 'ボードを書き出す', 'ノートを書き出す', '形式を選択', '保存', 'キャンセル', 'ノート', 'ファイルを保存できませんでした']
   };
   const labels = () => terms[lang()] || terms.en;
+  const rememberText = {
+    ru:'Запомнить формат для этой заметки', be:'Запомніць фармат для гэтай нататкі',
+    en:'Remember format for this note', de:'Format für diese Notiz merken',
+    fr:'Mémoriser le format pour cette note', zh:'记住这条便签的格式',
+    hi:'इस नोट का फ़ॉर्मैट याद रखें', ja:'このノートの形式を記憶する'
+  };
   const create = (tag, id, text) => {
     const item = document.createElement(tag);
     if (id) item.id = id;
@@ -7475,6 +8285,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     opt.value = value;
     format.append(opt);
   }
+  const formats = new Set([...format.options].map(item=>item.value));
+  const rememberLabel = create('label','fnsDocRememberLabel');
+  const remember = create('input','fnsDocRememberFormat');
+  const rememberName = create('span');
+  remember.type = 'checkbox';
+  rememberLabel.style.cssText = 'align-items:center;gap:8px;margin-bottom:12px;line-height:1.35';
+  rememberLabel.append(remember,rememberName);
   const actions = create('div');
   const saveButton = create('button','fnsDocSave');
   const cancel = create('button','fnsDocCancel');
@@ -7484,7 +8301,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     actions.append(item);
   }
   cancel.addEventListener('click', () => dialog.close());
-  dialog.append(title,label,format,actions);
+  dialog.append(title,label,format,rememberLabel,actions);
   document.body.append(dialog);
 
   let mode = '';
@@ -7507,6 +8324,15 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     label.textContent = t[3];
     saveButton.textContent = t[4];
     cancel.textContent = t[5];
+    // Choose a useful default for the current editing mode, without tying
+    // the stored FNS document or slide data to an external package format.
+    const note = kind === 'note' ? focusNote : null;
+    format.value = note ?
+      (formats.has(note.exportFormat) ? note.exportFormat :
+        note.editorMode === 'presentation' ? 'pptx' : 'docx') : 'pdf';
+    remember.checked = false;
+    rememberLabel.style.display = note ? 'flex' : 'none';
+    rememberName.textContent = rememberText[lang()] || rememberText.en;
     if (!dialog.open) dialog.showModal();
   };
   const button = (id,kind) => {
@@ -7536,6 +8362,14 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     );
     return {title, html};
   }
+  function exportModels(note, title) {
+    // The existing PPTX builder makes editable shapes from these ordinary
+    // title/HTML records. The inactive document stays in the FNS workspace.
+    if (note?.editorMode === 'presentation' && window.fnsSlides) {
+      return window.fnsSlides.exportNotes(note);
+    }
+    return [model(note, title)];
+  }
   saveButton.addEventListener('click',async () => {
     if (busy || (mode === 'note' ? !focusNote : !state.id)) return;
     const t = labels();
@@ -7546,9 +8380,16 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       const once = mode === 'note';
       const index = Math.max(0,state.notes.findIndex(n => n.id === focusNote?.id));
       const title = once ? t[6] + ' ' + (index + 1) : (state.name || 'FNS');
-      const notes = once ? [model(focusNote, title)] :
-        state.notes.map((note,i)=>model(note, t[6] + ' ' + (i + 1)));
+      const notes = once ? exportModels(focusNote, title) :
+        state.notes.flatMap((note,i)=>exportModels(note, t[6] + ' ' + (i + 1)));
       const chosen = format.value;
+      if (once && remember.checked && formats.has(chosen) && !closing &&
+          state.notes.includes(focusNote) && focusNote.exportFormat !== chosen) {
+        focusNote.exportFormat = chosen;
+        focusNote.updated = Date.now();
+        markDirty();
+        save(true);
+      }
       dialog.close();
       await progress(window.fnsWin.export(title, {title,notes}, chosen));
     } catch (error) {
@@ -8283,6 +9124,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     function close(restore=false){
       if(!mode||isPinned())return false;
+      // A native dialog launched by this panel must be able to restore its
+      // invoking control instead of focusing a now-hidden Paper palette.
+      const id=document.querySelector('dialog[open]')?.id;
+      if(id&&sheet.querySelector('[aria-controls="'+CSS.escape(id)+'"]'))return false;
       const returnFocus=restore&&inside(document.activeElement);
       show(null);
       if(returnFocus)toggle.focus({preventScroll:true});
@@ -8498,7 +9343,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       const includeBoard=!q||name.toLocaleLowerCase(locale).includes(q);
       let stack;
       for(const n of b.notes){
-        const copy=typeof n.text==='string'?n.text:stripHtmlPreview(n.html);
+        const copy=window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html);
         if(!includeBoard&&!copy.toLocaleLowerCase(locale).includes(q))continue;
         if(shown>=limit){hasMore=true;break outer;}
         if(!stack){
@@ -8512,6 +9357,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         if(n.bg)card.style.background=noteBgCss(n.bg);
         const excerpt=make('span',null,'fns-preview-copy'),date=make('span',null,'fns-preview-time');
         excerpt.textContent=copy.trim().slice(0,320)||L[12];
+        window.fnsFont?.apply(excerpt,n);
         date.textContent=fmtTs(n.updated||n.created);
         card.append(excerpt,date);stack.append(card);shown++;
       }
@@ -8544,6 +9390,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const DEFAULT = 'Cfufix';
   const MAX_DATA = 350000;
   const MAX_FILE = 8 * 1024 * 1024;
+  const MAX_PIXELS = 24000000;
+  const MAX_SIDE = 448;
   const safeName = name => typeof name === 'string'
     ? [...name.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().replace(/\s+/g,' ')].slice(0,32).join('')
     : '';
@@ -8572,9 +9420,65 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     ja:['ガイドの外見','名前','あいさつ','退出','画像を選ぶ','画像をリセット','保存','閉じる','FNS・Cfufix モデル・キャラクターの制作者：','8 MB 以下の PNG、JPG、WebP を選んでください。']
   };
   const labels = () => strings[document.documentElement.lang] || strings.en;
+  const spriteGuidance = {
+    ru:['Пример','Твой спрайт','Персонаж смотрит на тебя и здоровается.','Тот же герой уходит или машет на прощание.',
+        'Два спрайта одного персонажа. Для прозрачности — PNG или WebP; JPG тоже подойдёт. До 8 МиБ и 24 Мп на файл. Большие спрайты уменьшаются до 448 пикс. по длинной стороне.'],
+    en:['Example','Your sprite','The character faces you and says hello.','The same character turns to leave or waves goodbye.',
+        'Upload two pictures of the same character. Use PNG or WebP for transparency; JPG also works. Up to 8 MiB and 24 MP per file. Large sprites are scaled down to 448 px on their longest side.'],
+    be:['Прыклад','Твой спрайт','Персанаж глядзіць на цябе і вітаецца.','Той жа персанаж паварочваецца або махае на развітанне.',
+        'Загрузі дзве выявы аднаго персанажа. Для празрыстага фону выберы PNG або WebP; JPG таксама падыходзіць. Да 8 МіБ і 24 Мп на файл. Вялікія спрайты памяншаюцца да 448 пікс. па доўгім баку.'],
+    de:['Beispiel','Deine Figur','Die Figur schaut dich an und begrüßt dich.','Dieselbe Figur dreht sich zum Gehen um oder winkt zum Abschied.',
+        'Lade zwei Bilder derselben Figur hoch. PNG oder WebP erlauben einen transparenten Hintergrund; JPG geht auch. Bis 8 MiB und 24 MP pro Datei. Große Bilder werden auf 448 px an der längsten Seite verkleinert.'],
+    fr:['Exemple','Ton image','Le personnage te regarde et te salue.','Le même personnage se retourne pour partir ou fait un signe d’au revoir.',
+        'Importe deux images du même personnage. Choisis PNG ou WebP pour la transparence ; JPG fonctionne aussi. Jusqu’à 8 Mio et 24 Mpx par fichier. Les grandes images sont réduites à 448 px sur leur côté le plus long.'],
+    zh:['示例','你的图片','角色面向你打招呼。','同一角色转身离开或挥手道别。',
+        '上传同一角色的两张图片。PNG 或 WebP 支持透明背景，也可以用 JPG。每张不超过 8 MiB 和 2400 万像素。大图最长边会缩小至 448 像素。'],
+    hi:['उदाहरण','तुम्हारी तस्वीर','किरदार तुम्हारी ओर देखकर नमस्ते करता है।','वही किरदार मुड़कर जाता है या हाथ हिलाकर विदा लेता है।',
+        'एक ही किरदार की दो तस्वीरें अपलोड करो। पारदर्शी पृष्ठभूमि के लिए PNG या WebP चुनो; JPG भी चलेगा। हर फ़ाइल 8 MiB और 24 MP तक। बड़ी तस्वीर की सबसे लंबी भुजा 448 पिक्सेल तक घटाई जाती है।'],
+    ja:['見本','アップロードした画像','キャラクターがこちらを向いてあいさつします。','同じキャラクターが振り向いて去るか、手を振って別れを告げます。',
+        '同じキャラクターの画像を2枚追加します。背景を透過するなら PNG または WebP を選びます。JPG も使用できます。1枚につき 8 MiB、2400 万画素まで。大きな画像は長辺が 448 px になるよう縮小されます。']
+  };
+  const guide=()=>spriteGuidance[document.documentElement.lang]||spriteGuidance.en;
   const create=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
+  // Fixed, original diagrams. These are instructions, never upload contents
+  // or a fallback character. There is no font, external asset or user art.
+  function spriteExample(id){
+    const shape=(tag,attrs)=>{
+      const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+      for(const [key,value] of Object.entries(attrs))e.setAttribute(key,value);
+      return e;
+    };
+    const svg=shape('svg',{viewBox:'0 0 96 76','aria-hidden':'true',focusable:'false'});
+    const mint='#c0f1dc', ocean='#1a4881', white='#f3fcff', sun='#f7d489';
+    const line=(d,stroke=ocean,width=3)=>shape('path',{d,fill:'none',stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'});
+    if(id==='idle'){
+      svg.append(
+        line('M34 52 24 48 19 41V29 M59 50l9 8',mint,6),
+        line('M39 61v9m15-9v9',mint,6),
+        shape('rect',{x:32,y:43,width:31,height:23,rx:9,fill:mint}),
+        shape('rect',{x:27,y:14,width:42,height:31,rx:12,fill:white}),
+        shape('circle',{cx:39,cy:27,r:2.2,fill:ocean}),
+        shape('circle',{cx:57,cy:27,r:2.2,fill:ocean}),
+        line('M43 32q5 5 10 0',ocean,2),
+        line('M16 28v-5m3 5v-8m3 9v-5',mint,2.4),
+        line('M10 27l-3-3m21-2 2-3 M78 16v8m-4-4h8',sun,2.3)
+      );
+    }else{
+      svg.append(
+        line('M27 50h-8m10 7h-5',sun,2.3),
+        line('M47 61l-7 9m15-10 9 10',mint,6),
+        line('M45 47l-11 8 M61 47l9 9',mint,6),
+        shape('rect',{x:39,y:42,width:26,height:23,rx:9,fill:mint,transform:'rotate(12 52 53)'}),
+        shape('rect',{x:41,y:14,width:31,height:30,rx:12,fill:white,transform:'rotate(8 57 29)'}),
+        shape('circle',{cx:63,cy:28,r:2.2,fill:ocean}),
+        line('M63 34l4 1',ocean,2),
+        line('M77 36h12m-5-5 5 5-5 5',sun,2.3)
+      );
+    }
+    return svg;
+  }
   let dialog, generation=0, settingsButton, draft, openPrev, jobs=0;
-  let nameInput, title, nameLabel, errorBox, saveButton, closeButton, aboutSummary, creditIntro;
+  let nameInput, title, nameLabel, spriteHint, errorBox, saveButton, closeButton, aboutSummary, creditIntro;
   const fields={};
   function renderLabels(){
     const t=labels();
@@ -8582,16 +9486,21 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(aboutSummary)aboutSummary.textContent=({ru:'О FNS',be:'Пра FNS',en:'About FNS',de:'Über FNS',fr:'À propos de FNS',zh:'关于 FNS',hi:'FNS के बारे में',ja:'FNS について'})[document.documentElement.lang]||'About FNS';
     if(creditIntro)creditIntro.textContent=t[8]+' ';
     if(!dialog)return;
+    const g=guide();
     title.textContent=t[0]; nameLabel.textContent=t[1]; saveButton.textContent=t[6]; closeButton.textContent=t[7];
+    spriteHint.textContent=g[4];
     for(const [id,i] of [['idle',2],['exit',3]]){
       const f=fields[id];f.title.textContent=t[i];f.load.textContent=t[4];f.reset.textContent=t[5];
+      f.caption.textContent=g[0];f.uploadCaption.textContent=g[1];f.description.textContent=g[i];
     }
   }
   function preview(id){
     const f=fields[id];f.preview.replaceChildren();
+    f.actual.hidden=!draft?.[id];
+    f.visuals.classList.toggle('has-upload',!f.actual.hidden);
     if(draft?.[id]){
       const img=create('img');img.alt='';img.src=draft[id];f.preview.append(img);
-    }else f.preview.append(window.fnsIcons.node(id==='idle'?'paw':'launch'));
+    }
   }
   function button(label, fn){const e=create('button');e.type='button';e.textContent=label;e.addEventListener('click',fn);return e;}
   function close(){
@@ -8615,8 +9524,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         el.onload=()=>done(ok,el);el.onerror=()=>done(no,Error('decode'));el.src=url;
       });
       const w=img.naturalWidth,h=img.naturalHeight;
-      if(!w||!h||w*h>24000000)throw Error('dimensions');
-      const scale=Math.min(1,448/Math.max(w,h)), c=create('canvas');
+      if(!w||!h||w*h>MAX_PIXELS)throw Error('dimensions');
+      const scale=Math.min(1,MAX_SIDE/Math.max(w,h)), c=create('canvas');
       c.width=Math.max(1,Math.round(w*scale)); c.height=Math.max(1,Math.round(h*scale));
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
       for(const q of [.86,.73,.60]){
@@ -8629,14 +9538,24 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   function ensure(){
     if(dialog)return;
     dialog=create('dialog');dialog.id='fnsAssistantEditor';dialog.setAttribute('aria-labelledby','fnsAssistantTitle');
+    dialog.setAttribute('aria-describedby','fnsAssistantSpriteHint');
     title=create('h2');title.id='fnsAssistantTitle';
     const form=create('form');form.addEventListener('submit',e=>e.preventDefault());
     const label=create('label');nameLabel=create('span');nameInput=create('input');nameInput.type='text';nameInput.id='fnsAssistantName';nameInput.maxLength=64;nameInput.autocomplete='off';label.append(nameLabel,nameInput);
+    spriteHint=create('p','fns-ap-hint');spriteHint.id='fnsAssistantSpriteHint';
     const rows=create('div','fns-ap-rows');
     for(const id of ['idle','exit']){
       const box=create('section','fns-ap-card'), t=create('strong'), prev=create('div','fns-ap-preview'), actions=create('div','fns-ap-actions');
+      box.dataset.spriteSlot=id;
+      const description=create('p','fns-ap-description');description.id='fnsAssistantSprite-'+id;
+      const visuals=create('div','fns-ap-visuals');
+      const sample=create('figure','fns-ap-figure'),example=create('div','fns-ap-example'),caption=create('figcaption');
+      example.append(spriteExample(id));sample.append(example,caption);
+      const actual=create('figure','fns-ap-figure'),uploadCaption=create('figcaption');
+      actual.hidden=true;actual.append(prev,uploadCaption);visuals.append(sample,actual);
       const file=create('input');file.type='file';file.accept='image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';file.hidden=true;file.id=id==='idle'?'fnsAssistantIdle':'fnsAssistantExit';
       const load=button('',()=>file.click()), reset=button('',()=>{if(draft){draft[id]=null;preview(id);}});
+      load.setAttribute('aria-describedby',description.id);
       file.addEventListener('change',async()=>{
         const f=file.files?.[0];file.value='';if(!f||!draft)return;
         const token=generation; 
@@ -8647,7 +9566,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         }catch(e){if(token===generation)errorBox.textContent=labels()[9];}
         finally{if(token===generation){jobs--;saveButton.disabled=jobs>0;}}
       });
-      actions.append(load,reset);box.append(t,prev,actions,file);rows.append(box);fields[id]={title:t,preview:prev,load,reset};
+      actions.append(load,reset);box.append(t,description,visuals,actions,file);rows.append(box);
+      fields[id]={title:t,preview:prev,load,reset,caption,uploadCaption,description,actual,visuals};
     }
     errorBox=create('div');errorBox.id='fnsAssistantError';errorBox.setAttribute('role','status');
     const actions=create('div','fns-ap-actions');
@@ -8659,7 +9579,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       close();
     });
     closeButton=button('',close);actions.append(saveButton,closeButton);
-    form.append(label,rows,errorBox,actions);dialog.append(title,form);document.body.append(dialog);
+    form.append(label,spriteHint,rows,errorBox,actions);dialog.append(title,form);document.body.append(dialog);
     dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
     renderLabels();
   }
@@ -9365,7 +10285,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     // open. Never create an empty card or draw underneath an existing card.
     const [x,y]=nextNoteSlot(...target.slot,b.notes,220),now=Date.now();
     const note={id:freshId('n'),x,y,w:240,rot:0,html:figures.join(''),text:'',imgs:[],
-      marks:[],markLinks:[],tpl:'purple',paperLines:true,created:now,updated:now};
+      marks:[],markLinks:[],tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults({documentOnly:true}),created:now,updated:now};
     b.notes.push(note);b.updated=now;persistDb();
     if(state.id===b.id&&!focusNote&&hub.style.display==='none')render();
     if(window.fnsNavigator?.current()==='notes')window.fnsNavigator.sync();
@@ -9518,6 +10438,151 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     image.src=src;destination.append(image);
   }
   window.fnsPhotoTransfer=Object.freeze({accept,fromClipboard,thumbnail,label:()=>labels()[0]});
+})();
+
+/* Move one portable note, never a workspace or board. Plain text and
+   Markdown sources are imported literally by the trusted local renderer. */
+(() => {
+  'use strict';
+  const FORMAT='fns-note', VERSION=1, TEXT_LIMIT=1024*1024;
+  const labels={
+    ru:['Импорт заметки','Сохранить заметку в файл','Заметка добавлена.','Нужен файл .fns-note.json, .txt или .md. Текст до 1 МиБ.','Исходная доска удалена. Заметка не добавлена.','Не удалось сохранить заметку.'],
+    en:['Import note','Save note to file','Note imported.','Choose .fns-note.json, .txt or .md. Text files must be ≤1 MiB.','The original board was removed. The note was not imported.','Could not save the note.'],
+    be:['Імпарт нататкі','Захаваць нататку ў файл','Нататка дададзеная.','Абярыце .fns-note.json, .txt ці .md. Тэкст да 1 МіБ.','Дошка выдалена. Нататка не дададзеная.','Не ўдалося захаваць нататку.'],
+    de:['Notiz importieren','Notiz als Datei sichern','Notiz importiert.','Wähle .fns-note.json, .txt oder .md. Text bis 1 MiB.','Das ursprüngliche Board wurde gelöscht. Die Notiz wurde nicht importiert.','Notiz konnte nicht gespeichert werden.'],
+    fr:['Importer une note','Enregistrer la note en fichier','Note importée.','Choisissez .fns-note.json, .txt ou .md. Texte de 1 Mio max.','Le tableau d’origine a été supprimé. La note n’a pas été importée.','Impossible d’enregistrer la note.'],
+    zh:['导入便签','将便签保存为文件','便签已导入。','请选择 .fns-note.json、.txt 或 .md。文本不超过 1 MiB。','原看板已删除，未导入便签。','无法保存便签。'],
+    hi:['नोट आयात करें','नोट फ़ाइल में सहेजें','नोट आयात हो गया।','.fns-note.json, .txt या .md चुनें। टेक्स्ट 1 MiB तक।','मूल बोर्ड हटा दिया गया। नोट आयात नहीं हुआ।','नोट सहेजा नहीं जा सका।'],
+    ja:['メモを読み込む','メモをファイルに保存','メモを読み込みました。','.fns-note.json、.txt、.mdを選択。テキストは1 MiB以下。','元のボードが削除されたため、メモは読み込まれませんでした。','メモを保存できませんでした。']
+  };
+  const msg=i=>(labels[lang()]||labels.en)[i];
+  const get=id=>document.getElementById(id);
+  let destination=null, importBusy=false, exportBusy=false, stagedRevision=0, statusTimer=0;
+  const phone=window.fnsWin.platform==='android';
+  const field=document.createElement('input');field.type='file';field.id='fnsNoteImportFile';
+  field.accept='.fns-note.json,.txt,.md,application/json,text/plain,text/markdown';field.hidden=true;document.body.append(field);
+  const stateMessage=document.createElement('p');stateMessage.id='fnsNoteTransferStatus';stateMessage.setAttribute('role','status');
+  stateMessage.hidden=true;
+  stateMessage.style.cssText='position:fixed;inset:auto 12px 64px;max-width:38rem;margin:auto;z-index:109999;padding:8px 12px;pointer-events:none;color:var(--fns-design-text,#fff);background:var(--fns-design-panel,#261944);border:1px solid var(--fns-design-border,#9777cb);border-radius:8px;';
+  document.body.append(stateMessage);
+  function status(text){
+    stateMessage.textContent=text;stateMessage.hidden=!text;
+    clearTimeout(statusTimer);
+    if(text)statusTimer=setTimeout(()=>{stateMessage.hidden=true;},7500);
+  }
+  function btn(id,icon,fn){
+    const b=document.createElement('button');b.id=id;b.type='button';b.className=phone?'btn blue':'atlas-button';
+    window.fnsIcons.set(b,icon);b.addEventListener('click',fn);return b;
+  }
+  function snapshotDestination(){
+    if(!started||closing||!state.id||focusNote||hub.style.display!=='none'||
+       document.body.classList.contains('fns-notes')||document.querySelector('dialog[open]'))return null;
+    const target=db.boards.find(b=>b.id===state.id);
+    const x=(wrap.clientWidth/2-panX)/zoom-120,y=(wrap.clientHeight/2-panY)/zoom-70;
+    return target?{target,slot:[Math.max(0,Math.round(x)),Math.max(0,Math.round(y))]}:null;
+  }
+  const imp=btn('fnsNoteTransferImport','download',()=>{
+    if(importBusy)return;
+    if(stagedRevision>persisted){
+      progress(flushDb()).catch(error=>showStorageError(error));
+      return;
+    }
+    destination=snapshotDestination();
+    if(destination)field.click();
+  });
+  const exp=btn('fnsNoteTransferExport','upload',()=>{
+    if(exportBusy||!started||closing||!focusNote)return;
+    exportBusy=exp.disabled=true;
+    progress(exportFile()).catch(error=>status(error instanceof RangeError?error.message:msg(5)))
+      .finally(()=>{exportBusy=exp.disabled=false;});
+  });
+  (phone?get('mobileActions'):get('toolbar')).append(imp);
+  get('nfTop').append(exp);
+  function localize(){
+    for(const [b,index] of [[imp,0],[exp,1]]){
+      const label=msg(index);
+      b.title=label;b.setAttribute('aria-label',label);
+      if(phone){b.dataset.text=label;if(b===imp)b.textContent=label;}
+    }
+  }
+  localize();
+  new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+
+  function clean(raw){
+    return window.fnsClean.board({name:'',notes:[raw],links:[]}).notes[0];
+  }
+  function escaped(text){
+    return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+  }
+  async function decode(file){
+    const name=String(file.name).toLowerCase();
+    if(name.endsWith('.fns-note.json')){
+      const data=await readTransfer(file);
+      if(!data||Array.isArray(data)||typeof data!=='object'||Object.keys(data).length!==4||
+        data.app!=='FNS'||data.format!==FORMAT||data.version!==VERSION||
+        !data.note||typeof data.note!=='object'||Array.isArray(data.note))throw new Error(msg(3));
+      return clean({...data.note,id:freshId('n')});
+    }
+    if(!/\.(?:txt|md)$/.test(name)||file.size>TEXT_LIMIT)throw new Error(msg(3));
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const encoding=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
+    const text=new TextDecoder(encoding,{fatal:true}).decode(bytes).replace(/\r\n?/g,'\n');
+    if(!text.trim()||text.includes('\u0000')||new Blob([text]).size>TEXT_LIMIT)throw new Error(msg(3));
+    return clean({id:freshId('n'),html:escaped(text),text,imgs:[],
+       ...window.fnsNoteMode?.defaults?.({documentOnly:true})});
+  }
+  function rekey(note){
+    const marks=new Map(note.marks.map(m=>[m.id,freshId('m')]));
+    note.marks.forEach(m=>{m.id=marks.get(m.id);});
+    note.markLinks=note.markLinks.map(([a,b])=>[marks.get(a),marks.get(b)]);
+    for(const img of note.imgs)img.id=freshId('img');
+    if(note.html.includes('data-id=')){
+      const template=document.createElement('template');template.innerHTML=note.html;
+      for(const img of template.content.querySelectorAll('.doc-img[data-id],img[data-id]'))img.dataset.id=freshId('img');
+      note.html=template.innerHTML;
+    }
+  }
+  async function importFile(file,selection){
+    const n=await decode(file);
+    const parent=selection.target;
+    if(!db.boards.includes(parent)){status(msg(4));return;}
+    if(parent.notes.length>=10000||db.boards.reduce((sum,b)=>sum+b.notes.length,0)>=50000)throw new Error(msg(3));
+    rekey(n);
+    const [x,y]=nextNoteSlot(...selection.slot,parent.notes,220),now=Date.now();
+    Object.assign(n,{x,y,created:now,updated:now});
+    const oldUpdated=parent.updated;parent.notes.push(n);parent.updated=now;
+    // Do not leave an over-limit workspace in memory just to fail every save.
+    if(new Blob([JSON.stringify(db)]).size>FNS_MAX_BYTES){parent.notes.pop();parent.updated=oldUpdated;throw new RangeError(issueLabel('large'));}
+    persistDb();stagedRevision=revision;
+    if(state.id===parent.id&&!focusNote&&hub.style.display==='none')render();
+    if(window.fnsNavigator?.current()==='notes')window.fnsNavigator.sync();
+    try{await flushDb();status(msg(2));}
+    catch(error){showStorageError(error);}
+  }
+  field.addEventListener('change',()=>{
+    const file=field.files[0],selection=destination;field.value='';destination=null;
+    if(!file||!selection||importBusy||closing)return;
+    status('');importBusy=imp.disabled=true;
+    progress(importFile(file,selection)).catch(error=>status(error instanceof RangeError?error.message:msg(3)))
+      .finally(()=>{importBusy=imp.disabled=false;});
+  });
+
+  async function exportFile(){
+    const n=focusNote;snapshotEditor();
+    const note=clean(n);
+    const data={app:'FNS',format:FORMAT,version:VERSION,note};
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    if(blob.size>FNS_MAX_BYTES)throw new RangeError(issueLabel('large'));
+    const name=(note.text.split('\n')[0].trim()||'FNS note').slice(0,60);
+    if(FNS_NATIVE){
+      if(await window.fnsWin.export(name,data)===true)status(transferLabel('saved'));
+      return;
+    }
+    const a=document.createElement('a'),url=URL.createObjectURL(blob);
+    a.href=url;
+    a.download=(name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').trim()||'note')+'.fns-note.json';
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
 })();
 
 /* Offline note capture. Runtime shortcuts are confined to FNS and never
@@ -9717,7 +10782,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(count>=50000||chosen?.notes.length>=10000)return null;
     const b=quickInbox(),now=Date.now();
     const n={id,...notePosition(b),w:240,rot:0,created:now,updated:now,imgs:[],
-      marks:[],markLinks:[],tpl:'purple',paperLines:true,text,
+      marks:[],markLinks:[],tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults({documentOnly:true}),text,
       html:text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')};
     b.notes.push(n);
     b.updated=now;
@@ -9746,7 +10811,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       const now=Date.now();
       if(!n){
         n={id:freshId('n'),...notePosition(b),w:240,rot:0,created:now,
-          imgs:[],marks:[],markLinks:[],tpl:'purple',paperLines:true};
+          imgs:[],marks:[],markLinks:[],tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults({documentOnly:true})};
         b.notes.push(n);
       }
       n.text=data;
@@ -11466,6 +12531,76 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 (() => {
   'use strict';
   const kinds=new Set(['pen','line','rect','ellipse']);
+  const brushKinds=['solid','marker','pencil'];
+  const brushTips=['round','flat','square'];
+  const brushNameOk=n=>typeof n==='string'&&n.trim().length>0&&[...n].length<=60&&
+    !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(n);
+
+  const brushPresets=Object.freeze({
+    solid:Object.freeze({brush:'solid',width:4,opacity:100,stabilizer:20,pressure:true}),
+    marker:Object.freeze({brush:'marker',width:17,opacity:36,stabilizer:16,pressure:false}),
+    pencil:Object.freeze({brush:'pencil',width:4,opacity:72,stabilizer:8,pressure:true})
+  });
+  const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+  function cleanBrushPreset(v){
+    const keys=['format','version','brush','width','opacity','stabilizer','pressure'];
+    if(!v||typeof v!=='object'||Array.isArray(v)||
+      !keys.every(k=>Object.hasOwn(v,k))||!Object.keys(v).every(k=>keys.includes(k)||k==='name'||k==='tip')||
+      v.format!=='fns.brush'||v.version!==1||!brushKinds.includes(v.brush)||
+      !integer(v.width,1,32)||!integer(v.opacity,10,100)||!integer(v.stabilizer,0,85)||
+      typeof v.pressure!=='boolean'||(Object.hasOwn(v,'name')&&!brushNameOk(v.name))||
+      (Object.hasOwn(v,'tip')&&!brushTips.includes(v.tip)))return null;
+    return {...Object.fromEntries(keys.slice(2).map(k=>[k,v[k]])),name:v.name?.trim()||'',tip:v.tip||'round'};
+  }
+  const MAX_LAYERS=8,MAX_LAYER_ID=63;
+  function cleanLayers(raw){
+    if(!Array.isArray(raw)||!raw.length||raw.length>MAX_LAYERS)return null;
+    const ids=new Set(),result=[];
+    for(const l of raw){
+      if(!l||typeof l!=='object'||!integer(l.id,0,MAX_LAYER_ID)||ids.has(l.id)||
+        typeof l.name!=='string'||[...l.name].length>40||
+        /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(l.name)||!l.name.trim()||
+        typeof l.visible!=='boolean')return null;
+      ids.add(l.id);result.push({id:l.id,name:l.name,visible:l.visible});
+    }
+    return ids.has(0)?result:null;
+  }
+  function visibleSketch(b){
+    const layers=b.sketchLayers||[],shown=new Map(layers.map(l=>[l.id,l]));
+    const index=new Map(layers.map((l,i)=>[l.id,i]));
+    return (b.sketch||[]).filter(s=>shown.get(s.layer??0)?.visible!==false)
+      .sort((a,z)=>(index.get(a.layer??0)||0)-(index.get(z.layer??0)||0));
+  }
+  function cleanStrokeStyle(v){
+    const stroke={};
+    if(Object.hasOwn(v,'layer')){
+      if(!integer(v.layer,0,MAX_LAYER_ID))return null;
+      stroke.layer=v.layer;
+    }
+    if(Object.hasOwn(v,'brush')){
+      if(v.type!=='pen'||!brushKinds.includes(v.brush))return null;
+      stroke.brush=v.brush;
+    }
+    if(Object.hasOwn(v,'tip')){
+      if(v.type!=='pen'||!brushTips.includes(v.tip))return null;
+      stroke.tip=v.tip;
+    }
+    if(Object.hasOwn(v,'opacity')){
+      if(!integer(v.opacity,10,100))return null;
+      stroke.opacity=v.opacity;
+    }
+    if(Object.hasOwn(v,'pressure')){
+      if(v.type!=='pen'||!Array.isArray(v.pressure)||v.pressure.length!==v.points.length||
+          !v.pressure.every(n=>integer(n,0,100)))return null;
+      stroke.pressure=v.pressure.slice();
+    }
+    if(Object.hasOwn(v,'fill')){
+      if(!['rect','ellipse'].includes(v.type)||typeof v.fill!=='boolean')return null;
+      stroke.fill=v.fill;
+    }
+    return stroke;
+  }
+
   const MAX_STROKES=500, MAX_POINTS=30000, MAX_STROKE_POINTS=1600, MAX_COORD=10000000;
   const finitePoint=(v)=>Array.isArray(v)&&v.length===2&&v.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_COORD);
   function clean(raw){
@@ -11477,8 +12612,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         !Number.isInteger(v.width)||v.width<1||v.width>32||!Array.isArray(v.points))continue;
       const limit=Math.min(v.type==='pen'?MAX_STROKE_POINTS:2,MAX_POINTS-used);
       if(limit<1||v.points.length<1||v.points.length>limit||(v.type!=='pen'&&v.points.length!==2)||!v.points.every(finitePoint))continue;
+      const style=cleanStrokeStyle(v);
+      if(!style)continue;
       used+=v.points.length;
-      result.push({type:v.type,color:v.color.toLowerCase(),width:v.width,points:v.points.map(p=>[p[0],p[1]])});
+      result.push({type:v.type,color:v.color.toLowerCase(),width:v.width,points:v.points.map(p=>[p[0],p[1]]),...style});
       if(used>=MAX_POINTS)break;
     }
     return result;
@@ -11490,7 +12627,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     return Number.isFinite(x)?{x,y,r,b}:null;
   }
-  if(typeof module!=='undefined')module.exports={clean,bounds};
+  if(typeof module!=='undefined')module.exports={clean,bounds,cleanBrushPreset,cleanLayers,visibleSketch};
   if(typeof document==='undefined')return;
   const NS='http://www.w3.org/2000/svg';
   function svgEl(tag,attrs={}){
@@ -11506,13 +12643,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     undo:'M9 7l-4 4 4 4M5 11h10a4 4 0 0 1 0 8h-2',
     redo:'M15 7l4 4-4 4M19 11H9a4 4 0 0 0 0 8h2',
     fit:'M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M9 9h6v6H9z',
-    tool:'M4 20l5-1L20 8l-4-4L5 15zM12 20h8',close:'M6 6l12 12M18 6L6 18'
+    brush:'M16 3 21 8 11 18 5 19 6 13ZM13 6l5 5M3 21h8',layers:'M12 3 22 9l-10 6L2 9l10-6ZM2 13l10 6 10-6M2 17l10 6 10-6',tool:'M4 20l5-1L20 8l-4-4L5 15zM12 20h8',close:'M6 6l12 12M18 6L6 18'
   };
   const labels={
     ru:{tools:'Рисование',hand:'Рука',select:'Выбрать и двигать',pen:'Перо',line:'Линия',rect:'Прямоугольник',ellipse:'Эллипс',erase:'Ластик',
-      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование'},
+      undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть файл кисти…',brushExport:'Сохранить кисть…',brushName:'Название кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushSaved:'Файл кисти сохранён.',brushSaveError:'Не удалось сохранить кисть.',brushOk:'Настройки кисти загружены.',brushError:'Нужен файл кисти FNS (.json), а не QR или ссылка.',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
     en:{tools:'Drawing',hand:'Hand',select:'Select and move',pen:'Pen',line:'Line',rect:'Rectangle',ellipse:'Ellipse',erase:'Eraser',
-      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing'}
+      undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open brush file…',brushExport:'Save brush…',brushName:'Brush name',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushSaved:'Brush file saved.',brushSaveError:'Could not save this brush.',brushOk:'Brush settings loaded.',brushError:'Choose an FNS brush JSON file, not a QR code or link.',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
   };
   const L=k=>(labels[document.documentElement.lang]||labels.en)[k]||k;
   const layer=svgEl('svg',{id:'fnsSketchLayer','aria-hidden':'true'});
@@ -11522,9 +12659,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const dock=document.createElement('div'), status=document.createElement('span'), row=document.createElement('div');
   dock.id='fnsSketchTools';dock.setAttribute('role','toolbar');dock.hidden=true;
   dock.addEventListener('pointerdown', e=>e.stopPropagation());
-  row.className='sketch-tool-row';
+  row.id='fnsSketchMainTools';row.className='sketch-tool-row';
   status.className='sketch-status';status.setAttribute('role','status');
-  let active='hand', expanded=false, selected=-1, pen=null, activeBoard=null, history=[], future=[];
+  let active='hand', expanded=false, selected=-1, pen=null, activeBoard=null, history=[], future=[], layerId=0, drawn=[];
   const btns={};
   function icon(key){
     const node=svgEl('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});
@@ -11558,7 +12695,112 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const value=document.createElement('output');value.textContent=width.value+' px';
   width.addEventListener('input',()=>{value.textContent=width.value+' px';});
   props.append(color,width,value);row.append(props);
-  dock.append(row,status);wrap.prepend(dock);
+  const brushPane=document.createElement('section');brushPane.id='fnsSketchBrushSettings';brushPane.className='sketch-tool-row sketch-brush-settings';brushPane.hidden=true;
+  const brushToggle=button('brush',()=>{brushPane.hidden=!brushPane.hidden;if(!brushPane.hidden)layerPane.hidden=true;sync();});
+  brushToggle.setAttribute('aria-controls',brushPane.id);
+  const makeField=(id,type,opts={})=>{
+    const n=document.createElement(type==='select'?type:'input');
+    n.id='fnsSketch'+id;
+    if(type!=='select')n.type=type;
+    Object.assign(n,opts);return n;
+  };
+  const brush=makeField('Brush','select'),opacity=makeField('Opacity','range',{min:10,max:100,value:100}),
+    stabilizer=makeField('Stabilizer','range',{min:0,max:85,value:20}),
+    pressure=makeField('Pressure','checkbox',{checked:true}),fill=makeField('Fill','checkbox'),
+    tip=makeField('Tip','select'),brushName=makeField('BrushName','text',{maxLength:60});
+  const fieldLabels={};
+  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,brushName})){
+    const label=document.createElement('label'),text=document.createElement('span');
+    label.append(text,n);brushPane.append(label);fieldLabels[key]=text;
+  }
+  for(const key of brushKinds)brush.add(new Option(L(key),key));
+  for(const key of brushTips)tip.add(new Option(L(key),key));
+  const importer=document.createElement('button');importer.type='button';importer.id='fnsSketchBrushImport';
+  const exporter=document.createElement('button');exporter.type='button';exporter.id='fnsSketchBrushExport';
+  brushPane.append(importer,exporter);
+  const file=makeField('BrushFile','file',{accept:'.json,.fns-brush,application/json',hidden:true});
+  importer.addEventListener('click',()=>file.click());
+  const setPreset=p=>{
+    brush.value=p.brush;width.value=p.width;opacity.value=p.opacity;stabilizer.value=p.stabilizer;pressure.checked=p.pressure;
+    tip.value=p.tip||'round';brushName.value=p.name||'';
+    value.textContent=width.value+' px';
+  };
+  brush.addEventListener('change',()=>setPreset(brushPresets[brush.value]||brushPresets.solid));
+  file.addEventListener('change',async()=>{
+    const f=file.files?.[0];file.value='';
+    if(!f)return;
+    try{
+      if(f.size<2||f.size>4096)throw Error();
+      const p=cleanBrushPreset(JSON.parse(await f.text()));
+      if(!p)throw Error();
+      setPreset(p);status.textContent=L('brushOk');
+    }catch(_){status.textContent=L('brushError');}
+  });
+  function currentBrush(){
+    const name=brushName.value.trim()||L('brushDefault');
+    return {format:'fns.brush',version:1,name,brush:brush.value,tip:tip.value,
+      color:color.value,width:Number(width.value),opacity:Number(opacity.value),stabilizer:Number(stabilizer.value),pressure:pressure.checked};
+  }
+  exporter.addEventListener('click',async()=>{
+    const preset=currentBrush();
+    delete preset.color; // A shared tip does not force the recipient's ink color.
+    if(!cleanBrushPreset(preset)){status.textContent=L('brushSaveError');return;}
+    exporter.disabled=true;
+    try{
+      const title=preset.name.replace(/[\\/:*?"<>|]/g,'').trim()||L('brushDefault');
+      if(window.fnsWin.native){
+        const saved=await window.fnsWin.export(title,preset,'fns-brush');
+        if(!saved)return;
+      }else{
+        const blob=new Blob([JSON.stringify(preset,null,2)],{type:'application/json'});
+        const a=document.createElement('a'),url=URL.createObjectURL(blob);
+        a.href=url;a.download=title+'.fns-brush';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      }
+      status.textContent=L('brushSaved');
+    }catch(_){status.textContent=L('brushSaveError');}
+    finally{exporter.disabled=false;}
+  });
+  const layerPane=document.createElement('section');layerPane.id='fnsSketchLayers';layerPane.className='sketch-tool-row sketch-brush-settings';layerPane.hidden=true;
+  const layerToggle=button('layers',()=>{layerPane.hidden=!layerPane.hidden;if(!layerPane.hidden)brushPane.hidden=true;sync();});
+  layerToggle.setAttribute('aria-controls',layerPane.id);
+  const layerSelect=makeField('LayerSelect','select'),layerName=makeField('LayerName','text',{maxLength:40});
+  const plainButton=(id,fn)=>{
+    const b=document.createElement('button');b.type='button';b.id='fnsSketch'+id;b.addEventListener('click',fn);return b;
+  };
+  const layerAdd=plainButton('LayerAdd',()=>{
+    const list=layers();
+    if(list.length>=MAX_LAYERS)return;
+    const id=Array.from({length:MAX_LAYER_ID},(_,i)=>i+1).find(n=>!list.some(l=>l.id===n));
+    if(!id)return;
+    layerId=id;
+    updateLayers([...list,{id,name:L('layer')+' '+(list.length+1),visible:true}]);
+  });
+  const visibility=plainButton('LayerVisibility',()=>{
+    updateLayers(layers().map(l=>l.id===layerId?{...l,visible:!l.visible}:l));
+  });
+  const raise=plainButton('LayerUp',()=>moveLayer(1)),lower=plainButton('LayerDown',()=>moveLayer(-1));
+  layerSelect.addEventListener('change',()=>{cancelGesture();layerId=+layerSelect.value;selected=-1;drawSelection();sync();});
+  layerName.addEventListener('change',()=>{
+    const name=layerName.value.trim();
+    const list=layers().map(l=>l.id===layerId&&name?{...l,name}:l);
+    if(cleanLayers(list))updateLayers(list);else sync();
+  });
+  layerPane.append(layerSelect,layerName,layerAdd,visibility,raise,lower);
+  dock.append(row,brushPane,layerPane,file,status);wrap.prepend(dock);
+  function layers(){return activeBoard?.sketchLayers||[{id:0,name:L('baseLayer'),visible:true}];}
+  function canSee(id){return layers().find(l=>l.id===id)?.visible!==false;}
+  function updateLayers(list){
+    if(!activeBoard||activeBoard!==target()||!cleanLayers(list))return;
+    cancelGesture();
+    activeBoard.sketchLayers=list;activeBoard.updated=Date.now();selected=-1;
+    persistDb();render();sync();window.fnsBoardPreview?.refresh(activeBoard.id);
+  }
+  function moveLayer(step){
+    const list=layers().slice(),i=list.findIndex(l=>l.id===layerId),k=i+step;
+    if(i<0||k<0||k>=list.length)return;
+    [list[i],list[k]]=[list[k],list[i]];
+    updateLayers(list);
+  }
   function target(){return state.id&&db?.boards?.find(b=>b.id===state.id)||null;}
   function strokes(){return activeBoard?.sketch||[];}
   function labelTools(){
@@ -11567,11 +12809,27 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     toggle.lastElementChild.textContent=L('tools');
     for(const [key,b] of Object.entries(btns))if(key!=='tool'){b.title=L(key);b.setAttribute('aria-label',L(key));}
     color.setAttribute('aria-label',L('color'));width.setAttribute('aria-label',L('width'));
+    for(const [key,el] of Object.entries(fieldLabels))el.textContent=L(key);
+    for(const opt of brush.options)opt.textContent=L(opt.value);
+    for(const opt of tip.options)opt.textContent=L(opt.value);
+    importer.textContent=L('brushImport');exporter.textContent=L('brushExport');brushName.placeholder=L('brushDefault');
+    layerSelect.setAttribute('aria-label',L('layer'));layerName.setAttribute('aria-label',L('layerName'));
+    layerAdd.textContent=L('addLayer');visibility.textContent=L(canSee(layerId)?'hideLayer':'showLayer');
+    raise.textContent=L('raiseLayer');lower.textContent=L('lowerLayer');
   }
   function sync(){
     dock.hidden=!activeBoard;
     row.hidden=!expanded;
     toggle.setAttribute('aria-expanded',String(expanded));
+    if(!expanded)brushPane.hidden=layerPane.hidden=true;
+    brushToggle.setAttribute('aria-expanded',String(!brushPane.hidden));
+    layerToggle.setAttribute('aria-expanded',String(!layerPane.hidden));
+    const list=layers(),i=list.findIndex(l=>l.id===layerId);
+    if(!layerPane.hidden){
+      layerSelect.replaceChildren(...list.map(l=>new Option(l.name+(l.visible?'':' · '+L('showLayer')),String(l.id))));
+      layerSelect.value=String(layerId);layerName.value=list[i]?.name||'';
+      layerAdd.disabled=list.length>=MAX_LAYERS;raise.disabled=i<0||i+1>=list.length;lower.disabled=i<=0;
+    }
     for(const key of ['hand','select','pen','line','rect','ellipse','erase'])
       btns[key].setAttribute('aria-pressed',String(active===key));
     btns.undo.disabled=!history.length;btns.redo.disabled=!future.length;
@@ -11582,10 +12840,35 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }
   function node(s){
     const [a,z]=[s.points[0],s.points.at(-1)];
-    const common={fill:'none',stroke:s.color,'stroke-width':s.width,'stroke-linecap':'round','stroke-linejoin':'round'};
+    const common={fill:s.fill?s.color:'none',stroke:s.color,'stroke-width':s.width,'stroke-linecap':'round','stroke-linejoin':'round'};
+    if(s.opacity!=null)common.opacity=s.opacity/100;
+    if(s.tip)common['stroke-linecap']=s.tip==='flat'?'butt':s.tip;
     if(s.type==='line')return svgEl('line',{x1:a[0],y1:a[1],x2:z[0]+(a[0]===z[0]&&a[1]===z[1] ? .2 : 0),y2:z[1],...common});
     if(s.type==='rect')return svgEl('rect',{x:Math.min(a[0],z[0]),y:Math.min(a[1],z[1]),width:Math.max(1,Math.abs(a[0]-z[0])),height:Math.max(1,Math.abs(a[1]-z[1])),...common});
     if(s.type==='ellipse')return svgEl('ellipse',{cx:(a[0]+z[0])/2,cy:(a[1]+z[1])/2,rx:Math.max(.5,Math.abs(a[0]-z[0])/2),ry:Math.max(.5,Math.abs(a[1]-z[1])/2),...common});
+    if(s.pressure&&s.pressure.length===s.points.length){
+      const g=svgEl('g',{opacity:s.opacity==null?1:s.opacity/100,fill:s.color});
+      const left=[],right=[],radii=[];
+      for(let i=0;i<s.points.length;i++){
+        const [x,y]=s.points[i],p=s.points[Math.max(0,i-1)],q=s.points[Math.min(i+1,s.points.length-1)];
+        const dx=q[0]-p[0],dy=q[1]-p[1],norm=Math.hypot(dx,dy)||1;
+        const radius=s.width*(0.14+0.36*s.pressure[i]/100);
+        radii.push(radius);
+        left.push([+(x-dy*radius/norm).toFixed(2),+(y+dx*radius/norm).toFixed(2)]);
+        right.push([+(x+dy*radius/norm).toFixed(2),+(y-dx*radius/norm).toFixed(2)]);
+      }
+      if(left.length>1)g.append(svgEl('path',{d:'M'+left.concat(right.reverse()).map(p=>p.join(' ')).join('L')+'Z'}));
+      if(!s.tip||s.tip==='round'){
+        g.append(svgEl('circle',{cx:a[0],cy:a[1],r:radii[0]}));
+        if(left.length>1)g.append(svgEl('circle',{cx:z[0],cy:z[1],r:radii.at(-1)}));
+      }else if(s.tip==='square'||left.length===1){
+        const cap=(p,r)=>svgEl('rect',{x:p[0]-r,y:p[1]-r,width:2*r,height:2*r});
+        g.append(cap(a,radii[0]));
+        if(left.length>1)g.append(cap(z,radii.at(-1)));
+      }
+      return g;
+    }
+    if(s.brush==='pencil')common['stroke-dasharray']='1 '+Math.max(.7,s.width*.28);
     const d='M'+a.join(' ')+(s.points.length>1?s.points.slice(1).map(p=>'L'+p.join(' ')).join(''):'l.2 0');
     return svgEl('path',{d,...common});
   }
@@ -11597,7 +12880,17 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       class:'sketch-selected-outline','stroke-dasharray':'5 3','vector-effect':'non-scaling-stroke'}));
   }
   function render(list=strokes()){
-    wrap.classList.toggle('has-sketch',!!list.length);existing.replaceChildren(...list.map(node));drawSelection(list);
+    wrap.classList.toggle('has-sketch',!!list.length);
+    const order=new Map(layers().map((l,i)=>[l.id,i]));
+    drawn=list.map(s=>{
+      const el=node(s);
+      if(!canSee(s.layer??0))el.setAttribute('display','none');
+      return el;
+    });
+    const indexes=list.map((_,i)=>i).sort((a,z)=>
+      (order.get(list[a].layer??0)||0)-(order.get(list[z].layer??0)||0));
+    existing.replaceChildren(...indexes.map(i=>drawn[i]));
+    drawSelection(list);
   }
   function size(){
     // Board transforms change on every pan. Don't resize the SVG unless the canvas grew.
@@ -11610,7 +12903,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     const b=target();
     if(activeBoard!==b){
       if(pen)end(null,true);
-      activeBoard=b;history=[];future=[];expanded=false;selected=-1;active='hand';status.textContent='';
+      activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';
       render();sync();
     }
     size();
@@ -11653,7 +12946,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }
   function fit(){
     cancelGesture();
-    const r=bounds(strokes());if(!r)return;
+    const r=bounds(visibleSketch(activeBoard||{}));if(!r)return;
     const rect=wrap.getBoundingClientRect(),controls=document.getElementById('zoomer').getBoundingClientRect();
     // Fit into the visible gap between tools, not underneath the expanded dock.
     const top=dock.getBoundingClientRect().bottom-rect.top+12;
@@ -11688,24 +12981,40 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       const outer=v=>[(v[0]-cx)/(rx+eps),(v[1]-cy)/(ry+eps)];
       const outsideInner=v=>Math.hypot((v[0]-cx)/(rx-eps),(v[1]-cy)/(ry-eps))>=1;
       return distance(outer(p),outer(q),[0,0])<=1 &&
-       (rx<=eps||ry<=eps||outsideInner(p)||outsideInner(q));
+       (s.fill||rx<=eps||ry<=eps||outsideInner(p)||outsideInner(q));
+    }
+    if(s.type==='rect'&&s.fill){
+      const inRect=([x,y])=>x>=Math.min(a[0],z[0])&&x<=Math.max(a[0],z[0])&&
+        y>=Math.min(a[1],z[1])&&y<=Math.max(a[1],z[1]);
+      if(inRect(p)||inRect(q))return true;
     }
     const test=s.type==='rect'?[a,[z[0],a[1]],z,[a[0],z[1]],a]:s.points;
     if(test.length===1)return distance(p,q,a)<=eps;
     return test.some((x,i)=>i>0&&crosses(test[i-1],x,p,q,eps));
   }
-  function at(arr,p){for(let i=arr.length-1;i>=0;i--)if(near(arr[i],p))return i;return -1;}
+  function at(arr,p){for(let i=arr.length-1;i>=0;i--)if((arr[i].layer??0)===layerId&&near(arr[i],p))return i;return -1;}
   function ignore(e){return dock.contains(e.target)||!wrap.contains(e.target)||!activeBoard||active==='hand'||focusNote;}
   function take(e){e.preventDefault();e.stopImmediatePropagation();}
   function start(e){
     if(ignore(e)||e.button!==0)return;
     take(e);if(pen)return;
+    if(!canSee(layerId)){status.textContent=L('layerHidden');return;}
     const p=point(e),arr=strokes();
     const room=MAX_POINTS-arr.reduce((n,s)=>n+s.points.length,0);
     if(kinds.has(active)&&(arr.length>=MAX_STROKES||room<(active==='pen'?1:2))){status.textContent=L('limit');return;}
     pen={id:e.pointerId,mode:active,old:arr,start:p,last:p,list:arr,stroke:null,limit:Math.min(MAX_STROKE_POINTS,room)};
     if(kinds.has(active)){
       const sample={type:active,color:color.value.toLowerCase(),width:Number(width.value),points:active==='pen'?[p]:[p,p]};
+      if(layerId)sample.layer=layerId;
+      const ink=Number(opacity.value);
+      if(ink!==100)sample.opacity=ink;
+      if(active==='pen'){
+        if(brush.value!=='solid'||tip.value!=='round')sample.brush=brush.value;
+        if(tip.value!=='round')sample.tip=tip.value;
+        pen.smooth=Number(stabilizer.value);
+        if(pressure.checked&&e.pointerType==='pen')sample.pressure=[penForce(e)];
+      }
+      if((active==='rect'||active==='ellipse')&&fill.checked)sample.fill=true;
       pen.stroke=sample;preview.replaceChildren(node(sample));
     }
     if(active==='select'){
@@ -11722,15 +13031,16 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     // A tap erases only the topmost stroke. A swipe also hits thin strokes
     // crossed between two input events, even at low touch sampling rates.
     for(let i=pen.list.length-1;i>=0;i--){
-      if(!near(pen.list[i],prev,p))continue;
+      if((pen.list[i].layer??0)!==layerId||!near(pen.list[i],prev,p))continue;
       if(pen.list===pen.old)pen.list=pen.old.slice();
-      pen.list.splice(i,1);existing.children[i].remove();
+      pen.list.splice(i,1);drawn.splice(i,1)[0]?.remove();
       if(tap)break;
     }
   }
-  function drag(e){
+  const penForce=e=>integer(Math.round(e.pressure*100),1,100)?Math.round(e.pressure*100):50;
+  function drag(e,final=false){
     if(!pen||e.pointerId!==pen.id)return;
-    take(e);const p=point(e);
+    take(e);let p=point(e);
     if(pen.mode==='erase'){eraseAt(p);return;}
     if(pen.mode==='select'){
       if(pen.index<0)return;
@@ -11740,25 +13050,30 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       pen.dx=Math.max(-x-w,Math.min(MAX_COORD-r+w,p[0]-pen.start[0]));
       pen.dy=Math.max(-y-w,Math.min(MAX_COORD-b+w,p[1]-pen.start[1]));
       const move='translate('+pen.dx+' '+pen.dy+')';
-      existing.children[pen.index].setAttribute('transform',move);
+      drawn[pen.index]?.setAttribute('transform',move);
       highlight.setAttribute('transform',move);return;
     }
     if(pen.mode==='pen'){
       const last=pen.stroke.points.at(-1);
       if(pen.stroke.points.length>=pen.limit){status.textContent=L('limit');return;}
+      if(!final&&pen.smooth){
+        const mix=(100-pen.smooth)/100;
+        p=last.map((n,i)=>clamp(n+(p[i]-n)*mix));
+      }
       if(Math.hypot(p[0]-last[0],p[1]-last[1])<Math.max(1,1.5/zoom))return;
       pen.stroke.points.push(p);
+      if(pen.stroke.pressure)pen.stroke.pressure.push(final&&e.pressure===0?pen.stroke.pressure.at(-1):penForce(e));
     }else pen.stroke.points[1]=p;
     preview.replaceChildren(node(pen.stroke));
   }
   function end(e,abort){
     if(!pen||(e&&e.pointerId!==pen.id))return;
-    if(e){if(!abort)drag(e);else take(e);}
+    if(e){if(!abort)drag(e,true);else take(e);}
     const last=pen;pen=null;
     try{if(wrap.hasPointerCapture(last.id))wrap.releasePointerCapture(last.id);}catch(_){}
     preview.replaceChildren();
     if(last.mode==='select'&&last.index>=0){
-      existing.children[last.index]?.removeAttribute('transform');highlight.removeAttribute('transform');
+      drawn[last.index]?.removeAttribute('transform');highlight.removeAttribute('transform');
       if(!abort&&(last.dx||last.dy)){
         const s=last.old[last.index];
         last.list=last.old.slice();
@@ -11782,6 +13097,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   document.addEventListener('dblclick',e=>{if(!ignore(e))take(e);},true);
   function dismiss(){
     if(!activeBoard||focusNote||document.querySelector('dialog[open],#themePanel.show,#cpick.show'))return false;
+    if(!brushPane.hidden){brushPane.hidden=true;brushToggle.focus({preventScroll:true});sync();return true;}
+    if(!layerPane.hidden){layerPane.hidden=true;layerToggle.focus({preventScroll:true});sync();return true;}
     if(active!=='hand'){setMode('hand');return true;}
     if(expanded){expanded=false;sync();return true;}return false;
   }
@@ -11805,8 +13122,261 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   new MutationObserver(updateBoard).observe(board,{attributes:true,attributeFilter:['style'],childList:true});
   new MutationObserver(updateBoard).observe(logo,{characterData:true,childList:true,subtree:true});
   new MutationObserver(labelTools).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.fnsSketch=Object.freeze({clean,bounds,current:()=>target()?.sketch||[],boardChanged:updateBoard,cancelGesture});
+  window.fnsSketch=Object.freeze({clean,bounds,cleanLayers,visibleSketch,current:()=>target()?.sketch||[],currentLayers:()=>target()?.sketchLayers,currentBrush,boardChanged:updateBoard,cancelGesture});
   sync();
+})();
+
+/* Editable local slides. The rich-text document stays in note.html; the
+ * slide editor never uses that HTML as markup or as a source to overwrite. */
+(() => {
+  'use strict';
+  const MAX_SLIDES=40,TITLE_LIMIT=160,BODY_LIMIT=8000;
+  const labels={
+    ru:['Слайды','Новый слайд','Выше','Ниже','Слайды заметки','Слайд','Без заголовка','Заголовок','Текст слайда','Удалить слайд','Удалить выбранный слайд?','Удалить','Отмена','Сохранено'],
+    en:['Slides','New slide','Move up','Move down','Slides in this note','Slide','Untitled','Slide title','Slide text','Delete slide','Delete the selected slide?','Delete','Cancel','Saved'],
+    be:['Слайды','Новы слайд','Вышэй','Ніжэй','Слайды нататкі','Слайд','Без загалоўка','Загаловак','Тэкст слайда','Выдаліць слайд','Выдаліць выбраны слайд?','Выдаліць','Скасаваць','Захавана'],
+    de:['Folien','Neue Folie','Nach oben','Nach unten','Folien der Notiz','Folie','Ohne Titel','Folientitel','Folientext','Folie löschen','Ausgewählte Folie löschen?','Löschen','Abbrechen','Gespeichert'],
+    fr:['Diapositives','Nouvelle diapositive','Monter','Descendre','Diapositives de la note','Diapositive','Sans titre','Titre','Texte de la diapositive','Supprimer la diapositive','Supprimer la diapositive sélectionnée ?','Supprimer','Annuler','Enregistré'],
+    zh:['幻灯片','新建幻灯片','上移','下移','笔记中的幻灯片','幻灯片','无标题','幻灯片标题','幻灯片正文','删除幻灯片','删除选中的幻灯片？','删除','取消','已保存'],
+    hi:['स्लाइड','नई स्लाइड','ऊपर करें','नीचे करें','नोट की स्लाइडें','स्लाइड','बिना शीर्षक','स्लाइड का शीर्षक','स्लाइड का टेक्स्ट','स्लाइड हटाएँ','चुनी हुई स्लाइड हटाएँ?','हटाएँ','रद्द करें','सहेजा गया'],
+    ja:['スライド','新しいスライド','上へ移動','下へ移動','ノート内のスライド','スライド','無題','スライドのタイトル','スライドのテキスト','スライドを削除','選択したスライドを削除しますか？','削除','キャンセル','保存しました']
+  };
+  const msg=i=>(labels[document.documentElement.lang]||labels.en)[i];
+  const positions=new WeakMap();
+  const cap=(value,limit)=>typeof value==='string'?Array.from(value).slice(0,limit).join(''):'';
+  const blank=()=>({title:'',body:''});
+  const read=note=>Array.isArray(note?.slides)&&note.slides.length?note.slides:[blank()];
+  const ordinal=i=>msg(5)+' '+(i+1);
+  const el=(tag,id=null,cls=null)=>{
+    const node=document.createElement(tag);
+    if(id)node.id=id;
+    if(cls)node.className=cls;
+    return node;
+  };
+  let ui=null,note=null,index=0;
+  const copy=[];
+  function label(node,i){
+    copy.push(()=>{node.textContent=msg(i);});
+    return node;
+  }
+  function button(id,i,act,icon=null){
+    const node=label(el('button',id,'ps-control'),i);
+    node.type='button';
+    if(icon)window.fnsIcons.set(node,icon);
+    node.addEventListener('click',act);
+    return node;
+  }
+  function updateLabels(){
+    for(const apply of copy)apply();
+    if(!ui)return;
+    ui.list.setAttribute('aria-label',msg(4));
+    ui.title.placeholder=msg(7);
+    ui.body.placeholder=msg(8);
+    if(note)paintList(false);
+  }
+  function mount(){
+    if(ui)return ui;
+    const root=el('section','fnsPresentation');
+    root.hidden=true;
+    const sidebar=el('aside',null,'ps-sidebar'),head=label(el('h2','fnsSlidesHeading'),0),
+      list=el('ol','fnsSlideList'),add=button('fnsSlideAdd',1,addSlide,'plus');
+    root.setAttribute('aria-labelledby',head.id);
+    sidebar.append(head,add,list);
+    const stage=el('div',null,'ps-stage'),toolbar=el('div',null,'ps-toolbar'),
+      order=el('output','fnsSlidePosition'),
+      up=button('fnsSlideUp',2,()=>move(-1)),down=button('fnsSlideDown',3,()=>move(1)),
+      remove=button('fnsSlideRemove',9,armDelete,'trash');
+    toolbar.append(order,up,down,remove);
+    const confirm=el('div','fnsSlideConfirm','ps-confirm');
+    confirm.hidden=true;
+    confirm.setAttribute('role','group');
+    const question=label(el('span','fnsSlideDeleteQuestion'),10),
+      cancel=button('fnsSlideDeleteCancel',12,()=>disarm(true)),
+      yes=button('fnsSlideDeleteConfirm',11,removeSlide);
+    confirm.setAttribute('aria-labelledby',question.id);
+    confirm.append(question,cancel,yes);
+    const stageScroll=el('div',null,'ps-stage-scroll'),
+      card=el('div','fnsSlideCard'), title=el('input','fnsSlideTitle'),
+      text=el('textarea','fnsSlideBody'),
+      tl=label(el('label',null,'ps-field-label'),7),bl=label(el('label',null,'ps-field-label'),8),
+      status=el('output','fnsSlideStatus');
+    title.type='text';title.autocomplete='off';text.rows=7;
+    // The limit is Unicode code points, not UTF-16 code units; an IME or emoji
+    // must not be cut in the middle of a surrogate pair by maxlength.
+    tl.htmlFor=title.id;bl.htmlFor=text.id;
+    for(const field of [title,text]){
+      field.addEventListener('compositionend',()=>readEdits());
+      // As in the document editor, keep the latest IME input in the workspace.
+      // Do not rewrite the live control until the composition is committed.
+      field.addEventListener('input',event=>readEdits(event.isComposing));
+    }
+    status.setAttribute('role','status');
+    card.append(tl,title,bl,text);
+    stageScroll.append(card);
+    stage.append(toolbar,confirm,stageScroll,status);
+    root.append(sidebar,stage);
+    document.getElementById('nfBody').append(root);
+    root.addEventListener('keydown',event=>{
+      if(event.isComposing)return;
+      if(event.key==='Escape'&&!confirm.hidden){
+        event.preventDefault();event.stopPropagation();disarm(true);
+      }else if(event.key.toLowerCase()==='s'&&(event.ctrlKey||event.metaKey)&&!event.altKey&&!event.shiftKey){
+        event.preventDefault();event.stopPropagation();
+        const current=note;
+        readEdits();
+        if(current)void progress(flushDb().then(()=>{
+          if(note===current)status.textContent=msg(13);
+        }).catch(showStorageError));
+      }
+    });
+    ui={root,list,title,body:text,order,add,up,down,remove,confirm,cancel,status};
+    updateLabels();
+    new MutationObserver(updateLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    return ui;
+  }
+  function paintList(rebuild){
+    const slides=read(note);
+    if(rebuild||ui.list.children.length!==slides.length){
+      ui.list.replaceChildren(...slides.map((_,i)=>{
+        const item=el('li'),choose=el('button',null,'ps-tile');
+        choose.type='button';
+        choose.dataset.slideIndex=String(i);
+        choose.append(el('span',null,'ps-number'),el('span',null,'ps-slide-title'));
+        choose.addEventListener('click',()=>select(i,true));
+        item.append(choose);return item;
+      }));
+    }
+    slides.forEach((value,i)=>{
+      const item=ui.list.children[i].firstElementChild;
+      item.firstElementChild.textContent=String(i+1);
+      const title=cap(value?.title,TITLE_LIMIT).trim()||msg(6);
+      item.lastElementChild.textContent=title;
+      item.setAttribute('aria-label',ordinal(i)+' · '+title);
+      if(i===index)item.setAttribute('aria-current','true');
+      else item.removeAttribute('aria-current');
+    });
+    ui.order.value=(index+1)+' / '+slides.length;
+    ui.order.setAttribute('aria-label',ordinal(index)+' / '+slides.length);
+    ui.add.disabled=slides.length>=MAX_SLIDES;
+    ui.up.disabled=index===0;ui.down.disabled=index>=slides.length-1;
+    ui.remove.disabled=slides.length===1;
+  }
+  function paint(){
+    const slide=read(note)[index]||blank();
+    ui.title.value=cap(slide.title,TITLE_LIMIT);
+    ui.body.value=cap(slide.body,BODY_LIMIT);
+    paintList(false);
+  }
+  function replace(slides){
+    note.slides=slides;
+    savePresentation(note);
+  }
+  function bounded(field,limit,composing){
+    const value=cap(field.value,limit);
+    if(!composing&&value!==field.value){
+      const offset=field.selectionStart;
+      field.value=value;
+      if(document.activeElement===field)field.setSelectionRange(offset,offset);
+    }
+    return value;
+  }
+  function readEdits(composing=false){
+    if(!ui||!note)return;
+    const slides=read(note),before=slides[index]||blank();
+    const title=bounded(ui.title,TITLE_LIMIT,composing),body=bounded(ui.body,BODY_LIMIT,composing);
+    if(title===before.title&&body===before.body)return;
+    const changed=slides.slice();
+    changed[index]={title,body};
+    replace(changed);
+    ui.status.textContent='';
+    paintList(false);
+  }
+  function select(chosen,focus){
+    if(!note||chosen<0||chosen>=read(note).length)return;
+    readEdits();
+    disarm();
+    index=chosen;positions.set(note,index);paint();
+    if(focus)ui.list.children[index].firstElementChild.focus({preventScroll:true});
+  }
+  function addSlide(){
+    if(!note)return;
+    readEdits();
+    const items=read(note);
+    if(items.length>=MAX_SLIDES)return;
+    disarm();
+    const slides=items.slice();
+    slides.splice(index+1,0,blank());
+    index++;positions.set(note,index);replace(slides);paint();
+    ui.title.focus({preventScroll:true});
+  }
+  function move(delta){
+    if(!note)return;
+    readEdits();
+    const next=index+delta,slides=read(note).slice();
+    if(next<0||next>=slides.length)return;
+    disarm();
+    const [slide]=slides.splice(index,1);
+    slides.splice(next,0,slide);
+    index=next;positions.set(note,index);replace(slides);paint();
+    // If the command is now disabled at a boundary, keep a visible focus.
+    if(document.activeElement===document.body||(delta<0?ui.up.disabled:ui.down.disabled)){
+      ui.list.children[index].firstElementChild.focus({preventScroll:true});
+    }
+  }
+  function disarm(focus=false){
+    if(!ui||ui.confirm.hidden)return;
+    ui.confirm.hidden=true;
+    if(focus)ui.remove.focus({preventScroll:true});
+  }
+  function armDelete(){
+    if(!note||read(note).length<=1)return;
+    ui.confirm.hidden=false;
+    ui.cancel.focus({preventScroll:true});
+  }
+  function removeSlide(){
+    if(!note||ui.confirm.hidden)return;
+    const items=read(note);
+    if(items.length<=1)return;
+    const slides=items.slice();
+    slides.splice(index,1);
+    index=Math.min(index,slides.length-1);positions.set(note,index);
+    disarm();replace(slides);paint();
+    ui.list.children[index].firstElementChild.focus({preventScroll:true});
+  }
+  function close(){
+    if(!note)return;
+    readEdits();
+    disarm();
+    note=null;
+    ui.root.hidden=true;
+    noteFocus.removeAttribute('data-fns-presentation');
+  }
+  function open(target){
+    if(!target||target.editorMode!=='presentation')return false;
+    if(note===target)return true;
+    if(note)close();
+    mount();
+    note=target;index=Math.max(0,Math.min(positions.get(target)||0,read(target).length-1));
+    ui.root.hidden=false;
+    noteFocus.setAttribute('data-fns-presentation','');
+    ui.status.textContent='';
+    paint();
+    const initial=window.fnsMobileEditor?ui.list.children[index].firstElementChild:ui.title;
+    initial.focus({preventScroll:true});
+    return true;
+  }
+  function exportNotes(target){
+    if(target===note)readEdits();
+    return read(target).slice(0,MAX_SLIDES).map((slide,i)=>{
+      // Assign plain text to each real paragraph, never an HTML string.
+      const wrapper=el('div');
+      for(const line of cap(slide?.body,BODY_LIMIT).split(/\r?\n/)){
+        const p=el('p');p.textContent=line;wrapper.append(p);
+      }
+      return {title:cap(slide?.title,TITLE_LIMIT).trim()||ordinal(i),html:wrapper.innerHTML};
+    });
+  }
+  window.fnsSlides=Object.freeze({open,close,exportNotes});
 })();
 
 /* Board-first workspace. Views read the existing model, never replace it. */
@@ -12012,7 +13582,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const color=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
   function paint(canvas,b){
     const notes=b.notes;
-    const strokes=Array.isArray(b.sketch)?b.sketch:[];
+    const strokes=window.fnsSketch?.visibleSketch(b)||(Array.isArray(b.sketch)?b.sketch:[]);
     const objects=notes.length+strokes.length;
     canvas.parentElement.classList.toggle('atlas-clear',objects===0);
     if(!objects){canvas.width=1;return;}
@@ -12040,8 +13610,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     for(const item of strokes){
       const path=item.points;
       if(!path?.length)continue;
-      c.beginPath();c.strokeStyle=color(item.color,'#a8c8e8');
+      c.save();
+      c.globalAlpha=item.opacity==null?1:Math.max(.1,Math.min(1,num(item.opacity,100)/100));
+      if(['round','flat','square'].includes(item.tip))c.lineCap=item.tip==='flat'?'butt':item.tip;
+      c.beginPath();c.strokeStyle=color(item.color,'#a8c8e8');c.fillStyle=c.strokeStyle;
       c.lineWidth=Math.max(2/scale,Math.min(32,num(item.width,2)));
+      if(item.brush==='pencil'&&!Array.isArray(item.pressure))c.setLineDash([1,Math.max(.7,c.lineWidth*.28)]);
       const [x,y]=path[0],[u,v]=path[path.length-1];
       if(item.type==='rect')c.rect(x,y,u-x,v-y);
       else if(item.type==='ellipse')c.ellipse((u+x)/2,(v+y)/2,Math.abs(u-x)/2,Math.abs(v-y)/2,0,0,Math.PI*2);
@@ -12049,7 +13623,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         c.moveTo(x,y);
         for(const [a,d] of path)c.lineTo(a,d);
       }
+      if(item.fill&&(item.type==='rect'||item.type==='ellipse'))c.fill();
       c.stroke();
+      c.restore();
     }
     c.strokeStyle='rgba(193,211,237,.82)';
     c.lineWidth=3.5/scale;
@@ -12059,7 +13635,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     let i=0;
     for(const [x,y,width,height,n] of bounds.values()){
-      const tone=color(n.bg||n.flag,palette[(style+i++)%palette.length]);
+      const tone=color(window.fnsCardColor?.color(n),palette[(style+i++)%palette.length]);
       const corner=Math.min(width,height)*.18;
       const radius=Math.min(13,corner*.55);
       c.save();c.translate(x+width/2,y+height/2);
@@ -12217,6 +13793,434 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   host.classList.add('atlas');
 })();
 
+
+/* A note may have a document and a slide deck. Switching changes its active
+ * view, not either document's contents. New-note preferences are not applied
+ * retroactively to imported or existing notes. */
+(() => {
+  'use strict';
+  const words={
+    ru:['Режим заметки','Документ','Презентация','Режим новых заметок'],
+    be:['Рэжым нататкі','Дакумент','Прэзентацыя','Рэжым новых нататак'],
+    en:['Note editor mode','Document','Presentation','New note mode'],
+    de:['Notizmodus','Dokument','Präsentation','Modus für neue Notizen'],
+    fr:['Mode de la note','Document','Présentation','Mode des nouvelles notes'],
+    zh:['便签模式','文档','演示文稿','新便签模式'],
+    hi:['नोट मोड','दस्तावेज़','प्रस्तुति','नए नोट का मोड'],
+    ja:['メモのモード','文書','プレゼンテーション','新規メモのモード']
+  };
+  const defaultWords={"ru":["Новые заметки","Формат новых заметок","По режиму (DOCX / PPTX)","Фон новых заметок","Линовка в новых заметках","Цвет новых карточек","Сбросить цвет"],"be":["Новыя нататкі","Фармат новых нататак","Паводле рэжыму (DOCX / PPTX)","Фон новых нататак","Лініі ў новых нататках","Колер новых картак","Скінуць колер"],"en":["New notes","Format for new notes","By mode (DOCX / PPTX)","Paper for new notes","Ruled paper for new notes","Color of new cards","Reset color"],"de":["Neue Notizen","Format für neue Notizen","Je nach Modus (DOCX / PPTX)","Papier für neue Notizen","Linien für neue Notizen","Farbe neuer Karten","Farbe zurücksetzen"],"fr":["Nouvelles notes","Format des nouvelles notes","Selon le mode (DOCX / PPTX)","Papier des nouvelles notes","Lignes des nouvelles notes","Couleur des nouvelles cartes","Réinitialiser la couleur"],"zh":["新便签","新便签格式","按模式（DOCX / PPTX）","新便签纸张","新便签横线","新卡片颜色","重置颜色"],"hi":["नए नोट","नए नोट का फ़ॉर्मैट","मोड के अनुसार (DOCX / PPTX)","नए नोट का कागज़","नए नोट में लाइनें","नए कार्ड का रंग","रंग रीसेट करें"],"ja":["新規メモ","新規メモの形式","モードに応じる（DOCX / PPTX）","新規メモの用紙","新規メモの罫線","新規カードの色","色を戻す"]};
+  const formats=['docx','pptx','pdf','txt','md'];
+  const cardHex=/^#[0-9a-f]{6}$/i;
+  const makeSelect=id=>{
+    const el=document.createElement('select');
+    el.id=id;
+    for(const mode of ['document','presentation'])el.add(new Option('',mode));
+    return el;
+  };
+  const select=makeSelect('fnsNoteEditorMode');
+  const pref=makeSelect('fnsDefaultEditorMode');
+  const section=document.createElement('details'), summary=document.createElement('summary');
+  section.id='fnsNewNoteDefaults';section.append(summary);
+  function labelled(control,key){
+    const row=document.createElement('label'), title=document.createElement('span');
+    row.className='tp-row fns-note-mode-pref';
+    title.dataset.noteDefaultLabel=String(key);
+    row.append(title,control);section.append(row);
+    return control;
+  }
+  labelled(pref,0);
+  const format=labelled(document.createElement('select'),1);
+  format.id='fnsDefaultExportFormat';
+  format.add(new Option('',''));
+  for(const name of formats)format.add(new Option(name.toUpperCase(),name));
+  const paper=labelled(document.createElement('select'),3);
+  paper.id='fnsDefaultNoteTemplate';
+  const paperNames={
+    ru:['Фиолет','Бумага','Ночь','Закат','Лес','Океан','Роза','Минимал','Винтаж'],
+    en:['Violet','Paper','Night','Sunset','Forest','Ocean','Rose','Minimal','Vintage'],
+    be:['Фіялет','Папера','Ноч','Захад','Лес','Акіян','Ружа','Мінімалізм','Вінтаж'],
+    de:['Violett','Papier','Nacht','Sonnenuntergang','Wald','Ozean','Rose','Minimal','Vintage'],
+    fr:['Violet','Papier','Nuit','Coucher de soleil','Forêt','Océan','Rose','Minimal','Vintage'],
+    zh:['紫色','纸张','夜色','日落','森林','海洋','玫瑰','极简','复古'],
+    hi:['बैंगनी','कागज़','रात','सूर्यास्त','जंगल','सागर','गुलाब','सादा','विंटेज'],
+    ja:['紫','用紙','夜','夕焼け','森','海','ローズ','ミニマル','ヴィンテージ']
+  };
+  Object.keys(NOTE_TEMPLATES).forEach(key=>paper.add(new Option('',key)));
+  const lines=labelled(document.createElement('input'),4);
+  lines.type='checkbox';lines.id='fnsDefaultNotePaperLines';
+  const colorRow=document.createElement('div'), colorTitle=document.createElement('span');
+  colorRow.className='tp-row fns-note-mode-pref';
+  const color=document.createElement('input'), colorReset=document.createElement('button');
+  color.type='color';color.id='fnsDefaultCardColor';
+  colorReset.type='button';colorReset.className='btn dim2';
+  colorRow.append(colorTitle,color,colorReset);section.append(colorRow);
+  document.getElementById('setT').after(section);
+  nfBack.after(select);
+
+
+  function isPresentation(note){
+    return note?.editorMode==='presentation';
+  }
+  function defaultMode(){
+    return db?.settings?.defaultEditorMode==='presentation'?'presentation':'document';
+  }
+  function defaults({documentOnly=false}={}){
+    const s=db.settings;
+    const value={tpl:Object.hasOwn(NOTE_TEMPLATES,s.defaultNoteTemplate)?s.defaultNoteTemplate:'purple',
+      paperLines:s.defaultNotePaperLines!==false,...window.fnsFont?.initial?.()};
+    if(!documentOnly&&defaultMode()==='presentation')value.editorMode='presentation';
+    if(formats.includes(s.defaultExportFormat))value.exportFormat=s.defaultExportFormat;
+    if(cardHex.test(s.defaultCardColor||''))value.cardColor=s.defaultCardColor;
+    return value;
+  }
+  function localize(){
+    if(!started||!db)return;
+    const t=words[lang()]||words.en;
+    for(const el of [select,pref]){
+      el.options[0].textContent=t[1];
+      el.options[1].textContent=t[2];
+    }
+    select.setAttribute('aria-label',t[0]);
+    select.title=t[0];
+    const defaultsText=defaultWords[lang()]||defaultWords.en;
+    summary.textContent=defaultsText[0];
+    const labelText=[t[3],defaultsText[1],null,defaultsText[3],defaultsText[4]];
+    for(const title of section.querySelectorAll('[data-note-default-label]'))title.textContent=labelText[title.dataset.noteDefaultLabel];
+    format.options[0].textContent=defaultsText[2];
+    format.value=formats.includes(db.settings.defaultExportFormat)?db.settings.defaultExportFormat:'';
+    const names=paperNames[lang()]||paperNames.en;
+    [...paper.options].forEach((opt,i)=>{opt.textContent=names[i];});
+    paper.value=defaults().tpl;lines.checked=defaults().paperLines;
+    colorTitle.textContent=defaultsText[5];color.setAttribute('aria-label',defaultsText[5]);
+    color.value=db.settings.defaultCardColor||'#ffd27e';colorRow.hidden=!window.fnsCardColor;
+    colorReset.textContent=defaultsText[6];colorReset.disabled=!db.settings.defaultCardColor;
+    pref.value=defaultMode();
+    select.value=isPresentation(focusNote)?'presentation':'document';
+    select.disabled=pref.disabled=!window.fnsSlides;
+  }
+  function open(note){
+    localize();
+    return isPresentation(note)&&window.fnsSlides?.open(note)===true;
+  }
+  function close(){
+    window.fnsSlides?.close();
+  }
+  function setDefault(key,value){
+    if(!started||!db||closing)return;
+    if(value===undefined)delete db.settings[key];
+    else db.settings[key]=value;
+    persistDb();
+  }
+  pref.addEventListener('change',()=>setDefault('defaultEditorMode',pref.value==='presentation'?'presentation':undefined));
+  format.addEventListener('change',()=>setDefault('defaultExportFormat',formats.includes(format.value)?format.value:undefined));
+  paper.addEventListener('change',()=>setDefault('defaultNoteTemplate',Object.hasOwn(NOTE_TEMPLATES,paper.value)&&paper.value!=='purple'?paper.value:undefined));
+  lines.addEventListener('change',()=>setDefault('defaultNotePaperLines',lines.checked?undefined:false));
+  color.addEventListener('change',()=>{
+    if(cardHex.test(color.value)){setDefault('defaultCardColor',color.value);colorReset.disabled=false;}
+  });
+  colorReset.addEventListener('click',()=>{setDefault('defaultCardColor');color.value='#ffd27e';colorReset.disabled=true;});
+  select.addEventListener('change',()=>{
+    const note=focusNote;
+    if(!note||closing||transitioning||!window.fnsSlides){localize();return;}
+    const presentation=select.value==='presentation';
+    if(presentation===isPresentation(note))return;
+    if(presentation){
+      // A pending document edit must be captured before the slide editor opens.
+      snapshotEditor();closeNfMore();window.fnsNavigator?.collapsePaper();
+      nfToolRange=null;markerExitPending=false;
+      note.editorMode='presentation';
+      open(note);
+    }else{
+      // Commit slide input (including IME composition) before changing views.
+      close();
+      delete note.editorMode;
+      if(window.fnsMobileEditor)window.fnsMobileEditor.open();
+    }
+    note.updated=Date.now();
+    markDirty();save(true);
+    select.focus({preventScroll:true});
+  });
+  function preview(note){
+    const text=note.text??stripHtmlPreview(note.html);
+    if(!isPresentation(note))return text;
+    return (note.slides??[]).map(slide=>[slide.title,slide.body].filter(Boolean).join('\n')).join('\n').trim()||text;
+  }
+
+  window.fnsNoteMode=Object.freeze({open,close,isPresentation,defaultMode,defaults,preview});
+  new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(localize).observe(document.body,{attributes:true,attributeFilter:['inert']});
+  new MutationObserver(()=>{if(themePanel.classList.contains('show'))localize();})
+    .observe(themePanel,{attributes:true,attributeFilter:['class']});
+})();
+
+/* A bounded local scratchpad. Finished art is inserted into the current
+   document as a standard raster figure, not as executable or vector data. */
+(() => {
+  'use strict';
+  const W=640,H=400,UNDO=12,MAX_URI=1024*1024;
+  const words={
+    ru:['Рисунок','Перо','Ластик','Отменить ход','Очистить','Цвет','Толщина','Белый фон','Вставить рисунок','Закрыть','Поле рисунка','Рисуй мышью, пальцем или пером. На клавиатуре: стрелки двигают курсор, пробел включает и выключает перо.','Сначала нарисуй что-нибудь.','Не удалось вставить рисунок.','Рисование включено','Рисование остановлено'],
+    en:['Drawing','Pen','Eraser','Undo stroke','Clear','Color','Width','White background','Insert drawing','Close','Drawing area','Draw with a mouse, touch or stylus. With a keyboard, arrows move and Space lowers or lifts the pen.','Draw something first.','Could not insert the drawing.','Pen down','Pen up'],
+    be:['Малюнак','Пяро','Гумка','Адмяніць штрых','Ачысціць','Колер','Таўшчыня','Белы фон','Уставіць малюнак','Закрыць','Поле малюнка','Мыш, дотык або пяро. На клавіятуры: стрэлкі рухаюць курсор, прабел апускае або падымае пяро.','Спачатку намалюй нешта.','Не ўдалося ўставіць малюнак.','Пяро апушчана','Пяро паднята'],
+    de:['Zeichnung','Stift','Radierer','Strich rückgängig','Leeren','Farbe','Breite','Weißer Hintergrund','Zeichnung einfügen','Schließen','Zeichenfläche','Mit Maus, Finger oder Stift zeichnen. Pfeile bewegen den Cursor; die Leertaste senkt oder hebt den Stift.','Zeichne zuerst etwas.','Zeichnung konnte nicht eingefügt werden.','Stift unten','Stift oben'],
+    fr:['Dessin','Stylo','Gomme','Annuler le trait','Effacer','Couleur','Épaisseur','Fond blanc','Insérer le dessin','Fermer','Zone de dessin','Dessinez à la souris, au doigt ou au stylet. Les flèches déplacent le curseur et Espace abaisse ou relève le stylo.','Dessinez d’abord.','Impossible d’insérer le dessin.','Stylo abaissé','Stylo relevé'],
+    zh:['绘图','画笔','橡皮擦','撤销笔画','清空','颜色','粗细','白色背景','插入绘图','关闭','绘图区域','用鼠标、触摸或触控笔绘图。方向键移动光标，空格键抬起或放下画笔。','请先绘图。','无法插入绘图。','画笔已放下','画笔已抬起'],
+    hi:['चित्र','पेन','रबर','स्ट्रोक वापस लें','साफ़ करें','रंग','मोटाई','सफ़ेद पृष्ठभूमि','चित्र जोड़ें','बंद करें','चित्र बनाने की जगह','माउस, स्पर्श या स्टाइलस से बनाएँ। तीर कर्सर चलाते हैं और स्पेस पेन उठाता या रखता है।','पहले कुछ बनाएँ।','चित्र नहीं जोड़ा जा सका।','पेन नीचे','पेन ऊपर'],
+    ja:['お絵描き','ペン','消しゴム','線を元に戻す','消去','色','太さ','白い背景','絵を挿入','閉じる','描画領域','マウスやタッチ、ペンで描けます。矢印キーで移動し、スペースキーでペンを上げ下げします。','まず絵を描いてください。','絵を挿入できませんでした。','ペンを下げました','ペンを上げました']
+  };
+  const labels=()=>words[lang()]||words.en;
+  let ui=null,session=null,stroke=null;
+  const node=(tag,id=null)=>{const a=document.createElement(tag);if(id)a.id=id;return a;};
+  const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+  function active(){
+    return started&&!closing&&!transitioning&&!!focusNote&&noteFocus.classList.contains('show')&&
+      focusNote.editorMode!=='presentation'&&!noteFocus.hasAttribute('data-fns-presentation')&&nfEditor.isContentEditable;
+  }
+  function validRange(r){
+    return r&&nfEditor.contains(r.startContainer)&&nfEditor.contains(r.endContainer);
+  }
+  function captureRange(){
+    const s=getSelection(),live=editorSelection(s)?s.getRangeAt(0):nfToolRange;
+    if(!validRange(live))return null;
+    const r=live.cloneRange();r.collapse(false);return r;
+  }
+  function control(id,index,fn){
+    const b=node('button',id);b.type='button';b.dataset.ndLabel=index;b.addEventListener('click',fn);return b;
+  }
+  function field(type,id,index){
+    const label=node('label'), text=node('span'), input=node('input',id);
+    text.dataset.ndLabel=index;input.type=type;
+    label.append(text,input);
+    return {label,input};
+  }
+  function localize(){
+    if(!ui)return;
+    const t=labels();
+    for(const n of ui.dialog.querySelectorAll('[data-nd-label]'))n.textContent=t[n.dataset.ndLabel];
+    ui.canvas.setAttribute('aria-label',t[10]);
+    if(ui.status.dataset.ndStatus)ui.status.textContent=t[ui.status.dataset.ndStatus];
+  }
+  function status(index){
+    ui.status.dataset.ndStatus=index==null?'':String(index);
+    ui.status.textContent=index==null?'':labels()[index];
+  }
+  function sync(){
+    if(!session)return;
+    const {erase,history,hasInk}=session;
+    ui.pen.setAttribute('aria-pressed',String(!erase));
+    ui.eraser.setAttribute('aria-pressed',String(erase));
+    ui.undo.disabled=!history.length||!!stroke;
+    ui.clear.disabled=!hasInk||!!stroke;
+    ui.insert.disabled=!hasInk||!!stroke;
+    ui.stage.dataset.opaque=String(ui.white.checked);
+    ui.size.setAttribute('aria-valuetext',ui.size.value+' px');
+  }
+  function snapshot(){return {pixels:ui.ctx.getImageData(0,0,W,H),ink:session.hasInk};}
+  function remember(before){
+    session.history.push(before);
+    if(session.history.length>UNDO)session.history.shift();
+  }
+  function hasPixels(){
+    const data=ui.ctx.getImageData(0,0,W,H).data;
+    for(let i=3;i<data.length;i+=4)if(data[i])return true;
+    return false;
+  }
+  function dot(from,to,gesture){
+    const c=ui.ctx;
+    c.save();c.globalCompositeOperation=gesture.erase?'destination-out':'source-over';
+    c.strokeStyle=c.fillStyle=gesture.color;c.lineWidth=gesture.width;c.lineJoin=c.lineCap='round';
+    c.beginPath();
+    if(from){
+      c.moveTo(from.x,from.y);c.lineTo(to.x,to.y);c.stroke();
+    }else{
+      c.arc(to.x,to.y,gesture.width/2,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
+  function startStroke(point,source,id){
+    if(!session||stroke||session.erase&&!session.hasInk)return false;
+    stroke={source,id,before:snapshot(),erase:session.erase,color:ui.color.value,
+      width:clamp(Number(ui.size.value)||7,2,40),point};
+    dot(null,point,stroke);status(null);sync();return true;
+  }
+  function extend(point){
+    if(!stroke||point.x===stroke.point.x&&point.y===stroke.point.y)return;
+    dot(stroke.point,point,stroke);stroke.point=point;
+  }
+  function finishStroke(keep){
+    if(!stroke||!session)return;
+    const g=stroke;stroke=null;
+    if(g.source==='pointer'){
+      try{if(ui.canvas.hasPointerCapture(g.id))ui.canvas.releasePointerCapture(g.id);}catch(_){}
+    }
+    if(keep){
+      remember(g.before);session.hasInk=!g.erase||hasPixels();
+    }else{
+      ui.ctx.putImageData(g.before.pixels,0,0);session.hasInk=g.before.ink;
+    }
+    sync();
+  }
+  function setTool(erase){if(!session)return;finishStroke(true);session.erase=erase;sync();}
+  function undo(){
+    if(!session)return;
+    if(stroke){finishStroke(false);return;}
+    const last=session.history.pop();
+    if(last){ui.ctx.putImageData(last.pixels,0,0);session.hasInk=last.ink;status(null);sync();}
+  }
+  function clear(){
+    if(!session?.hasInk||stroke)return;
+    remember(snapshot());ui.ctx.clearRect(0,0,W,H);session.hasInk=false;status(null);sync();
+  }
+  function pointer(e){
+    const r=ui.canvas.getBoundingClientRect();
+    return {x:clamp((e.clientX-r.left)*W/r.width,1,W-1),y:clamp((e.clientY-r.top)*H/r.height,1,H-1)};
+  }
+  function cursor(show){
+    ui.cursor.hidden=!show;
+    if(!show||!session)return;
+    ui.cursor.style.left=(session.point.x/W*100)+'%';
+    ui.cursor.style.top=(session.point.y/H*100)+'%';
+    ui.cursor.dataset.pen=String(!!stroke);
+  }
+  function keyboard(e){
+    if(!session||e.isComposing)return;
+    const step=e.shiftKey?24:7,steps={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+    if(Object.hasOwn(steps,e.key)){
+      e.preventDefault();
+      const [x,y]=steps[e.key],p=session.point;
+      session.point={x:clamp(p.x+x,1,W-1),y:clamp(p.y+y,1,H-1)};
+      if(stroke?.source==='keyboard')extend(session.point);
+      cursor(true);
+    }else if(e.key===' '||e.key==='Enter'){
+      e.preventDefault();if(e.repeat)return;
+      if(stroke?.source==='keyboard'){finishStroke(true);status(15);}
+      else if(startStroke(session.point,'keyboard'))status(14);
+      cursor(true);
+    }
+  }
+  function finish(restore=true){
+    if(!session)return false;
+    const target=session;
+    finishStroke(false);session=null;ui.dialog.close();
+    if(restore&&focusNote===target.note){
+      const o=[target.origin,document.getElementById('nfMoreTools'),noteFocus.querySelector('#nfDock [data-group="insert"]'),nfBack]
+        .find(button=>button?.isConnected&&button.getClientRects().length);
+      o?.focus({preventScroll:true});
+    }
+    return true;
+  }
+  function renderPng(){
+    // PNG preserves transparency. Limit any worst-case busy drawing to the
+    // same safe local raster pipeline without downloading or converting it.
+    if(!ui.white.checked){
+      const raw=ui.canvas.toDataURL('image/png');
+      if(raw.length<=MAX_URI)return raw;
+    }
+    const out=node('canvas');
+    for(const k of (ui.white.checked?[1,.8,.6]:[.8,.6])){
+      out.width=Math.round(W*k);out.height=Math.round(H*k);
+      const c=out.getContext('2d');
+      if(ui.white.checked){c.fillStyle='#fff';c.fillRect(0,0,out.width,out.height);}
+      c.drawImage(ui.canvas,0,0,out.width,out.height);
+      const uri=out.toDataURL('image/png');
+      if(uri.length<=MAX_URI)return uri;
+    }
+    return '';
+  }
+  function insert(){
+    if(!session||stroke)return;
+    if(!active()||focusNote!==session.note||state.id!==session.board){finish(false);return;}
+    if(!session.hasInk){status(12);return;}
+    let fig;
+    try{
+      const src=window.fnsClean.image(renderPng());
+      if(src)fig=imgFigHtml({id:freshId('img'),src,align:'center',w:420});
+    }catch(_){}
+    if(!fig){status(13);return;}
+    const {range}=session;
+    finish(false);
+    if(validRange(range)){
+      nfEditor.focus({preventScroll:true});
+      const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+    }else focusEnd(nfEditor);
+    if(!document.execCommand('insertHTML',false,fig))nfEditor.insertAdjacentHTML('beforeend',fig);
+    labelImageControls();saveFocusNote();
+  }
+  function mount(){
+    const dialog=node('dialog','fnsNoteDrawDialog');
+    if(typeof dialog.showModal!=='function')return;
+    dialog.setAttribute('aria-labelledby','fnsNoteDrawTitle');
+    const header=node('header'), title=node('h2','fnsNoteDrawTitle');title.dataset.ndLabel=0;
+    header.append(title,control('fnsNoteDrawClose',9,()=>finish()));
+    const tools=node('div','fnsNoteDrawTools');
+    const pen=control('fnsNoteDrawPen',1,()=>setTool(false)), eraser=control('fnsNoteDrawErase',2,()=>setTool(true));
+    const undoButton=control('fnsNoteDrawUndo',3,undo), clearButton=control('fnsNoteDrawClear',4,clear);
+    const color=field('color','fnsNoteDrawColor',5), size=field('range','fnsNoteDrawSize',6);
+    size.input.min=2;size.input.max=40;size.input.step=1;
+    tools.append(pen,eraser,undoButton,clearButton,color.label,size.label);
+    const stage=node('div','fnsNoteDrawStage'), canvas=node('canvas','fnsNoteDrawCanvas'), pointerHint=node('span','fnsNoteDrawCursor');
+    canvas.width=W;canvas.height=H;canvas.tabIndex=0;
+    canvas.setAttribute('aria-describedby','fnsNoteDrawHelp');pointerHint.setAttribute('aria-hidden','true');
+    const info=node('p','fnsNoteDrawHelp');info.dataset.ndLabel=11;
+    const live=node('output','fnsNoteDrawStatus');live.setAttribute('role','status');
+    stage.append(canvas,pointerHint);
+    const foot=node('footer'),white=field('checkbox','fnsNoteDrawWhite',7), insertButton=control('fnsNoteDrawInsert',8,insert);
+    foot.append(white.label,insertButton);
+    dialog.append(header,tools,stage,info,live,foot);
+    const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
+    if(!ctx)return;
+    document.body.append(dialog);
+    ui={dialog,canvas,ctx,stage,cursor:pointerHint,status:live,pen,eraser,undo:undoButton,clear:clearButton,
+      insert:insertButton,color:color.input,size:size.input,white:white.input};
+    canvas.addEventListener('pointerdown',e=>{
+      if(!session||e.button!==0||!e.isPrimary||stroke?.source==='pointer')return;
+      e.preventDefault();finishStroke(true);cursor(false);canvas.focus({preventScroll:true});
+      if(startStroke(pointer(e),'pointer',e.pointerId)){
+        try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+      }
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(stroke?.source!=='pointer'||stroke.id!==e.pointerId)return;
+      for(const sample of (e.getCoalescedEvents?.()||[]).slice(-16))extend(pointer(sample));
+      extend(pointer(e));
+    });
+    for(const [type,keep] of [['pointerup',true],['pointercancel',false],['lostpointercapture',false]]){
+      canvas.addEventListener(type,e=>{if(stroke?.source==='pointer'&&stroke.id===e.pointerId)finishStroke(keep);});
+    }
+    canvas.addEventListener('keydown',keyboard);
+    canvas.addEventListener('blur',()=>{if(stroke?.source==='keyboard')finishStroke(true);cursor(false);});
+    dialog.addEventListener('keydown',e=>{
+      if(e.isComposing)return;
+      if(e.key==='Escape'){
+        e.preventDefault();e.stopPropagation();
+        if(stroke){finishStroke(false);cursor(true);status(15);}else finish();
+      }else if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){
+        e.preventDefault();undo();
+      }
+    });
+    dialog.addEventListener('cancel',e=>{e.preventDefault();finish();});
+    size.input.addEventListener('input',sync);
+    white.input.addEventListener('change',sync);
+    new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    localize();
+  }
+  function open(origin=document.activeElement){
+    if(!active()||session||document.querySelector('dialog[open]'))return false;
+    if(!ui)mount();
+    if(!ui)return false;
+    session={note:focusNote,board:state.id,origin,range:captureRange(),point:{x:W/2,y:H/2},history:[],hasInk:false,erase:false};
+    const brush=window.fnsSketch?.currentBrush?.();
+    ui.color.value=/^#[0-9a-f]{6}$/i.test(brush?.color||'')?brush.color:'#2d6ed0';
+    ui.size.value=Number.isFinite(brush?.width)?clamp(Math.round(brush.width),2,40):7;
+    ui.white.checked=false;
+    ui.ctx.clearRect(0,0,W,H);cursor(false);status(null);sync();
+    ui.dialog.showModal();ui.canvas.focus({preventScroll:true});
+    return true;
+  }
+  window.fnsWin.onBack(()=>finish());
+  window.fnsNoteDraw=Object.freeze({open,label:()=>labels()[0]});
+})();
 
 </script>
 

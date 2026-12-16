@@ -1,7 +1,7 @@
 //! Windows x64 desktop host. COM objects and window state stay on the single
 //! apartment thread. No WebView callback opens a nested modal message pump.
 use crate::desktop_window::{Close, WindowsSurface, attempt, fit, glass_status};
-use crate::{Action, App, HTML, browser_win, data_root, event, loader, win_clipboard};
+use crate::{Action, App, HTML, browser_win, data_root, event, loader, win_clipboard, win_fonts};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -438,6 +438,16 @@ impl Host {
                         SW_SHOWNORMAL,
                     );
                 },
+                Some(Action::ListSystemFonts { id }) => {
+                    let fonts = if self.closing.get().is_none() {
+                        win_fonts::list(self.hwnd)
+                    } else {
+                        Vec::new()
+                    };
+                    self.app
+                        .borrow_mut()
+                        .platform_result(id, Ok(serde_json::json!(fonts)));
+                }
                 Some(Action::OpenCreatorTwitch) => unsafe {
                     let _ = ShellExecuteW(
                         Some(self.hwnd),
@@ -615,6 +625,10 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
         Some("pptx") => (w!("PowerPoint (*.pptx)\0*.pptx\0"), w!("pptx")),
         Some("md") => (w!("Markdown (*.md)\0*.md\0"), w!("md")),
         Some("txt") => (w!("Text (*.txt)\0*.txt\0"), w!("txt")),
+        Some("fns-brush") => (
+            w!("FNS Brush (*.fns-brush)\0*.fns-brush\0"),
+            w!("fns-brush"),
+        ),
         _ => (w!("FNS / JSON (*.json)\0*.json\0"), w!("json")),
     };
     let mut buffer = vec![0u16; 32_768];
@@ -809,6 +823,9 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     let _ = script(&host.view, &event(name));
                 }
                 WM_DWMCOMPOSITIONCHANGED | WM_SETTINGCHANGE => host.refresh_surface(),
+                WM_FONTCHANGE => {
+                    let _ = script(&host.view, &event("fontsChanged"));
+                }
                 WM_SETFOCUS if browser_win::focus_if_full() => return LRESULT(0),
                 WM_SETFOCUS => {
                     let _ = host

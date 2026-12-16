@@ -1,6 +1,5 @@
-/* Note and board-title typography. The interface itself keeps the original
-   Montserrat controls. A custom typeface is imported from a file, validated
-   by the current WebView, and stored with the workspace as data, not CSS. */
+/* Note-only typography. A new note takes the currently selected default;
+   the paper panel changes only the font reference of the open note. */
 (() => {
   const maxBytes=4*1024*1024;
   const choices=['classic','modern','note-serif','note-sans','note-mono'];
@@ -15,6 +14,28 @@
     ja:['メモのフォント','手書き（Caveat）','幾何学（Montserrat）','セリフ','サンセリフ','等幅','フォントを読み込む','フォントをダウンロード','読み込んだフォントを削除','4 MiB 以下の .ttf、.otf、.woff または .woff2 を選択してください。','ブラウザでフォントをダウンロードし、必要なら解凍してから読み込みます。','読み込めませんでした。現在のフォントは変更されていません。']
   };
   const small=()=>labels[lang()]||labels.en;
+  const windows=window.fnsWin.platform==='windows';
+  const systemCopy={
+    ru:['Установлены в Windows','Не установлен','Шрифт этой заметки','Шрифт новых заметок','Этот шрифт доступен на устройствах, где он установлен.'],
+    be:['Усталяваныя ў Windows','Не ўсталяваны','Шрыфт гэтай нататкі','Шрыфт новых нататак','Гэты шрыфт даступны там, дзе ён усталяваны.'],
+    en:['Installed in Windows','Not installed','Font for this note','Font for new notes','This font is used on devices where it is installed.'],
+    de:['In Windows installiert','Nicht installiert','Schrift dieser Notiz','Schrift für neue Notizen','Diese Schrift ist auf Geräten verfügbar, auf denen sie installiert ist.'],
+    fr:['Installées dans Windows','Non installée','Police de cette note','Police des nouvelles notes','Cette police est utilisée sur les appareils où elle est installée.'],
+    zh:['Windows 已安装','未安装','当前便签字体','新便签字体','此字体适用于已安装它的设备。'],
+    hi:['Windows में इंस्टॉल किए गए','इंस्टॉल नहीं है','इस नोट का फ़ॉन्ट','नए नोट का फ़ॉन्ट','यह फ़ॉन्ट उन डिवाइस पर लागू होगा जहाँ यह इंस्टॉल है।'],
+    ja:['Windows にインストール済み','未インストール','このメモのフォント','新しいメモのフォント','インストール済みの端末で使われるフォントです。']
+  };
+  const systemLabels=()=>systemCopy[lang()]||systemCopy.en;
+  const SYSTEM='system:';
+  const cleanSystemName=window.fnsClean.systemFontName;
+  const cleanStyle=window.fnsClean.noteFontStyle;
+  const familyCSS={
+    classic:'"Caveat",cursive', modern:'"Montserrat",system-ui,sans-serif',
+    'note-serif':'serif','note-sans':'system-ui,sans-serif','note-mono':'monospace',
+    custom:'"FNS Custom","Caveat",cursive'
+  };
+  const designPreset={system:'note-sans',montserrat:'modern',serif:'note-serif',mono:'note-mono'};
+  let systemFonts=new Map(),systemRequested=false,systemJob;
   const section=document.createElement('section'), heading=document.createElement('div');
   const line=document.createElement('div'), label=document.createElement('label');
   const chooser=document.createElement('select'), group=document.createElement('div');
@@ -35,6 +56,13 @@
   line.append(label,chooser);group.append(upload,catalog,remove);
   section.append(heading,line,group,info,file);
   themePanel.append(section);
+  const noteLabel=document.createElement('label'),noteTitle=document.createElement('span');
+  const noteChooser=document.createElement('select');
+  noteLabel.id='fnsNoteFontLabel';noteLabel.htmlFor='fnsNoteFont';
+  noteChooser.id='fnsNoteFont';
+  noteLabel.append(noteTitle,noteChooser);
+  const paperPanel=document.getElementById('nfTplPanel');
+  paperPanel.insertBefore(noteLabel,document.getElementById('nfTplGrid'));
 
   let face=null, loadedData=null, task=0;
   let mode='default';
@@ -68,36 +96,160 @@
     face=fontFace;loadedData=data;
     document.fonts.add(face);
   }
-  function noteStyle(v){document.body.dataset.noteFont=v;}
-  function sync(){
-    if(!db)return;
-    const L=small(),current=db.settings.fontChoice||'modern', custom=db.settings.customFont;
-    label.textContent=L[0];upload.textContent=L[6];catalog.textContent=L[7];remove.textContent=L[8];
+  function defaultStyle(assignId=false){
+    const s=db.settings, custom=s.customFont;
+    const design=designPreset[s.designTheme?.active?.font];
+    const selected=s.fontChoice||design||'modern';
+    const style={preset:choices.includes(selected)||selected==='custom'&&custom?selected:'classic'};
+    if(style.preset==='custom'){
+      if(assignId&&!custom.id)custom.id=freshId('font');
+      if(custom.id)style.customId=custom.id;
+    }
+    const family=cleanSystemName(s.systemNoteFont);
+    if(family&&windows)style.system=family;
+    return style;
+  }
+  function styleOf(note){
+    return cleanStyle(note?.fontStyle)||legacyStyle();
+  }
+  function legacyStyle(assignId=false){
+    const style=defaultStyle(assignId);
+    const design=designPreset[db.settings.designTheme?.active?.font];
+    return design&&style.preset!=='custom'&&!style.system?{preset:design}:style;
+  }
+  function freezeLegacy(){
+    const style=legacyStyle(true);
+    for(const board of db.boards)for(const note of board.notes){
+      if(!cleanStyle(note.fontStyle))note.fontStyle={...style};
+    }
+  }
+  function installed(family){
+    const name=windows&&cleanSystemName(family);
+    return name?systemFonts.get(name.toLowerCase()):null;
+  }
+  function apply(element,note){
+    if(!db||!element||!note)return;
+    const style=styleOf(note), family=installed(style.system), custom=db.settings.customFont;
+    const customUsable=style.preset==='custom'&&custom&&(!style.customId||style.customId===custom.id);
+    const preset=style.preset==='custom'&&!customUsable?'classic':style.preset;
+    // The full family is a bounded, quoted GDI name, not a CSS fragment.
+    // Style lives on an editor/preview wrapper, never in the saved note HTML.
+    const value=(family?JSON.stringify(family)+',':'')+familyCSS[preset];
+    element.style.setProperty('font-family',value,'important');
+  }
+  function makeOptions(select,style){
+    const L=small(),S=systemLabels(),custom=db.settings.customFont;
     const available=choices.map((key,i)=>new Option(L[i+1],key));
     if(custom)available.push(new Option(custom.family,'custom'));
-    chooser.replaceChildren(...available);chooser.value=custom||current!=='custom'?current:'classic';
+    const pref=windows?style.system:null, family=installed(pref);
+    if(windows&&(systemFonts.size||pref)){
+      const local=document.createElement('optgroup');local.label=S[0];
+      for(const value of systemFonts.values())local.append(new Option(value,SYSTEM+value));
+      if(pref&&!family){
+        const missing=new Option(pref+(systemRequested&&!systemJob?' ('+S[1]+')':''),SYSTEM+pref);
+        missing.disabled=true;local.append(missing);
+      }
+      available.push(local);
+    }
+    select.replaceChildren(...available);
+    const preset=style.preset==='custom'&&(!custom||style.customId&&style.customId!==custom.id)
+      ? 'classic':style.preset;
+    select.value=pref?SYSTEM+(family||pref):preset;
+  }
+  function renderFocused(n){
+    if(!db||!n)return;
+    querySystemFonts();
+    makeOptions(noteChooser,styleOf(n));apply(nfEditor,n);
+  }
+  function repaint(){
+    if(!db)return;
+    if(focusNote)renderFocused(focusNote);
+    const shown=new Map(state.notes.map(n=>[n.id,n]));
+    for(const el of board.querySelectorAll('.note'))apply(el.querySelector('.editor'),shown.get(el.dataset.id));
+    for(const el of document.querySelectorAll('.fns-note-preview')){
+      const b=db.boards.find(b=>b.id===el.dataset.boardId);
+      apply(el.querySelector('.fns-preview-copy'),b?.notes.find(n=>n.id===el.dataset.noteId));
+    }
+  }
+  function sync(){
+    if(!db)return;
+    const L=small(),S=systemLabels(),custom=db.settings.customFont;
+    label.textContent=S[3];noteTitle.textContent=S[2];
+    upload.textContent=L[6];catalog.textContent=L[7];remove.textContent=L[8];
+    const spec=defaultStyle();
+    makeOptions(chooser,spec);
     remove.hidden=!custom;
-    info.textContent=mode==='invalid'?L[11]:mode==='catalog'?L[10]:L[9];
+    info.textContent=mode==='invalid'?L[11]:mode==='catalog'?L[10]:installed(spec.system)?S[4]:L[9];
+    if(focusNote)renderFocused(focusNote);
+  }
+  function selectedSpec(value,old){
+    if(windows&&value.startsWith(SYSTEM)){
+      const family=installed(value.slice(SYSTEM.length));
+      if(!family)return null;
+      return {...old,system:family};
+    }
+    if(choices.includes(value))return {preset:value};
+    const font=db.settings.customFont;
+    if(value!=='custom'||!font)return null;
+    if(!font.id)font.id=freshId('font');
+    return {preset:'custom',customId:font.id};
+  }
+  function anySystemRef(){
+    return !!db&&(cleanSystemName(db.settings.systemNoteFont)||
+      db.boards.some(b=>b.notes.some(n=>cleanSystemName(n.fontStyle?.system))));
+  }
+
+  function querySystemFonts(recheck=false){
+    if(!windows||!db||closing)return;
+    if(recheck)systemRequested=false;
+    if(systemRequested||systemJob)return;
+    systemRequested=true;
+    systemJob=window.fnsWin.listSystemFonts().then(list=>{
+      if(!Array.isArray(list))return;
+      const found=new Map();
+      for(const item of list.slice(0,1024)){
+        const valid=cleanSystemName(item);
+        if(valid&&!found.has(valid.toLowerCase()))found.set(valid.toLowerCase(),valid);
+      }
+      systemFonts=found;
+    }).catch(()=>{}).finally(()=>{
+      systemJob=null;sync();repaint();
+      if(!systemRequested)querySystemFonts();
+    });
+  }
+
+  if(windows){
+    let open=false;
+    new MutationObserver(()=>{
+      const next=themePanel.classList.contains('show');
+      if(next&&!open)querySystemFonts(true);
+      open=next;
+    }).observe(themePanel,{attributes:true,attributeFilter:['class']});
+    window.fnsWin.onSystemFontsChanged(()=>{
+      if(open||anySystemRef())querySystemFonts(true);
+      else systemRequested=false;
+    });
   }
 
   async function refresh(){
     if(!db)return;
     const seq=++task;
-    sync();
-    const settings=db.settings, selected=settings.fontChoice||'modern';
-    if(selected!=='custom'||!settings.customFont){
-      noteStyle(choices.includes(selected)?selected:'classic');
+    if(windows&&anySystemRef())querySystemFonts();
+    sync();repaint();
+    const custom=db.settings.customFont;
+    if(!custom){
+      if(face)document.fonts.delete(face);
+      face=null;loadedData=null;
       return;
     }
-    const {encoding:tag,data}=settings.customFont;
-    if(face&&loadedData===data){noteStyle('custom');return;}
-    noteStyle('classic');
+    const {encoding:tag,data}=custom;
+    if(face&&loadedData===data)return;
     try{
       const bytes=fromBase64(data);
       if(bytes.length>maxBytes||bytes.length<12||encoding(bytes)!==tag)throw new Error('Invalid font');
       const loaded=await font(bytes);
       if(seq!==task)return;
-      adopt(loaded,data);noteStyle('custom');
+      adopt(loaded,data);repaint();
     }catch(_){
       if(seq!==task)return;
       mode='invalid';sync();
@@ -105,12 +257,29 @@
   }
 
   chooser.addEventListener('change',()=>{
-    if(!db)return;
+    if(!db||closing)return;
     mode='default';
-    db.settings.fontChoice=chooser.value;
+    const choice=chooser.value;
+    const next=selectedSpec(choice,defaultStyle(true));
+    if(!next)return;
+    freezeLegacy();
+    if(next.system) db.settings.systemNoteFont=next.system;
+    else delete db.settings.systemNoteFont;
+    db.settings.fontChoice=next.preset;
     persistDb();
     refresh();
   });
+  noteChooser.addEventListener('change',()=>{
+    if(!db||!focusNote||closing)return;
+    const next=selectedSpec(noteChooser.value,styleOf(focusNote));
+    if(!next)return;
+    focusNote.fontStyle=next;
+    persistDb();repaint();
+  });
+  // The settings may be opened directly from a new note without opening
+  // global Settings first. No OS enumeration on non-Windows renderers.
+  noteChooser.addEventListener('pointerdown',()=>querySystemFonts());
+  noteChooser.addEventListener('focus',()=>querySystemFonts());
   upload.addEventListener('click',()=>file.click());
   file.addEventListener('change',()=>{
     const source=file.files[0];file.value='';
@@ -122,14 +291,16 @@
         const tag=encoding(bytes),newFace=await font(bytes);
         if(seq!==task)return;
         const data=toBase64(bytes), family=cleanFamily(source.name);
-        adopt(newFace,data);
-        db.settings.customFont={family,encoding:tag,data};db.settings.fontChoice='custom';
-        mode='default';persistDb();sync();noteStyle('custom');
+        freezeLegacy();adopt(newFace,data);
+        db.settings.customFont={family,encoding:tag,data,id:freshId('font')};db.settings.fontChoice='custom';
+        delete db.settings.systemNoteFont;
+        mode='default';persistDb();sync();repaint();
       }catch(_){mode='invalid';sync();}
     })());
   });
   remove.addEventListener('click',()=>{
     if(!db)return;
+    freezeLegacy();
     delete db.settings.customFont;
     if(db.settings.fontChoice==='custom')db.settings.fontChoice='classic';
     if(face)document.fonts.delete(face);
@@ -147,5 +318,7 @@
       window.open(url,'_blank','noopener,noreferrer');
     }
   });
-  Object.defineProperty(window,'fnsFont',{value:Object.freeze({refresh,sync})});
+  Object.defineProperty(window,'fnsFont',{value:Object.freeze({
+    refresh,sync,apply,renderFocused,initial:()=>db?{fontStyle:defaultStyle(true)}:{}
+  })});
 })();

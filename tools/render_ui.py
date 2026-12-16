@@ -14,18 +14,18 @@ OUT = ASSETS / "index.html"
 
 CORE = ("fonts.css", "icons.css", "icons.js", "sanitize.js", "bridge.js", "storage.js", "interchange.js")
 FEATURES = (
-    "mobile.css", "touch.js", "font-picker.js", "planner.css", "planner-core.js",
+    "mobile.css", "touch.js", "card-color.js", "font-picker.js", "planner.css", "planner-core.js",
     "planner.js", "document-export.js", "daily.css", "daily.js",
     "navigator.css", "navigator.js", "onboarding.css", "onboarding.js",
     "assistant-profile.css", "assistant-profile.js",
-    "browser-launcher.js", "photo-transfer.js", "shortcuts.css", "shortcuts.js",
+    "browser-launcher.js", "photo-transfer.js", "note-transfer.js", "shortcuts.css", "shortcuts.js",
     "mobile-editor.css",
     "mobile-editor.js",
     "mobile-board.css",
     "mobile-shell.css",
     "mobile-shell.js",
     "browser-notes.js", "mobile-utility.css", "mobile-utility.js",
-    "theme-core.js", "design.js", "design.css", "wallpaper.js", "wallpaper.css", "redesign-planner.css", "sketch.js", "sketch.css", "redesign.css", "redesign.js",
+    "theme-core.js", "design.js", "design.css", "wallpaper.js", "wallpaper.css", "redesign-planner.css", "sketch.js", "sketch.css", "presentation.js", "presentation.css", "redesign.css", "redesign.js", "note-mode.css", "note-mode.js", "note-draw.css", "note-draw.js",
 )
 
 

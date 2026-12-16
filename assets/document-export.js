@@ -13,6 +13,12 @@
     ja: ['文書', 'ボードを書き出す', 'ノートを書き出す', '形式を選択', '保存', 'キャンセル', 'ノート', 'ファイルを保存できませんでした']
   };
   const labels = () => terms[lang()] || terms.en;
+  const rememberText = {
+    ru:'Запомнить формат для этой заметки', be:'Запомніць фармат для гэтай нататкі',
+    en:'Remember format for this note', de:'Format für diese Notiz merken',
+    fr:'Mémoriser le format pour cette note', zh:'记住这条便签的格式',
+    hi:'इस नोट का फ़ॉर्मैट याद रखें', ja:'このノートの形式を記憶する'
+  };
   const create = (tag, id, text) => {
     const item = document.createElement(tag);
     if (id) item.id = id;
@@ -36,6 +42,13 @@
     opt.value = value;
     format.append(opt);
   }
+  const formats = new Set([...format.options].map(item=>item.value));
+  const rememberLabel = create('label','fnsDocRememberLabel');
+  const remember = create('input','fnsDocRememberFormat');
+  const rememberName = create('span');
+  remember.type = 'checkbox';
+  rememberLabel.style.cssText = 'align-items:center;gap:8px;margin-bottom:12px;line-height:1.35';
+  rememberLabel.append(remember,rememberName);
   const actions = create('div');
   const saveButton = create('button','fnsDocSave');
   const cancel = create('button','fnsDocCancel');
@@ -45,7 +58,7 @@
     actions.append(item);
   }
   cancel.addEventListener('click', () => dialog.close());
-  dialog.append(title,label,format,actions);
+  dialog.append(title,label,format,rememberLabel,actions);
   document.body.append(dialog);
 
   let mode = '';
@@ -68,6 +81,15 @@
     label.textContent = t[3];
     saveButton.textContent = t[4];
     cancel.textContent = t[5];
+    // Choose a useful default for the current editing mode, without tying
+    // the stored FNS document or slide data to an external package format.
+    const note = kind === 'note' ? focusNote : null;
+    format.value = note ?
+      (formats.has(note.exportFormat) ? note.exportFormat :
+        note.editorMode === 'presentation' ? 'pptx' : 'docx') : 'pdf';
+    remember.checked = false;
+    rememberLabel.style.display = note ? 'flex' : 'none';
+    rememberName.textContent = rememberText[lang()] || rememberText.en;
     if (!dialog.open) dialog.showModal();
   };
   const button = (id,kind) => {
@@ -97,6 +119,14 @@
     );
     return {title, html};
   }
+  function exportModels(note, title) {
+    // The existing PPTX builder makes editable shapes from these ordinary
+    // title/HTML records. The inactive document stays in the FNS workspace.
+    if (note?.editorMode === 'presentation' && window.fnsSlides) {
+      return window.fnsSlides.exportNotes(note);
+    }
+    return [model(note, title)];
+  }
   saveButton.addEventListener('click',async () => {
     if (busy || (mode === 'note' ? !focusNote : !state.id)) return;
     const t = labels();
@@ -107,9 +137,16 @@
       const once = mode === 'note';
       const index = Math.max(0,state.notes.findIndex(n => n.id === focusNote?.id));
       const title = once ? t[6] + ' ' + (index + 1) : (state.name || 'FNS');
-      const notes = once ? [model(focusNote, title)] :
-        state.notes.map((note,i)=>model(note, t[6] + ' ' + (i + 1)));
+      const notes = once ? exportModels(focusNote, title) :
+        state.notes.flatMap((note,i)=>exportModels(note, t[6] + ' ' + (i + 1)));
       const chosen = format.value;
+      if (once && remember.checked && formats.has(chosen) && !closing &&
+          state.notes.includes(focusNote) && focusNote.exportFormat !== chosen) {
+        focusNote.exportFormat = chosen;
+        focusNote.updated = Date.now();
+        markDirty();
+        save(true);
+      }
       dialog.close();
       await progress(window.fnsWin.export(title, {title,notes}, chosen));
     } catch (error) {

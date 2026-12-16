@@ -34,11 +34,13 @@ function hubPlacement(boards) {
 }
 
 const WORKSPACE_FORMAT = 'fns-workspace';
-const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2;
+const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3;
+const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
-  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId'
+  'showNotes','showToday','showCalendar','navPinned','glassTheme','dailyMode','hotkeys','quickBoardId','defaultEditorMode',
+  'defaultExportFormat','defaultNoteTemplate','defaultNotePaperLines','defaultCardColor'
 ]);
 
 function portableSettings(settings) {
@@ -101,16 +103,39 @@ function mergeTransferDays(live, incoming) {
 }
 
 
+// Older renderers would silently drop these optional fields. Use an explicit
+// version only for files that need it so ordinary exports stay backward compatible.
+function boardNeedsRichTransfer(board) {
+  return !!(board && (Object.hasOwn(board,'sketchLayers') ||
+    (Array.isArray(board.sketch) && board.sketch.some(stroke=>stroke && typeof stroke==='object' &&
+      ['brush','opacity','pressure','fill','layer','tip'].some(key=>Object.hasOwn(stroke,key)))) ||
+    (Array.isArray(board.notes) && board.notes.some(note=>note && typeof note==='object' &&
+      (note.editorMode==='presentation' || ['slides','cardColor','fontStyle','exportFormat'].some(key=>Object.hasOwn(note,key)))))));
+}
+function workspaceNeedsRichTransfer(value) {
+  return (value.settings?.defaultEditorMode==='presentation' ||
+      ['defaultExportFormat','defaultNoteTemplate','defaultNotePaperLines','defaultCardColor']
+        .some(key=>value.settings!=null&&Object.hasOwn(value.settings,key))) ||
+    (Array.isArray(value.boards) && value.boards.some(boardNeedsRichTransfer));
+}
+
 function transferVersion(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid board');
   if ((Object.hasOwn(value,'app') && value.app !== 'FNS') ||
       ['board','boards','notes'].filter(key => Object.hasOwn(value,key)).length !== 1) {
     throw new Error(transferLabel('version'));
   }
-  if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) return false;
-  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT || ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION].includes(value.version)
-      || !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes')
-      || (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length)) {
+  if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) {
+    if (workspaceNeedsRichTransfer(value) || boardNeedsRichTransfer(value.board ?? value)) throw new Error(transferLabel('version'));
+    return false;
+  }
+  if (value.app === 'FNS' && value.format === BOARD_FORMAT && value.version === BOARD_RICH_VERSION &&
+      value.board && typeof value.board === 'object' && !Array.isArray(value.board) && Object.keys(value).length===4) return false;
+  if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT ||
+      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION].includes(value.version) ||
+      !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes') ||
+      (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length) ||
+      (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value))) {
     throw new Error(transferLabel('version'));
   }
   return true;
@@ -237,7 +262,7 @@ async function importBoards(file) {
   const combined = {...db, boards: db.boards.concat(incomingDb.boards),
     boardLinks: db.boardLinks.concat(incomingDb.boardLinks),
     planner: {items: retainedItems.concat(addedItems)}};
-  if (full && incoming.version === WORKSPACE_DAYS_VERSION && sourceDays != null) {
+  if (full && incoming.version >= WORKSPACE_DAYS_VERSION && sourceDays != null) {
     // Merge against the latest edits, not the snapshot sent across the bridge
     // earlier. An open day may have changed while reading a large backup.
     combined.days = mergeTransferDays(db.days, sourceDays);
@@ -292,6 +317,10 @@ async function exportBoard() {
   const content = {app: 'FNS', board: {name: state.name, notes: state.notes, links: state.links}};
   const sketch=window.fnsSketch?.current();
   if(sketch?.length)content.board.sketch=sketch;
+  const source=db.boards.find(b=>b.id===state.id);
+  const layers=window.fnsSketch?.currentLayers?.()??source?.sketchLayers;
+  if(layers?.length || (source && Object.hasOwn(source,'sketchLayers')))content.board.sketchLayers=layers;
+  if(boardNeedsRichTransfer(content.board)){content.format=BOARD_FORMAT;content.version=BOARD_RICH_VERSION;}
   if (FNS_NATIVE) return window.fnsWin.export(state.name, content);
   const blob = new Blob([JSON.stringify(content)], {type: 'application/json'});
   if (blob.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
@@ -310,7 +339,9 @@ function makeWorkspace() {
   const withDays = Object.keys(days).length > 0;
   const settings = portableSettings(db.settings);
   if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
-  const content = {app:'FNS', format:WORKSPACE_FORMAT, version:withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
+  const rich=workspaceNeedsRichTransfer({settings,boards:db.boards});
+  const content = {app:'FNS', format:WORKSPACE_FORMAT,
+    version:rich ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION,
     boards: db.boards, boardLinks: db.boardLinks, settings,
     theme: db.theme ?? {}, planner: db.planner ?? {items:[]}};
   if (withDays) content.days = days;

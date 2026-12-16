@@ -64,12 +64,12 @@ def font_settings(page, fonts):
     values = target.locator("option").evaluate_all("els=>els.map(e=>e.value)")
     assert {"classic","modern","note-serif","note-sans","note-mono"} <= set(values), values
     target.select_option("modern")
-    expect(page.locator("body")).to_have_attribute("data-note-font", "modern")
+    expect(target).to_have_value("modern")
     woff2 = re.search(r'data:font/woff2;base64,([A-Za-z0-9+/=]+)',fonts).group(1)
     with page.expect_file_chooser() as picker:
         tap(page, "#fontLocal")
     picker.value.set_files({"name":"FNS-Fixture.woff2","mimeType":"font/woff2","buffer":base64.b64decode(woff2)})
-    expect(page.locator("body")).to_have_attribute("data-note-font","custom")
+    expect(target).to_have_value("custom")
     expect(target.locator('option[value="custom"]')).to_have_text("FNS-Fixture")
     assert page.evaluate("Array.from(document.fonts).some(f=>f.family.includes('FNS Custom')&&f.status==='loaded')")
     expect(page.locator("#onTopToggle")).to_be_hidden()
@@ -77,7 +77,7 @@ def font_settings(page, fonts):
         tap(page, "#fontLocal")
     picker.value.set_files({"name":"bad.woff2","mimeType":"font/woff2","buffer":b"not a font fixture"})
     expect(page.locator("#fontInfo")).to_contain_text("Текущий шрифт не изменён")
-    expect(page.locator("body")).to_have_attribute("data-note-font","custom")
+    expect(target).to_have_value("custom")
     print("ok: bundled font selection and local WOFF2 load; no network")
     panel_height = panel.bounding_box()
     viewport_height = page.viewport_size["height"]
