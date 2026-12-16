@@ -1,0 +1,174 @@
+/* The original FNS renderer is not restyled until a theme is active. */
+html[data-fns-design]{
+ --des-base:var(--fns-design-base);--des-panel:var(--fns-design-panel);--des-card:var(--fns-design-card);
+ --des-text:var(--fns-design-text);--des-muted:var(--fns-design-muted);--des-accent:var(--fns-design-accent);
+ --des-on:var(--fns-design-on-accent);--des-border:var(--fns-design-border);--des-note:var(--fns-design-note);
+ --des-r:var(--fns-design-radius);--des-scale:var(--fns-design-scale);--des-font:var(--fns-design-font);
+ --des-gap:var(--fns-design-gap);--des-scheme:var(--fns-design-scheme);
+ color-scheme:var(--des-scheme);
+}
+html[data-fns-design] body{
+ --fm-base:var(--des-base);--fm-panel:var(--des-panel);--fm-line:var(--des-border);--fm-control:var(--des-card);
+ --fm-accent:var(--des-accent);--fm-ink:var(--des-on);--fm-text:var(--des-text);--fm-sub:var(--des-muted);
+ font-family:var(--des-font);
+}
+html[data-fns-design] body,html[data-fns-design] #bgGrad{background:var(--des-base);color:var(--des-text)}
+html[data-fns-design] #bgGrad{
+ background-image:linear-gradient(var(--fns-design-tint),var(--fns-design-tint)),var(--fns-design-photo,none);
+ background-size:cover;background-position:center;
+}
+html[data-fns-design] :is(#bg,.blob,#blurOverlay){visibility:hidden}
+html[data-fns-design] body :is(#hub,#fnsNotes){color:var(--des-text)}
+html[data-fns-design] body :is(#hub,#fnsNotes){background:color-mix(in srgb,var(--des-base) 82%,transparent)}
+html[data-fns-design] body :is(#hubTop,#toolbar,#fnsNavigator,#nfTop,#nfTools,#nfTplPanel,#nfDock,#zoomer){
+ background:var(--des-panel);border-color:var(--des-border);color:var(--des-text)
+}
+html[data-fns-design] body :is(#hubTop,#nfTools,#nfTplPanel){background:none}
+html[data-fns-design] body :is(#fnsNavigator.fm-board,#zoomer){background:var(--des-panel)}
+html[data-fns-design] body :is(#noteFocus,#noteFocus.pocket.show){background:var(--des-base);color:var(--des-text)}
+html[data-fns-design] body :is(#themePanel,#navPanel,#phoneNoteSheet,#fmOptions,#langPanel,#guidePanel,#cpPanel,#trainPanel,
+ #fnsDailyDialog,#fnsPlannerDialog,#fnsQuickNote,#quickToast,#fnsDocExport,#fnsAssistantEditor,#fnsCfufixTour){
+ background:var(--des-panel);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body :is(.daily-top,.planner-top,.daily-block,.daily-row,.planner-month,.planner-item,.planner-day,
+ .daily-week-day,.daily-switch,#fmBlank,.fm-cover,#fnsNoteSearch,.fns-note-preview,.bcard){
+ background:var(--des-card);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body :is(#hubTitle,#fmTitle,#fnsNotesTitle,#logo,#setT,.bcard h3,.daily-top h2,.planner-top h2){
+ background:none;color:var(--des-text);-webkit-text-fill-color:var(--des-text);font-family:var(--des-font)
+}
+html[data-fns-design] body :is(#hubSub,#hubHint,#hint,#fmTotal,#fnsNotes .fns-notes-sub,.meta,.fns-preview-time,#count,
+ .daily-kicker,.planner-kicker,.daily-today-date,.daily-muted,.planner-muted,.planner-weekday,.planner-meta,.planner-kind){
+ color:var(--des-muted)
+}
+html[data-fns-design] body :is(.btn,.fm-button,.fm-tab,.planner-button,.planner-icon,.daily-button,.daily-icon,.zbtn,.nfb,
+ #navToggle,#navPanel button,#nfTop button,#nfDock button,#fnsPhoneSettingsClose,.phoneOptions){
+ background:var(--des-card);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r);
+ box-shadow:none;font-family:var(--des-font)
+}
+html[data-fns-design] body :is(.btn,.planner-button,.daily-button):not([hidden]){font-size:calc(13px * var(--des-scale))}
+html[data-fns-design] body.fns-phone :is(#toolbar button,#hubTop button,#quickNoteHub,#nfTop button,#navPanel button[data-text]){
+ font-size:0
+}
+html[data-fns-design] body :is(#add,#newBoard,#quickNoteHub,#fmView[aria-pressed=true],.btn.active,.planner-button.primary,
+ .daily-button.primary,.planner-day[aria-pressed=true],.daily-button[aria-pressed=true],#nfDock [aria-pressed=true]){
+ background:var(--des-accent);color:var(--des-on);border-color:var(--des-accent)
+}
+html[data-fns-design] body :is(#wipe,.planner-button.danger,.daily-button.danger){color:var(--des-text);border-color:var(--des-accent)}
+html[data-fns-design] body :is(#navToggle[aria-expanded=true],.fm-tab[aria-current=page],.planner-day[aria-current=date]){
+ color:var(--des-text);outline:1px solid var(--des-accent);outline-offset:-1px
+}
+html[data-fns-design] body :is(#fmFind,#fmName,#search,#fnsNoteSearch,#quickText,#quickBoard,#fontPrefs select,
+ .daily-input,.planner-input){
+ background:var(--des-base);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r);
+ color-scheme:var(--des-scheme)
+}
+html[data-fns-design] body :is(#fnsNoteSearch,#search,#fmFilterInput,#quickText,.daily-input,.planner-input)::placeholder{color:var(--des-muted)}
+html[data-fns-design] body :is(#fmFilterInput,#quickBoard,#fnsNoteSearch,#search){color:var(--des-text)}
+html[data-fns-design] body :is(.bcard,.fns-note-preview,.note){border-radius:var(--des-r)}
+html[data-fns-design] body .note{background:var(--des-note);border-color:var(--des-border);color:var(--fns-design-note-ink)}
+html[data-fns-design] body .note:not([style*="background"]) .editor{color:var(--fns-design-note-ink)}
+html[data-fns-design] body #nfPaper[data-fns-default-paper]{
+ background:var(--fns-design-rules) var(--des-note)!important;
+ color:var(--fns-design-note-ink)!important;border-color:var(--des-border)!important
+}
+html[data-fns-design] body #nfPaper[data-fns-default-paper] #nfEditor{color:var(--fns-design-note-ink)!important}
+html[data-fns-design] body :is(.bcard h3,#logo,.fns-preview-copy,#nfEditor,.note .editor){font-family:var(--des-font)!important}
+html[data-fns-design] body .bcard h3{font-size:calc(19px * var(--des-scale))}
+html[data-fns-design] body :is(.fns-preview-copy,.note .editor,#nfEditor){font-size:calc(19px * var(--des-scale))!important}
+html[data-fns-design] body #nfEditor{line-height:39px}
+html[data-fns-design] body #hub:not(.fm-map) #hubCards{gap:var(--des-gap)}
+html[data-fns-design] body #hub:not(.fm-map) .bcard{min-height:var(--fns-design-row);background:var(--des-card);border-radius:var(--des-r)}
+html[data-fns-design] body :is(.fns-note-stack,.daily-list,.planner-list){gap:var(--des-gap)}
+html[data-fns-design] body :is(.daily-block,.planner-item){padding-block:var(--des-gap)}
+html[data-fns-design] body :is(#board,#hubInner){background-image:var(--fns-design-board-pattern);background-size:28px 28px}
+html[data-fns-design] body :is(#fmArt,#fmBlank){filter:none}
+html[data-fns-design] body :is(button,input,select):focus-visible{outline:2px solid var(--des-accent);outline-offset:2px}
+
+/* Theme editor; its layout is identical on each host and independent of font changes. */
+#fnsThemeLaunch{min-height:44px;text-align:start;white-space:normal;margin-block:4px;padding-inline:14px}
+#fnsThemeDialog{
+ --dt-bg:var(--des-base,#171326);--dt-panel:var(--des-panel,#241e39);--dt-card:var(--des-card,#302746);
+ --dt-ink:var(--des-text,#fbf8ff);--dt-muted:var(--des-muted,#c2b5dc);--dt-line:var(--des-border,#524168);
+ --dt-accent:var(--des-accent,#c2a9ff);--dt-on:var(--des-on,#251739);
+ width:min(820px,calc(100% - 28px));max-width:100%;max-height:min(850px,calc(var(--fns-view-height,100dvh) - 30px));
+ padding:0;border:1px solid var(--dt-line);border-radius:24px;
+ color:var(--dt-ink);background:var(--dt-bg);font:500 14px/1.45 Montserrat,system-ui,sans-serif;
+ box-shadow:0 12px 70px #0008;overflow:auto;overscroll-behavior:contain;color-scheme:var(--des-scheme,dark)
+}
+#fnsThemeDialog::backdrop{background:#100b1ad4}
+#fnsThemeDialog [hidden]{display:none!important}
+#fnsThemeDialog :is(.dt-head,.dt-foot){display:flex;align-items:center;gap:8px;justify-content:space-between;padding:12px 18px;background:var(--dt-panel);position:sticky;z-index:2}
+.dt-head{top:0;border-bottom:1px solid var(--dt-line)}
+.dt-head h2{margin:0;font-size:21px}
+.dt-kicker{display:block;color:var(--dt-muted);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.dt-foot{bottom:0;border-top:1px solid var(--dt-line);flex-wrap:wrap}
+.dt-body{padding:14px 18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.dt-card{min-width:0;background:var(--dt-panel);border:1px solid var(--dt-line);border-radius:16px;padding:12px;display:grid;align-content:start;gap:8px}
+.dt-card h3{margin:0;font-size:15px}
+.dt-card p{margin:0;color:var(--dt-muted);font-size:12px}
+.dt-wide{grid-column:1/-1}
+.dt-actions,.dt-presets{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#fnsThemeDialog :is(button,select,input[type=text]){min-height:44px;padding:6px 10px;font:inherit;color:var(--dt-ink);background:var(--dt-card);border:1px solid var(--dt-line);border-radius:10px;overflow-wrap:anywhere}
+#fnsThemeDialog :is(button,select,summary){cursor:pointer}
+#fnsThemeDialog button:disabled{opacity:.5;cursor:default}
+#fnsThemeDialog :is(#fnsThemeApply,button[aria-pressed=true]){background:var(--dt-accent);border-color:var(--dt-accent);color:var(--dt-on);font-weight:700}
+#fnsThemeDialog button:focus-visible,#fnsThemeDialog input:focus-visible,#fnsThemeDialog select:focus-visible{outline:2px solid var(--dt-accent);outline-offset:2px}
+.dt-control{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:var(--dt-ink);overflow-wrap:anywhere}
+.dt-control input[type=color]{padding:4px;width:50px;height:44px;border:1px solid var(--dt-line);border-radius:10px;background:var(--dt-card);flex:none;cursor:pointer}
+.dt-control input[type=range]{width:118px;max-width:48%;min-height:35px;accent-color:var(--dt-accent)}
+.dt-control select{width:min(145px,49%);min-width:0}
+.dt-title-field{display:flex;flex-wrap:wrap;gap:7px}.dt-title-field input{min-width:0;flex:1}
+.dt-profile-line{display:flex;gap:7px}.dt-profile-line select{min-width:0;flex:1}
+#fnsThemeStatus{flex:1 1 190px;font-size:12px;color:var(--dt-muted);overflow-wrap:anywhere}
+#fnsThemeDialog .dt-warning{color:var(--dt-ink);border-inline-start:3px solid var(--dt-accent);padding-inline-start:8px}
+.dt-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px}
+.dt-backdrop-preview{height:82px;border-radius:12px;background:var(--dt-card) center/cover no-repeat;border:1px solid var(--dt-line)}
+@media(max-width:610px){
+ #fnsThemeDialog{width:100%;max-height:calc(var(--fns-view-height,100dvh) - 8px);margin:auto auto 0;border-radius:22px 22px 0 0}
+ .dt-body{grid-template-columns:minmax(0,1fr);padding:10px 12px 16px}
+ #fnsThemeDialog :is(.dt-head,.dt-foot){padding-inline:12px}
+ .dt-palette{column-gap:8px}
+}
+@media(max-width:365px){.dt-palette{grid-template-columns:minmax(0,1fr)}}
+html[data-fns-design] body #bgGrad{animation:none}
+html[data-fns-design] body #nfPaper[data-fns-default-paper]:not([data-fns-paper-lines]){
+ background:var(--des-note)!important
+}
+.dt-range output{color:var(--dt-muted);font-size:11px;white-space:nowrap;margin-inline-start:auto}
+html[data-fns-design-photo] body #hub{
+ background:color-mix(in srgb,var(--des-base) 34%,transparent)
+}
+html[data-fns-design-photo] body #fnsNotes{
+ background:color-mix(in srgb,var(--des-base) 62%,transparent)
+}
+html[data-fns-design] body .bcard .bopen{color:var(--des-text)}
+html[data-fns-design] body.fns-phone.fns-nav-ready:not(.inhub) #toolbar{
+ background:var(--des-panel);border-color:var(--des-border)
+}
+html[data-fns-design] body.fns-phone #zoomer #phoneFit{
+ background:var(--des-accent);color:var(--des-on);border-radius:var(--des-r)
+}
+html[data-fns-design] body.fns-phone #fnsNavigator :is(.fm-tab,#navToggle){color:var(--des-muted)}
+html[data-fns-design] body.fns-phone #fnsNavigator .fm-tab[aria-current=page]{color:var(--des-text)}
+html[data-fns-design] body.fns-phone #fnsNavigator .fm-tab[aria-current=page]::before{background:var(--des-text)}
+html[data-fns-design] body.fns-phone #hub:not(.fm-map) .bcard .meta{color:var(--des-muted)}
+html[data-fns-design] body #noteFocus.pocket #nfTop{background:var(--des-panel)}
+html[data-fns-design] body #noteFocus.pocket #nfStats{color:var(--des-muted)}
+html[data-fns-design] body #noteFocus.pocket #nfTop button,
+html[data-fns-design] body #noteFocus.pocket #nfDock button{
+ background:var(--des-card);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body #noteFocus.pocket :is(#nfTop,#nfDock) button::before{
+ background:currentColor;-webkit-mask:var(--nf-icon) center/contain no-repeat;mask:var(--nf-icon) center/contain no-repeat
+}
+html[data-fns-design] body #fnsQuickNote :is(h2,label){color:var(--des-text)}
+html[data-fns-design] body #fnsQuickNote :is(#quickDestination,#quickText){
+ background:var(--des-base);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body #fnsQuickNote #quickSave.btn{
+ background:var(--des-accent);color:var(--des-on);border-color:var(--des-accent)
+}
+html[data-fns-design] body[data-note-font=custom] :is(#nfEditor,.note .editor,.fns-preview-copy){
+ font-family:var(--fns-note-font),var(--des-font)!important
+}

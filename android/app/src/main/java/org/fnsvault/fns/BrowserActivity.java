@@ -69,15 +69,7 @@ public class BrowserActivity extends Activity {
     static final String PROFILE_SUFFIX = "fns_browser";
     private static boolean profileConfigured; // only the browser process
     private static final int UNLOCK_VAULT = 604;
-    private static final int BAR = 0xff171326;
-    private static final int SHEET = 0xff241e39;
-    private static final int BUTTON = 0xff342a4b;
-    private static final int BORDER = 0xff453a5f;
-    private static final int INK = 0xfffbf8ff;
-    private static final int SUBTLE = 0xffb8afcf;
-    private static final int WARNING = 0xffffb389;
-    private static final int ACCENT = 0xffc2a9ff;
-    private static final int ON_ACCENT = 0xff251739;
+    private BrowserPalette palette = BrowserPalette.DEFAULT;
 
     private LinearLayout surface, controls;
     private FrameLayout content;
@@ -109,6 +101,7 @@ public class BrowserActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        palette = BrowserPalette.from(getIntent());
         try {
             if (!configureProfile()) {
                 closeOnError(R.string.browser_unavailable);
@@ -145,7 +138,7 @@ public class BrowserActivity extends Activity {
                 super.onMeasure(width, height);
             }
         };
-        surface.setBackgroundColor(BAR);
+        surface.setBackgroundColor(palette.base);
         surface.setOrientation(LinearLayout.VERTICAL);
         surface.setFocusableInTouchMode(true);
         setContentView(surface);
@@ -154,12 +147,12 @@ public class BrowserActivity extends Activity {
         LinearLayout row = row();
         row.setPadding(dp(6), dp(8), dp(12), 0);
         Button close = button(R.id.browser_close, "‹ FNS", R.string.browser_close, this::finish);
-        close.setTextColor(ACCENT);
+        close.setTextColor(palette.actionText);
         close.setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, TypedValue.COMPLEX_UNIT_SP);
         row.addView(close, new LinearLayout.LayoutParams(dp(60), dp(48)));
 
         LinearLayout search = row();
-        search.setBackground(round(SHEET, 16, BORDER));
+        search.setBackground(round(palette.panel, 16, palette.border));
         search.setPadding(dp(12), dp(3), dp(3), dp(3));
         address = new EditText(this);
         address.setId(R.id.browser_address);
@@ -181,13 +174,13 @@ public class BrowserActivity extends Activity {
         });
         address.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         address.setTextSize(16);
-        address.setTextColor(INK);
-        address.setHintTextColor(SUBTLE);
+        address.setTextColor(palette.panelInk);
+        address.setHintTextColor(palette.panelMuted);
         address.setBackground(null);
         address.setPadding(0, 0, dp(4), 0);
         address.setMinHeight(dp(48));
         address.setOnFocusChangeListener((v, focused) ->
-                search.setBackground(round(SHEET, 16, focused ? ACCENT : BORDER)));
+                search.setBackground(round(palette.panel, 16, focused ? palette.panelFocus : palette.border)));
         address.setOnEditorActionListener((v, action, event) -> {
             boolean enter = event != null && event.getAction() == android.view.KeyEvent.ACTION_UP
                     && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER;
@@ -196,8 +189,8 @@ public class BrowserActivity extends Activity {
         });
         search.addView(address, new LinearLayout.LayoutParams(0, -2, 1));
         Button go = iconButton(R.id.browser_go, R.string.browser_go, this::submitAddress);
-        go.setBackground(tappable(ACCENT, 13));
-        go.setTextColor(ON_ACCENT);
+        go.setBackground(tappable(palette.accent, 13, palette.accentBorder(palette.panel)));
+        go.setTextColor(palette.onAccent);
         search.addView(go, new LinearLayout.LayoutParams(dp(48), dp(48)));
         row.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         surface.addView(row);
@@ -213,11 +206,11 @@ public class BrowserActivity extends Activity {
         surface.addView(security, new LinearLayout.LayoutParams(-1, -2));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
-        progress.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        progress.setProgressTintList(ColorStateList.valueOf(palette.progress));
         progress.setVisibility(View.INVISIBLE);
         surface.addView(progress, new LinearLayout.LayoutParams(-1, dp(2)));
         content = new FrameLayout(this);
-        content.setBackgroundColor(BAR);
+        content.setBackgroundColor(palette.base);
         surface.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
         empty = landingPage();
         content.addView(empty, new FrameLayout.LayoutParams(-1, -1));
@@ -226,8 +219,8 @@ public class BrowserActivity extends Activity {
         // passwords live outside WebView so they can't cover website controls.
         note = button(R.id.browser_quick_note, getString(R.string.browser_quick_note),
                 R.string.browser_quick_note, this::quickNote);
-        note.setBackground(tappable(ACCENT, 18));
-        note.setTextColor(ON_ACCENT);
+        note.setBackground(tappable(palette.accent, 18, palette.accentBorder(palette.base)));
+        note.setTextColor(palette.onAccent);
         note.setPadding(dp(18), dp(10), dp(18), dp(10));
         note.setMinimumHeight(dp(52));
         note.setElevation(dp(6));
@@ -237,7 +230,7 @@ public class BrowserActivity extends Activity {
         content.addView(note, floating);
 
         controls = row();
-        controls.setBackgroundColor(SHEET);
+        controls.setBackgroundColor(palette.panel);
         controls.setPadding(dp(8), dp(6), dp(8), dp(6));
         back = iconButton(R.id.browser_back, R.string.browser_back, () -> {
             if (web != null && web.canGoBack()) web.goBack();
@@ -253,8 +246,8 @@ public class BrowserActivity extends Activity {
         }
         Button vault = button(R.id.browser_passwords, getString(R.string.browser_vault),
                 R.string.browser_vault, this::passwords);
-        vault.setBackground(tappable(BUTTON, 14));
-        vault.setTextColor(INK);
+        vault.setBackground(tappable(palette.button, 14));
+        vault.setTextColor(palette.buttonInk);
         vault.setPadding(dp(7), 0, dp(7), 0);
         vault.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
         LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, dp(48), 2);
@@ -275,7 +268,7 @@ public class BrowserActivity extends Activity {
         intro.addView(logo, new LinearLayout.LayoutParams(dp(88), dp(88)));
         TextView title = new TextView(this);
         title.setText(R.string.browser_title);
-        title.setTextColor(INK);
+        title.setTextColor(palette.baseInk);
         title.setTextSize(24);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);
@@ -283,7 +276,7 @@ public class BrowserActivity extends Activity {
         intro.addView(title);
         TextView help = new TextView(this);
         help.setText(R.string.browser_empty);
-        help.setTextColor(SUBTLE);
+        help.setTextColor(palette.baseMuted);
         help.setTextSize(15);
         help.setLineSpacing(dp(2), 1);
         help.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
@@ -324,7 +317,13 @@ public class BrowserActivity extends Activity {
     }
 
     private RippleDrawable tappable(int fill, int radius) {
-        return new RippleDrawable(ColorStateList.valueOf(0x446749ab), round(fill, radius, 0),
+        return tappable(fill, radius, 0);
+    }
+
+    private RippleDrawable tappable(int fill, int radius, int stroke) {
+        int pulse = palette == BrowserPalette.DEFAULT ? 0x446749ab
+                : ((palette.lightSystemBars ? Color.BLACK : Color.WHITE) & 0x00ffffff) | 0x35000000;
+        return new RippleDrawable(ColorStateList.valueOf(pulse), round(fill, radius, stroke),
                 round(Color.WHITE, radius, 0));
     }
 
@@ -345,7 +344,7 @@ public class BrowserActivity extends Activity {
         b.setStateListAnimator(null);
         b.setBackground(tappable(Color.TRANSPARENT, 14));
         b.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_enabled}, {}},
-                new int[]{INK, 0xff877e9f}));
+                new int[]{palette.panelInk, palette.panelDisabled}));
         b.setContentDescription(getString(labelResource));
         b.setMinimumWidth(0);
         b.setMinWidth(0);
@@ -396,13 +395,17 @@ public class BrowserActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
             android.view.WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) controller.setSystemBarsAppearance(0,
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
-                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            int light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                    android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (controller != null) controller.setSystemBarsAppearance(palette.lightSystemBars ? light : 0, light);
             surface.requestApplyInsets();
         } else {
-            getWindow().setStatusBarColor(BAR);
-            getWindow().setNavigationBarColor(BAR);
+            getWindow().setStatusBarColor(palette.base);
+            getWindow().setNavigationBarColor(palette.base);
+            int darkIcons = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility() & ~darkIcons;
+            decor.setSystemUiVisibility(palette.lightSystemBars ? flags | darkIcons : flags);
         }
     }
 
@@ -759,15 +762,18 @@ public class BrowserActivity extends Activity {
         text.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         text.setGravity(Gravity.TOP | Gravity.START);
         text.setFilters(new InputFilter[] { new InputFilter.LengthFilter(BrowserNotes.MAX_CHARS) });
-        text.setBackground(round(SHEET, 14, BORDER));
-        text.setTextColor(INK);
-        text.setHintTextColor(SUBTLE);
+        text.setBackground(round(palette.panel, 14, palette.border));
+        text.setTextColor(palette.panelInk);
+        text.setHintTextColor(palette.panelMuted);
         text.setPadding(dp(13), dp(12), dp(13), dp(12));
         text.setTextSize(16);
         text.setMinLines(3);
         text.setMaxLines(6);
         panel.addView(text, new LinearLayout.LayoutParams(-1, -2));
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.browser_quick_note_title)
+        AlertDialog.Builder builder = palette.lightSystemBars
+                ? new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                : new AlertDialog.Builder(this);
+        AlertDialog dialog = builder.setTitle(R.string.browser_quick_note_title)
                 .setMessage(R.string.browser_quick_note_description).setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.browser_quick_note_save, null).create();
@@ -776,8 +782,8 @@ public class BrowserActivity extends Activity {
             Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
             cancel.setAllCaps(false);
             save.setAllCaps(false);
-            cancel.setTextColor(SUBTLE);
-            save.setTextColor(ACCENT);
+            cancel.setTextColor(palette.baseMuted);
+            save.setTextColor(palette.actionText);
             save.setOnClickListener(v -> {
                 String draft = text.getText().toString();
                 if (!BrowserNotes.hasText(draft)) {
@@ -810,7 +816,7 @@ public class BrowserActivity extends Activity {
         text.requestFocus();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(
-                    round(BAR, 20, BORDER), dp(12)));
+                    round(palette.base, 20, palette.border), dp(12)));
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
@@ -840,11 +846,11 @@ public class BrowserActivity extends Activity {
         if (security == null) return;
         String valid = BrowserAddress.fromNavigation(url);
         if (valid == null) {
-            security.setTextColor(SUBTLE);
+            security.setTextColor(palette.baseMuted);
             security.setText(R.string.browser_page_idle);
         } else {
             Uri site = Uri.parse(valid);
-            security.setTextColor(SUBTLE);
+            security.setTextColor(palette.baseMuted);
             security.setText(getString(R.string.browser_https, site.getHost()));
             if (!address.hasFocus()) address.setText(valid);
         }
@@ -902,7 +908,7 @@ public class BrowserActivity extends Activity {
                 pageFailed = true;
                 committedOrigin = null;
                 dismissSecret();
-                security.setTextColor(WARNING);
+                security.setTextColor(palette.warning);
                 security.setText(R.string.browser_load_error);
             }
         }
@@ -914,7 +920,7 @@ public class BrowserActivity extends Activity {
                 committedOrigin = null;
                 dismissSecret();
             }
-            security.setTextColor(WARNING);
+            security.setTextColor(palette.warning);
             security.setText(R.string.browser_cert_error);
         }
 

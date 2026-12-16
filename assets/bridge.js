@@ -104,7 +104,13 @@
       platform,
       openFontCatalog: () => post('fontCatalog'),
       openCreatorTwitch: () => post('openCreatorTwitch'),
-      openBrowser: () => post('openBrowser'),
+      openBrowser: () => {
+        if (platform==='android') {
+          try { android.setBrowserAppearance?.(...(window.fnsDesign?.browserPalette()||['','',''])); }
+          catch (_) { /* Older Android host keeps its original browser theme. */ }
+        }
+        return post('openBrowser');
+      },
       readBrowserPhoto: () => platform==='android'&&transport ? post('readBrowserPhoto') : Promise.resolve(null),
       getAutostart: () => ['windows','linux'].includes(platform)
         ? post('getAutostart') : Promise.resolve({supported:false,enabled:false}),

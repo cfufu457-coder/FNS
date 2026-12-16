@@ -25,6 +25,7 @@ FEATURES = (
     "mobile-shell.css",
     "mobile-shell.js",
     "browser-notes.js", "mobile-utility.css", "mobile-utility.js",
+    "theme-core.js", "design.js", "design.css",
 )
 
 
@@ -61,9 +62,10 @@ def build(partial=False):
     if template.count("@SCRIPT_HASHES@") != 1:
         raise ValueError("Expected one script-src slot")
     document = template.replace("@SCRIPT_HASHES@", " ".join(hashes))
-    # WebView2 NavigateToString caps documents at 2 MiB.
-    if max(len(document.encode("utf-8")), len(document.encode("utf-16le"))) >= 2 * 1024**2:
-        raise ValueError("Document too large for NavigateToString")
+    # All hosts load this exact bundled UTF-8 payload. Desktop must serve it
+    # through an intercepted app-local resource when over NavigateToString's cap.
+    if len(document.encode("utf-8")) >= 2 * 1024**2:
+        raise ValueError("Offline renderer exceeds the 2 MiB UTF-8 budget")
     return document.encode("utf-8")
 
 

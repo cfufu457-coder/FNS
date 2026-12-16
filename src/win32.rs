@@ -16,7 +16,7 @@ use webview2_com::{
     DownloadStartingEventHandler, LaunchingExternalUriSchemeEventHandler,
     Microsoft::Web::WebView2::Win32::*, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler,
-    WebMessageReceivedEventHandler, take_pwstr,
+    WebMessageReceivedEventHandler, WebResourceRequestedEventHandler, take_pwstr,
 };
 use windows::{
     Win32::{
@@ -26,7 +26,7 @@ use windows::{
             Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
             LibraryLoader::GetModuleHandleW,
         },
-        UI::{Controls::Dialogs::*, HiDpi::*, Shell::ShellExecuteW, WindowsAndMessaging::*},
+        UI::{Controls::Dialogs::*, HiDpi::*, Shell::{SHCreateMemStream, ShellExecuteW}, WindowsAndMessaging::*},
     },
     core::{Error, HSTRING, Interface, PCWSTR, PWSTR, Result as WinResult, w},
 };
@@ -36,7 +36,7 @@ const ACTIONS: u32 = WM_APP + 1;
 const LOST_RENDERER: u32 = WM_APP + 2;
 const TITLE: PCWSTR = w!("FNS");
 const CLASS: PCWSTR = w!("FNS.Rust.Desktop");
-const INITIAL_ORIGIN: &str = "about:blank";
+const HOME_URL: &str = "https://workspace.fns.invalid/index.html";
 
 thread_local! {
     // One workspace and one native top-level window per process. Clone the
@@ -126,8 +126,63 @@ impl Host {
                 control.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR::default())?;
             }
             let mut token = 0;
-            // NavigateToString assigns about:blank to the supplied document.
-            // No page after this one, even another blank page, can replace it.
+            // Serve only the embedded application document. The reserved
+            // .invalid origin has no public DNS endpoint. Do not mount any
+            // files, share an origin with the browser, or start a web server.
+            let environment = view.cast::<ICoreWebView2_2>()?.Environment()?;
+            let document = SHCreateMemStream(Some(HTML.as_bytes()))
+                .ok_or_else(|| Error::from_hresult(E_POINTER))?;
+            let page = environment.CreateWebResourceResponse(
+                &document,
+                200,
+                w!("OK"),
+                w!("Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff"),
+            )?;
+            let denied = environment.CreateWebResourceResponse(
+                None,
+                403,
+                w!("Forbidden"),
+                w!("Content-Type: text/plain; charset=utf-8\r\nCache-Control: no-store"),
+            )?;
+            if let Ok(v22) = view.cast::<ICoreWebView2_22>() {
+                v22.AddWebResourceRequestedFilterWithRequestSourceKinds(
+                    w!("*"),
+                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
+                    COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
+                )?;
+            } else {
+                view.AddWebResourceRequestedFilter(w!("*"), COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)?;
+            }
+            let served = Rc::new(Cell::new(false));
+            let did_serve = Rc::clone(&served);
+            view.add_WebResourceRequested(
+                &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
+                    let Some(args) = args else { return Ok(()); };
+                    // Install the denial response first. Any failed metadata
+                    // read keeps the denial, not a network request.
+                    args.SetResponse(&denied)?;
+                    let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
+                    args.ResourceContext(&mut context)?;
+                    if did_serve.get() || context != COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT {
+                        return Ok(());
+                    }
+                    let request = args.Request()?;
+                    let mut uri = PWSTR::null();
+                    request.Uri(&mut uri)?;
+                    if take_pwstr(uri) != HOME_URL {
+                        return Ok(());
+                    }
+                    let mut method = PWSTR::null();
+                    request.Method(&mut method)?;
+                    if take_pwstr(method) == "GET" {
+                        args.SetResponse(&page)?;
+                        did_serve.set(true);
+                    }
+                    Ok(())
+                })),
+                &mut token,
+            )?;
+            // No later page (even this same page) can replace the app.
             let mut first = true;
             view.add_NavigationStarting(
                 &NavigationStartingEventHandler::create(Box::new(move |_, args| {
@@ -135,7 +190,7 @@ impl Host {
                         let mut uri = PWSTR::null();
                         let allowed = first
                             && args.Uri(&mut uri).is_ok()
-                            && take_pwstr(uri) == INITIAL_ORIGIN;
+                            && take_pwstr(uri) == HOME_URL;
                         if allowed {
                             first = false;
                         } else {
@@ -207,7 +262,7 @@ impl Host {
                     }
                     let mut uri = PWSTR::null();
                     args.Source(&mut uri)?;
-                    if take_pwstr(uri) != INITIAL_ORIGIN {
+                    if !served.get() || take_pwstr(uri) != HOME_URL {
                         return Ok(());
                     }
                     let mut text = PWSTR::null();
@@ -244,7 +299,7 @@ impl Host {
                 &mut token,
             )?;
             self.resize(true)?;
-            view.NavigateToString(&HSTRING::from(HTML))?;
+            view.Navigate(&HSTRING::from(HOME_URL))?;
         }
         Ok(())
     }

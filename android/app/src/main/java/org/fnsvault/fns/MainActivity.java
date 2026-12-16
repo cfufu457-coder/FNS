@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     private OfflineSpeech speech;
     private NativeSession session;     // I/O executor only
     private volatile boolean destroyed, trusted, foreground, loaded;
+    private volatile BrowserPalette browserPalette = BrowserPalette.DEFAULT;
     private ValueCallback<Uri[]> chooseCallback;
     private SavedDocument saving;
     private long remindersId;
@@ -228,6 +229,16 @@ public class MainActivity extends Activity {
 
     public final class Endpoint {
         @JavascriptInterface
+        public boolean setBrowserAppearance(String background, String surface, String accent) {
+            // The local workspace can supply only three opaque colors. It
+            // cannot choose a URL, send content, or query the browser process.
+            if (!trusted || !foreground || !loaded || destroyed) return false;
+            BrowserPalette appearance = BrowserPalette.parse(background, surface, accent);
+            browserPalette = appearance;
+            return appearance != BrowserPalette.DEFAULT;
+        }
+
+        @JavascriptInterface
         public String readBrowserNotes() {
             return trusted && foreground && loaded && !destroyed
                     ? BrowserNotes.read(getApplicationContext()) : null;
@@ -334,9 +345,9 @@ public class MainActivity extends Activity {
 
     private void openBrowser() {
         if (Build.VERSION.SDK_INT >= 28) {
-            // Deliberately no data or extras: a workspace cannot choose a URL
-            // to open or send files/notes into the networked process.
-            startActivity(new Intent(this, BrowserActivity.class));
+            // Only primitive chrome colors cross over. No workspace contents,
+            // URL, or user-controlled Intent data leave the offline WebView.
+            startActivity(browserPalette.putOn(new Intent(this, BrowserActivity.class)));
             return;
         }
         new AlertDialog.Builder(this).setTitle(R.string.browser_title)

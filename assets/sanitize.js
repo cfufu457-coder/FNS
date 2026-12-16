@@ -293,6 +293,12 @@
     }
     if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
     if (s.hotkeys != null) settings.hotkeys = hotkeys(s.hotkeys);
+    if (s.designTheme != null && window.fnsThemeCore) {
+      try {
+        const normalized = window.fnsThemeCore.normalizeState(s.designTheme);
+        if (normalized.active || normalized.profiles.length) settings.designTheme = normalized;
+      } catch (_) { /* A damaged device-local theme cannot block workspace load. */ }
+    }
     if (typeof s.quickBoardId === 'string' && boards.some(b => b.id === s.quickBoardId)) {
       settings.quickBoardId = s.quickBoardId;
     }

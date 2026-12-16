@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rM3h5myAJ40PIp4tRushld3fXG+GUCtSzcadHZ4EUDQ=' 'sha256-4CrsO/XwCWBybMjDjLPATjflThr0g48HualwFIzZ2g0=' 'sha256-Jz0jVmhj0pGIvAHqqJP3tqAQRc8f8P5f35fkmHvCyak=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hb4gFWmlJDFZZD0levVkOwBEwPxN4VoYcxGoU7uFyP4=' 'sha256-XwS9N/1JqMBcfzWKjbLsXjek/s15RBZ42hH7nZkLJAI=' 'sha256-MgsIydxLxR6lmPnEWrDRDYFOGOD/9nc8Ens9wrVbFl0=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -1676,6 +1676,181 @@ body.fns-phone #fnsQuickNote #quickSave.btn{background:#c2a9ff;color:#251739}
    its first result on short displays after opening it from the dock. */
 body.fns-phone.fns-notes #quickToast{display:none}
 
+/* The original FNS renderer is not restyled until a theme is active. */
+html[data-fns-design]{
+ --des-base:var(--fns-design-base);--des-panel:var(--fns-design-panel);--des-card:var(--fns-design-card);
+ --des-text:var(--fns-design-text);--des-muted:var(--fns-design-muted);--des-accent:var(--fns-design-accent);
+ --des-on:var(--fns-design-on-accent);--des-border:var(--fns-design-border);--des-note:var(--fns-design-note);
+ --des-r:var(--fns-design-radius);--des-scale:var(--fns-design-scale);--des-font:var(--fns-design-font);
+ --des-gap:var(--fns-design-gap);--des-scheme:var(--fns-design-scheme);
+ color-scheme:var(--des-scheme);
+}
+html[data-fns-design] body{
+ --fm-base:var(--des-base);--fm-panel:var(--des-panel);--fm-line:var(--des-border);--fm-control:var(--des-card);
+ --fm-accent:var(--des-accent);--fm-ink:var(--des-on);--fm-text:var(--des-text);--fm-sub:var(--des-muted);
+ font-family:var(--des-font);
+}
+html[data-fns-design] body,html[data-fns-design] #bgGrad{background:var(--des-base);color:var(--des-text)}
+html[data-fns-design] #bgGrad{
+ background-image:linear-gradient(var(--fns-design-tint),var(--fns-design-tint)),var(--fns-design-photo,none);
+ background-size:cover;background-position:center;
+}
+html[data-fns-design] :is(#bg,.blob,#blurOverlay){visibility:hidden}
+html[data-fns-design] body :is(#hub,#fnsNotes){color:var(--des-text)}
+html[data-fns-design] body :is(#hub,#fnsNotes){background:color-mix(in srgb,var(--des-base) 82%,transparent)}
+html[data-fns-design] body :is(#hubTop,#toolbar,#fnsNavigator,#nfTop,#nfTools,#nfTplPanel,#nfDock,#zoomer){
+ background:var(--des-panel);border-color:var(--des-border);color:var(--des-text)
+}
+html[data-fns-design] body :is(#hubTop,#nfTools,#nfTplPanel){background:none}
+html[data-fns-design] body :is(#fnsNavigator.fm-board,#zoomer){background:var(--des-panel)}
+html[data-fns-design] body :is(#noteFocus,#noteFocus.pocket.show){background:var(--des-base);color:var(--des-text)}
+html[data-fns-design] body :is(#themePanel,#navPanel,#phoneNoteSheet,#fmOptions,#langPanel,#guidePanel,#cpPanel,#trainPanel,
+ #fnsDailyDialog,#fnsPlannerDialog,#fnsQuickNote,#quickToast,#fnsDocExport,#fnsAssistantEditor,#fnsCfufixTour){
+ background:var(--des-panel);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body :is(.daily-top,.planner-top,.daily-block,.daily-row,.planner-month,.planner-item,.planner-day,
+ .daily-week-day,.daily-switch,#fmBlank,.fm-cover,#fnsNoteSearch,.fns-note-preview,.bcard){
+ background:var(--des-card);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body :is(#hubTitle,#fmTitle,#fnsNotesTitle,#logo,#setT,.bcard h3,.daily-top h2,.planner-top h2){
+ background:none;color:var(--des-text);-webkit-text-fill-color:var(--des-text);font-family:var(--des-font)
+}
+html[data-fns-design] body :is(#hubSub,#hubHint,#hint,#fmTotal,#fnsNotes .fns-notes-sub,.meta,.fns-preview-time,#count,
+ .daily-kicker,.planner-kicker,.daily-today-date,.daily-muted,.planner-muted,.planner-weekday,.planner-meta,.planner-kind){
+ color:var(--des-muted)
+}
+html[data-fns-design] body :is(.btn,.fm-button,.fm-tab,.planner-button,.planner-icon,.daily-button,.daily-icon,.zbtn,.nfb,
+ #navToggle,#navPanel button,#nfTop button,#nfDock button,#fnsPhoneSettingsClose,.phoneOptions){
+ background:var(--des-card);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r);
+ box-shadow:none;font-family:var(--des-font)
+}
+html[data-fns-design] body :is(.btn,.planner-button,.daily-button):not([hidden]){font-size:calc(13px * var(--des-scale))}
+html[data-fns-design] body.fns-phone :is(#toolbar button,#hubTop button,#quickNoteHub,#nfTop button,#navPanel button[data-text]){
+ font-size:0
+}
+html[data-fns-design] body :is(#add,#newBoard,#quickNoteHub,#fmView[aria-pressed=true],.btn.active,.planner-button.primary,
+ .daily-button.primary,.planner-day[aria-pressed=true],.daily-button[aria-pressed=true],#nfDock [aria-pressed=true]){
+ background:var(--des-accent);color:var(--des-on);border-color:var(--des-accent)
+}
+html[data-fns-design] body :is(#wipe,.planner-button.danger,.daily-button.danger){color:var(--des-text);border-color:var(--des-accent)}
+html[data-fns-design] body :is(#navToggle[aria-expanded=true],.fm-tab[aria-current=page],.planner-day[aria-current=date]){
+ color:var(--des-text);outline:1px solid var(--des-accent);outline-offset:-1px
+}
+html[data-fns-design] body :is(#fmFind,#fmName,#search,#fnsNoteSearch,#quickText,#quickBoard,#fontPrefs select,
+ .daily-input,.planner-input){
+ background:var(--des-base);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r);
+ color-scheme:var(--des-scheme)
+}
+html[data-fns-design] body :is(#fnsNoteSearch,#search,#fmFilterInput,#quickText,.daily-input,.planner-input)::placeholder{color:var(--des-muted)}
+html[data-fns-design] body :is(#fmFilterInput,#quickBoard,#fnsNoteSearch,#search){color:var(--des-text)}
+html[data-fns-design] body :is(.bcard,.fns-note-preview,.note){border-radius:var(--des-r)}
+html[data-fns-design] body .note{background:var(--des-note);border-color:var(--des-border);color:var(--fns-design-note-ink)}
+html[data-fns-design] body .note:not([style*="background"]) .editor{color:var(--fns-design-note-ink)}
+html[data-fns-design] body #nfPaper[data-fns-default-paper]{
+ background:var(--fns-design-rules) var(--des-note)!important;
+ color:var(--fns-design-note-ink)!important;border-color:var(--des-border)!important
+}
+html[data-fns-design] body #nfPaper[data-fns-default-paper] #nfEditor{color:var(--fns-design-note-ink)!important}
+html[data-fns-design] body :is(.bcard h3,#logo,.fns-preview-copy,#nfEditor,.note .editor){font-family:var(--des-font)!important}
+html[data-fns-design] body .bcard h3{font-size:calc(19px * var(--des-scale))}
+html[data-fns-design] body :is(.fns-preview-copy,.note .editor,#nfEditor){font-size:calc(19px * var(--des-scale))!important}
+html[data-fns-design] body #nfEditor{line-height:39px}
+html[data-fns-design] body #hub:not(.fm-map) #hubCards{gap:var(--des-gap)}
+html[data-fns-design] body #hub:not(.fm-map) .bcard{min-height:var(--fns-design-row);background:var(--des-card);border-radius:var(--des-r)}
+html[data-fns-design] body :is(.fns-note-stack,.daily-list,.planner-list){gap:var(--des-gap)}
+html[data-fns-design] body :is(.daily-block,.planner-item){padding-block:var(--des-gap)}
+html[data-fns-design] body :is(#board,#hubInner){background-image:var(--fns-design-board-pattern);background-size:28px 28px}
+html[data-fns-design] body :is(#fmArt,#fmBlank){filter:none}
+html[data-fns-design] body :is(button,input,select):focus-visible{outline:2px solid var(--des-accent);outline-offset:2px}
+
+/* Theme editor; its layout is identical on each host and independent of font changes. */
+#fnsThemeLaunch{min-height:44px;text-align:start;white-space:normal;margin-block:4px;padding-inline:14px}
+#fnsThemeDialog{
+ --dt-bg:var(--des-base,#171326);--dt-panel:var(--des-panel,#241e39);--dt-card:var(--des-card,#302746);
+ --dt-ink:var(--des-text,#fbf8ff);--dt-muted:var(--des-muted,#c2b5dc);--dt-line:var(--des-border,#524168);
+ --dt-accent:var(--des-accent,#c2a9ff);--dt-on:var(--des-on,#251739);
+ width:min(820px,calc(100% - 28px));max-width:100%;max-height:min(850px,calc(var(--fns-view-height,100dvh) - 30px));
+ padding:0;border:1px solid var(--dt-line);border-radius:24px;
+ color:var(--dt-ink);background:var(--dt-bg);font:500 14px/1.45 Montserrat,system-ui,sans-serif;
+ box-shadow:0 12px 70px #0008;overflow:auto;overscroll-behavior:contain;color-scheme:var(--des-scheme,dark)
+}
+#fnsThemeDialog::backdrop{background:#100b1ad4}
+#fnsThemeDialog [hidden]{display:none!important}
+#fnsThemeDialog :is(.dt-head,.dt-foot){display:flex;align-items:center;gap:8px;justify-content:space-between;padding:12px 18px;background:var(--dt-panel);position:sticky;z-index:2}
+.dt-head{top:0;border-bottom:1px solid var(--dt-line)}
+.dt-head h2{margin:0;font-size:21px}
+.dt-kicker{display:block;color:var(--dt-muted);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.dt-foot{bottom:0;border-top:1px solid var(--dt-line);flex-wrap:wrap}
+.dt-body{padding:14px 18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.dt-card{min-width:0;background:var(--dt-panel);border:1px solid var(--dt-line);border-radius:16px;padding:12px;display:grid;align-content:start;gap:8px}
+.dt-card h3{margin:0;font-size:15px}
+.dt-card p{margin:0;color:var(--dt-muted);font-size:12px}
+.dt-wide{grid-column:1/-1}
+.dt-actions,.dt-presets{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#fnsThemeDialog :is(button,select,input[type=text]){min-height:44px;padding:6px 10px;font:inherit;color:var(--dt-ink);background:var(--dt-card);border:1px solid var(--dt-line);border-radius:10px;overflow-wrap:anywhere}
+#fnsThemeDialog :is(button,select,summary){cursor:pointer}
+#fnsThemeDialog button:disabled{opacity:.5;cursor:default}
+#fnsThemeDialog :is(#fnsThemeApply,button[aria-pressed=true]){background:var(--dt-accent);border-color:var(--dt-accent);color:var(--dt-on);font-weight:700}
+#fnsThemeDialog button:focus-visible,#fnsThemeDialog input:focus-visible,#fnsThemeDialog select:focus-visible{outline:2px solid var(--dt-accent);outline-offset:2px}
+.dt-control{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:var(--dt-ink);overflow-wrap:anywhere}
+.dt-control input[type=color]{padding:4px;width:50px;height:44px;border:1px solid var(--dt-line);border-radius:10px;background:var(--dt-card);flex:none;cursor:pointer}
+.dt-control input[type=range]{width:118px;max-width:48%;min-height:35px;accent-color:var(--dt-accent)}
+.dt-control select{width:min(145px,49%);min-width:0}
+.dt-title-field{display:flex;flex-wrap:wrap;gap:7px}.dt-title-field input{min-width:0;flex:1}
+.dt-profile-line{display:flex;gap:7px}.dt-profile-line select{min-width:0;flex:1}
+#fnsThemeStatus{flex:1 1 190px;font-size:12px;color:var(--dt-muted);overflow-wrap:anywhere}
+#fnsThemeDialog .dt-warning{color:var(--dt-ink);border-inline-start:3px solid var(--dt-accent);padding-inline-start:8px}
+.dt-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px}
+.dt-backdrop-preview{height:82px;border-radius:12px;background:var(--dt-card) center/cover no-repeat;border:1px solid var(--dt-line)}
+@media(max-width:610px){
+ #fnsThemeDialog{width:100%;max-height:calc(var(--fns-view-height,100dvh) - 8px);margin:auto auto 0;border-radius:22px 22px 0 0}
+ .dt-body{grid-template-columns:minmax(0,1fr);padding:10px 12px 16px}
+ #fnsThemeDialog :is(.dt-head,.dt-foot){padding-inline:12px}
+ .dt-palette{column-gap:8px}
+}
+@media(max-width:365px){.dt-palette{grid-template-columns:minmax(0,1fr)}}
+html[data-fns-design] body #bgGrad{animation:none}
+html[data-fns-design] body #nfPaper[data-fns-default-paper]:not([data-fns-paper-lines]){
+ background:var(--des-note)!important
+}
+.dt-range output{color:var(--dt-muted);font-size:11px;white-space:nowrap;margin-inline-start:auto}
+html[data-fns-design-photo] body #hub{
+ background:color-mix(in srgb,var(--des-base) 34%,transparent)
+}
+html[data-fns-design-photo] body #fnsNotes{
+ background:color-mix(in srgb,var(--des-base) 62%,transparent)
+}
+html[data-fns-design] body .bcard .bopen{color:var(--des-text)}
+html[data-fns-design] body.fns-phone.fns-nav-ready:not(.inhub) #toolbar{
+ background:var(--des-panel);border-color:var(--des-border)
+}
+html[data-fns-design] body.fns-phone #zoomer #phoneFit{
+ background:var(--des-accent);color:var(--des-on);border-radius:var(--des-r)
+}
+html[data-fns-design] body.fns-phone #fnsNavigator :is(.fm-tab,#navToggle){color:var(--des-muted)}
+html[data-fns-design] body.fns-phone #fnsNavigator .fm-tab[aria-current=page]{color:var(--des-text)}
+html[data-fns-design] body.fns-phone #fnsNavigator .fm-tab[aria-current=page]::before{background:var(--des-text)}
+html[data-fns-design] body.fns-phone #hub:not(.fm-map) .bcard .meta{color:var(--des-muted)}
+html[data-fns-design] body #noteFocus.pocket #nfTop{background:var(--des-panel)}
+html[data-fns-design] body #noteFocus.pocket #nfStats{color:var(--des-muted)}
+html[data-fns-design] body #noteFocus.pocket #nfTop button,
+html[data-fns-design] body #noteFocus.pocket #nfDock button{
+ background:var(--des-card);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body #noteFocus.pocket :is(#nfTop,#nfDock) button::before{
+ background:currentColor;-webkit-mask:var(--nf-icon) center/contain no-repeat;mask:var(--nf-icon) center/contain no-repeat
+}
+html[data-fns-design] body #fnsQuickNote :is(h2,label){color:var(--des-text)}
+html[data-fns-design] body #fnsQuickNote :is(#quickDestination,#quickText){
+ background:var(--des-base);color:var(--des-text);border-color:var(--des-border);border-radius:var(--des-r)
+}
+html[data-fns-design] body #fnsQuickNote #quickSave.btn{
+ background:var(--des-accent);color:var(--des-on);border-color:var(--des-accent)
+}
+html[data-fns-design] body[data-note-font=custom] :is(#nfEditor,.note .editor,.fns-preview-copy){
+ font-family:var(--fns-note-font),var(--des-font)!important
+}
+
 
 </style>
 </head>
@@ -1972,7 +2147,13 @@ body.fns-phone.fns-notes #quickToast{display:none}
       platform,
       openFontCatalog: () => post('fontCatalog'),
       openCreatorTwitch: () => post('openCreatorTwitch'),
-      openBrowser: () => post('openBrowser'),
+      openBrowser: () => {
+        if (platform==='android') {
+          try { android.setBrowserAppearance?.(...(window.fnsDesign?.browserPalette()||['','',''])); }
+          catch (_) { /* Older Android host keeps its original browser theme. */ }
+        }
+        return post('openBrowser');
+      },
       readBrowserPhoto: () => platform==='android'&&transport ? post('readBrowserPhoto') : Promise.resolve(null),
       getAutostart: () => ['windows','linux'].includes(platform)
         ? post('getAutostart') : Promise.resolve({supported:false,enabled:false}),
@@ -2297,6 +2478,12 @@ body.fns-phone.fns-notes #quickToast{display:none}
     }
     if (s.dailyMode === 'day' || s.dailyMode === 'week') settings.dailyMode = s.dailyMode;
     if (s.hotkeys != null) settings.hotkeys = hotkeys(s.hotkeys);
+    if (s.designTheme != null && window.fnsThemeCore) {
+      try {
+        const normalized = window.fnsThemeCore.normalizeState(s.designTheme);
+        if (normalized.active || normalized.profiles.length) settings.designTheme = normalized;
+      } catch (_) { /* A damaged device-local theme cannot block workspace load. */ }
+    }
     if (typeof s.quickBoardId === 'string' && boards.some(b => b.id === s.quickBoardId)) {
       settings.quickBoardId = s.quickBoardId;
     }
@@ -2718,7 +2905,7 @@ if(FNS_NATIVE){
   window.fnsWin.onWindowFocus(()=>{winFocused=true;applyAppearance();});
 }
 function applyTheme(){const t=db.theme||{};const c1=t.b1||DEF_THEME.b1,c2=t.b2||DEF_THEME.b2,c3=t.b3||DEF_THEME.b3;b1El.style.background=c1;b2El.style.background=c2;b3El.style.background=c3;const rs=document.documentElement.style;rs.setProperty('--c1',c1);rs.setProperty('--c2',c2);rs.setProperty('--c3',c3);}
-function threadColor(){return (db.theme&&db.theme.thread)||DEF_THREAD;}
+function threadColor(){return window.fnsDesign?.thread()||(db.theme&&db.theme.thread)||DEF_THREAD;}
 function applyThread(){const c=threadColor();document.documentElement.style.setProperty('--threadGlow',c+'55');if(state.id){drawLinks();board.querySelectorAll('.note').forEach(el=>el.__dml&&el.__dml());}if(hub.style.display!=='none')drawHubLinks();}
 function syncSwatches(){const t=db.theme||{};sw1.style.background=t.b1||DEF_THEME.b1;sw2.style.background=t.b2||DEF_THEME.b2;sw3.style.background=t.b3||DEF_THEME.b3;swThread.style.background=threadColor();}
 
@@ -3477,6 +3664,8 @@ function applyFocusPaper(n){
   const bg=n.tplCustom||tpl.bg;
   const showLines=n.paperLines!==false;
   if(nfLinesChk)nfLinesChk.checked=showLines;
+  nfPaper.toggleAttribute('data-fns-default-paper',!n.tplCustom&&(!n.tpl||n.tpl==='purple'));
+  nfPaper.toggleAttribute('data-fns-paper-lines',showLines);
   const LINE_H=39; /* = #nfEditor font-size(26px) * line-height(1.5), so ruling matches text rows */
   const lineLayer=showLines?'repeating-linear-gradient(to bottom,transparent,transparent '+(LINE_H-1)+'px,'+tpl.lines+' '+(LINE_H-1)+'px,'+tpl.lines+' '+LINE_H+'px)':'';
   nfPaper.style.background=showLines?lineLayer+','+bg:bg;
@@ -3846,6 +4035,7 @@ async function boot(){
   hub.style.display='flex';
   applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
   window.fnsFont?.refresh();
+  window.fnsDesign?.refresh();
   stabilizeButtons();
   if(!db.settings.lang){langPick.classList.add('show');}
   else{maybeAskTrain();}
@@ -7940,6 +8130,587 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
     if (restore instanceof HTMLElement && restore.isConnected) restore.focus({preventScroll:true});
     restore = null;
   });
+})();
+
+/* Portable FNS theme v1. Plain data only: no CSS, URLs, external assets or notes. */
+(() => {
+  'use strict';
+  const FORMAT='fns.theme', VERSION=1;
+  const MAX_IMAGE_BYTES=320*1024, MAX_IMAGE_SIDE=4096, MAX_IMAGE_PIXELS=4*1024*1024;
+  const MAX_THEME_BYTES=4*Math.ceil(MAX_IMAGE_BYTES/3)+4096;
+  const MAX_PROFILES=12, MAX_PROFILE_IMAGE_BYTES=2*1024*1024;
+  const MAX_SOURCE_HEADER=256*1024, MAX_SOURCE_SIDE=8192, MAX_SOURCE_PIXELS=20*1024*1024;
+  const COLOR_KEYS=Object.freeze(['base','panel','card','text','muted','accent','onAccent','border','thread','note']);
+  const OPTIONS=Object.freeze({
+    density:Object.freeze(['compact','normal','roomy']),
+    font:Object.freeze(['system','montserrat','serif','mono']),
+    texture:Object.freeze(['none','dots','grid'])
+  });
+  const LIMITS=Object.freeze({radius:Object.freeze([0,28]),textScale:Object.freeze([85,135]),overlay:Object.freeze([0,100])});
+  const own=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
+  const preset=(name,colors,details={})=>Object.freeze({
+    name,colors:Object.freeze(Object.fromEntries(COLOR_KEYS.map((key,i)=>[key,colors[i]]))),
+    density:'normal',radius:16,textScale:100,font:'system',texture:'none',background:null,overlay:50,...details
+  });
+  const presets=Object.freeze({
+    midnight:preset('Midnight',['#171326','#241e39','#342a4b','#fbf8ff','#b8afcf','#c2a9ff','#251739','#55476d','#e38d9f','#342459']),
+    lavender:preset('Lavender',['#251739','#32214a','#47305f','#fff8ff','#c6addc','#dfbaff','#2e143d','#725389','#ffa0c2','#4a3268'],{texture:'dots'}),
+    paper:preset('Paper',['#eee3d1','#fbf3e5','#fff9ed','#2c221b','#65584d','#96453c','#fff7f2','#968476','#a44944','#f5e3b8'],{radius:10,texture:'grid'}),
+    ocean:preset('Ocean',['#0b202e','#112a3a','#18384b','#eefbff','#a5c4d2','#89dded','#0b2833','#476675','#f6ad82','#184652'],{texture:'grid'}),
+    forest:preset('Forest',['#131f1b','#1c2b23','#273e31','#f1f8e9','#aec8b0','#a6daa5','#18301f','#506c58','#e7ba77','#2c4835'],{radius:13})
+  });
+
+  function issue(code, info='') {
+    const error=new TypeError(info ? code+': '+info : code);
+    error.code=code;
+    throw error;
+  }
+  function object(value, allowed, field) {
+    if(!value||typeof value!=='object'||Array.isArray(value))issue('invalid-theme',field);
+    const prototype=Object.getPrototypeOf(value);
+    if(prototype!==Object.prototype&&prototype!==null)issue('invalid-theme',field);
+    for(const key of Object.keys(value)){
+      if(!allowed.includes(key))issue('invalid-theme',field+'.'+key);
+      if(!own(Object.getOwnPropertyDescriptor(value,key),'value'))issue('invalid-theme',field+'.'+key);
+    }
+    return value;
+  }
+  function label(value, field='name') {
+    if(typeof value!=='string'||value.length>240||/[\x00-\x1f\x7f-\x9f<>\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff\ud800-\udfff]/u.test(value))
+      issue('invalid-theme',field);
+    const name=value.trim().normalize('NFC');
+    if(!name||[...name].length>60)issue('invalid-theme',field);
+    return name;
+  }
+  function countUtf8(value) {
+    if (typeof TextEncoder==='function') return new TextEncoder().encode(value).length;
+    let length=0;
+    for(const ch of value){
+      const code=ch.codePointAt(0);
+      length+=code<0x80?1:code<0x800?2:code<0x10000?3:4;
+    }
+    return length;
+  }
+
+  const ALPHABET='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const imagePattern=/^data:(image\/(?:png|jpeg|webp));base64,/;
+  const base64Chars=/[^A-Za-z0-9+/]/;
+  const ascii=(a,i,n)=>String.fromCharCode(...a.subarray(i,i+n));
+  const be32=(a,i)=>((a[i]<<24)|(a[i+1]<<16)|(a[i+2]<<8)|a[i+3])>>>0;
+  const le32=(a,i)=>(a[i]|(a[i+1]<<8)|(a[i+2]<<16)|(a[i+3]<<24))>>>0;
+  const le24=(a,i)=>a[i]|(a[i+1]<<8)|(a[i+2]<<16);
+  const be16=(a,i)=>(a[i]<<8)|a[i+1];
+  function pngHeader(a){
+    if(a.length<24||be32(a,0)!==0x89504e47||be32(a,4)!==0x0d0a1a0a||
+       be32(a,8)!==13||ascii(a,12,4)!=='IHDR')return null;
+    return [be32(a,16),be32(a,20)];
+  }
+  function pngSize(a){
+    const size=pngHeader(a);
+    if(!size||a.length<45)return null;
+    let offset=33,idat=false,seen=0;
+    while(offset+12<=a.length&&seen++<1024){
+      const count=be32(a,offset), tag=ascii(a,offset+4,4);
+      if(count>a.length-offset-12||!/^[A-Za-z]{4}$/.test(tag))return null;
+      offset+=count+12;
+      if(tag==='IEND')return count===0&&idat&&offset===a.length?size:null;
+      // Disable multiple frames, compressed metadata and duplicate headers.
+      if(['acTL','fcTL','fdAT','zTXt','iTXt','iCCP','IHDR'].includes(tag))return null;
+      if(tag==='IDAT'&&count>0)idat=true;
+    }
+    return null;
+  }
+  function jpegSize(a,prefix=false){
+    if(a.length<18||a[0]!==0xff||a[1]!==0xd8||(!prefix&&(a.at(-2)!==0xff||a.at(-1)!==0xd9)))return null;
+    let offset=2,size=null,seen=0;
+    while(offset+4<=a.length&&seen++<1024){
+      if(a[offset++]!==0xff)return null;
+      while(a[offset]===0xff)offset++;
+      const tag=a[offset++], count=be16(a,offset);
+      if(offset+count>a.length-(prefix?0:2)||count<2)return null;
+      if(tag===0xda)return count>=6?size:null;
+      if([0xc0,0xc1,0xc2].includes(tag)){
+        if(size||count<11)return null;
+        size=[be16(a,offset+5),be16(a,offset+3)];
+        if(prefix)return size;
+      }
+      offset+=count;
+    }
+    return null;
+  }
+  function webpHeader(a,tag,count,start){
+    if(tag==='VP8X'&&count===10&&start+10<=a.length&&!(a[start]&0x02))
+      return [1+le24(a,start+4),1+le24(a,start+7)];
+    if(tag==='VP8 '&&count>=10&&start+10<=a.length&&!(a[start]&1)&&le24(a,start+3)===0x2a019d)
+      return [(a[start+6]|(a[start+7]<<8))&0x3fff,(a[start+8]|(a[start+9]<<8))&0x3fff];
+    if(tag==='VP8L'&&count>=5&&start+5<=a.length&&a[start]===0x2f&&!(a[start+4]&0xe0)){
+      const bits=le32(a,start+1);
+      return [1+(bits&0x3fff),1+((bits>>>14)&0x3fff)];
+    }
+    return null;
+  }
+  function webpSize(a){
+    if(a.length<26||ascii(a,0,4)!=='RIFF'||le32(a,4)!==a.length-8||ascii(a,8,4)!=='WEBP')return null;
+    let offset=12,canvas=null,frame=null,seen=0;
+    while(offset+8<=a.length&&seen++<512){
+      const tag=ascii(a,offset,4), count=le32(a,offset+4),start=offset+8;
+      if(count>a.length-start)return null;
+      switch(tag){
+        case 'ANIM':case 'ANMF':return null;
+        case 'VP8X':
+          if(canvas||offset!==12||!(canvas=webpHeader(a,tag,count,start)))return null;
+          break;
+        case 'VP8 ':case 'VP8L':
+          if(frame||!(frame=webpHeader(a,tag,count,start)))return null;
+          break;
+      }
+      offset=start+count+(count&1);
+    }
+    return offset===a.length&&frame&&(!canvas||canvas.every((v,i)=>v===frame[i]))?frame:null;
+  }
+
+  // Check a local picker file's header before the browser decodes pixels.
+  // This is a conservative probe, not a substitute for checking actual
+  // decoded dimensions and re-encoding to the stricter theme background cap.
+  function sourceImageInfo(input) {
+    if(!(input instanceof Uint8Array)||input.length>MAX_SOURCE_HEADER)issue('invalid-background','input');
+    const a=input;
+    let mime='image/png',size=pngHeader(a);
+    if(!size){mime='image/jpeg';size=jpegSize(a,true);}
+    if(!size&&a.length>=25&&ascii(a,0,4)==='RIFF'&&ascii(a,8,4)==='WEBP'){
+      mime='image/webp';size=webpHeader(a,ascii(a,12,4),le32(a,16),20);
+    }
+    if(!size)issue('invalid-background','header');
+    const [width,height]=size;
+    if(!width||!height||Math.max(width,height)>MAX_SOURCE_SIDE||width*height>MAX_SOURCE_PIXELS)
+      issue('background-too-large','dimensions');
+    return {mime,width,height};
+  }
+
+  let previous=null;
+  function backgroundInfo(value) {
+    if(value===null)return null;
+    if(typeof value!=='string')issue('invalid-background');
+    if(value===previous?.value)return previous.info;
+    if(value.length>4*Math.ceil(MAX_IMAGE_BYTES/3)+32)issue('background-too-large');
+    const header=imagePattern.exec(value);
+    if(!header)issue('invalid-background','mime');
+    const base64=value.slice(header[0].length), end=base64.endsWith('==')?2:base64.endsWith('=')?1:0;
+    const body=base64.slice(0,base64.length-end);
+    if(base64.length%4||body.length<16||base64Chars.test(body)||
+       (end&&(ALPHABET.indexOf(body.at(-1))&((1<<(end*2))-1))))issue('invalid-background','base64');
+    const size=base64.length*3/4-end;
+    if(size>MAX_IMAGE_BYTES)issue('background-too-large');
+    const raw=atob(base64), bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0)), mime=header[1];
+    const dimensions=(mime==='image/png'?pngSize:mime==='image/jpeg'?jpegSize:webpSize)(bytes);
+    if(!dimensions)issue('invalid-background','raster');
+    const [width,height]=dimensions;
+    if(!width||!height||Math.max(width,height)>MAX_IMAGE_SIDE||width*height>MAX_IMAGE_PIXELS)
+      issue('background-too-large','dimensions');
+    const info=Object.freeze({mime,width,height,bytes:size});
+    previous={value,info};
+    return info;
+  }
+  function normalizeBackground(value) {
+    backgroundInfo(value);
+    return value;
+  }
+  function normalizeTheme(value) {
+    if(value==null)return null;
+    const fallback=presets.midnight, keys=Object.keys(fallback);
+    const source=object(value,keys,'theme'), input=own(source,'colors')?object(source.colors,COLOR_KEYS,'colors'):{};
+    const output={name:own(source,'name')?label(source.name):fallback.name,colors:{}};
+    for(const key of COLOR_KEYS){
+      const token=own(input,key)?input[key]:fallback.colors[key];
+      if(typeof token!=='string'||token.length!==7||!/^#[0-9a-f]{6}$/i.test(token))
+        issue('invalid-theme','colors.'+key);
+      output.colors[key]=token.toLowerCase();
+    }
+    for(const [key,allowed] of Object.entries(OPTIONS)){
+      const opt=own(source,key)?source[key]:fallback[key];
+      if(!allowed.includes(opt))issue('invalid-theme',key);
+      output[key]=opt;
+    }
+    for(const [key,[min,max]] of Object.entries(LIMITS)){
+      const opt=own(source,key)?source[key]:fallback[key];
+      if(!Number.isInteger(opt)||opt<min||opt>max)issue('invalid-theme',key);
+      output[key]=opt===0?0:opt;
+    }
+    output.background=own(source,'background')?normalizeBackground(source.background):null;
+    // Keep an identical key order for every preset and serialization.
+    return Object.fromEntries(keys.map(key=>[key,output[key]]));
+  }
+  function requiredTheme(value) {
+    const normalized=normalizeTheme(value);
+    if(normalized===null)issue('invalid-theme','missing theme');
+    return normalized;
+  }
+  function parseTheme(json) {
+    if(typeof json!=='string')issue('invalid-theme','json');
+    if(json.length>MAX_THEME_BYTES||countUtf8(json)>MAX_THEME_BYTES)
+      issue('theme-too-large');
+    let document;
+    try{document=JSON.parse(json.replace(/^\ufeff/u,''));}
+    catch(_){issue('invalid-theme','json');}
+    const source=object(document,['format','version','theme'],'file');
+    if(!own(source,'format')||!own(source,'version')||source.format!==FORMAT||source.version!==VERSION)issue('theme-version');
+    return requiredTheme(own(source,'theme')?source.theme:null);
+  }
+  function serializeTheme(value) {
+    return JSON.stringify({format:FORMAT,version:VERSION,theme:requiredTheme(value)});
+  }
+  function profileId(id) {
+    if(typeof id!=='string'||!/^[a-z0-9][a-z0-9_-]{0,47}(?![\s\S])/i.test(id))issue('invalid-theme','profile.id');
+    return id;
+  }
+  function makeProfile(id,name,theme) {
+    const input=label(name,'profile.name');
+    return {id:profileId(id),name:input,theme:{...requiredTheme(theme),name:input}};
+  }
+  function normalizeState(value) {
+    const source=value==null?{}:object(value,['active','profiles'],'state');
+    const profiles=own(source,'profiles')?source.profiles:[];
+    if(!Array.isArray(profiles))issue('invalid-theme','profiles');
+    if(profiles.length>MAX_PROFILES)issue('profile-limit');
+    const active=normalizeTheme(own(source,'active')?source.active:null), used=new Set();
+    let budget=backgroundInfo(active?.background??null)?.bytes||0;
+    const result=[];
+    for(const item of profiles){
+      const profile=object(item,['id','name','theme'],'profile');
+      const p=makeProfile(profile.id,profile.name,profile.theme);
+      if(used.has(p.id))issue('invalid-theme','duplicate profile.id');
+      used.add(p.id);
+      budget+=backgroundInfo(p.theme.background)?.bytes||0;
+      if(budget>MAX_PROFILE_IMAGE_BYTES)issue('profile-background-budget');
+      result.push(p);
+    }
+    return {active,profiles:result};
+  }
+  function saveProfile(state,id,name,theme) {
+    const source=normalizeState(state), next=makeProfile(id,name,theme);
+    const index=source.profiles.findIndex(profile=>profile.id===id);
+    if(index<0)source.profiles.push(next);
+    else source.profiles[index]=next;
+    return normalizeState(source);
+  }
+  function removeProfile(state,id){
+    profileId(id);
+    const source=normalizeState(state);
+    return {...source,profiles:source.profiles.filter(profile=>profile.id!==id)};
+  }
+  const api=Object.freeze({
+    FORMAT,VERSION,COLOR_KEYS,OPTIONS,LIMITS,MAX_IMAGE_BYTES,MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,
+    MAX_THEME_BYTES,MAX_PROFILES,MAX_PROFILE_IMAGE_BYTES,MAX_SOURCE_HEADER,MAX_SOURCE_SIDE,MAX_SOURCE_PIXELS,
+    presets,backgroundInfo,normalizeBackground,sourceImageInfo,
+    normalizeTheme,parseTheme,serializeTheme,makeProfile,normalizeState,saveProfile,removeProfile
+  });
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(typeof window==='object')Object.defineProperty(window,'fnsThemeCore',{value:api});
+})();
+
+
+/* The shared, offline design studio. Only validated theme values become CSS. */
+(() => {
+  'use strict';
+  const C=window.fnsThemeCore, root=document.documentElement;
+  if(!C)return;
+  const site={
+    ru:{
+      launch:'Оформление FNS',title:'Твой стиль',subtitle:'Меняй вид приложения и сразу смотри результат.',
+      presets:'Готовые темы',classic:'Классический FNS',midnight:'Полночь',lavender:'Лаванда',paper:'Бумага',ocean:'Океан',forest:'Лес',
+      palette:'Палитра',base:'Фон приложения',panel:'Панели',card:'Карточки',text:'Основной текст',muted:'Подписи',
+      accent:'Акцент',onAccent:'Текст кнопок',border:'Рамки',thread:'Нити на доске',note:'Бумага по умолчанию',
+      layout:'Шрифт и форма',font:'Шрифт',system:'Системный',montserrat:'Montserrat',serif:'С засечками',mono:'Моноширинный',
+      density:'Плотность',normal:'Обычная',compact:'Компактная',roomy:'Свободная',radius:'Скругление',textScale:'Размер текста',
+      texture:'Рисунок доски',none:'Без рисунка',dots:'Точки',grid:'Сетка',wall:'Фоновое изображение',overlay:'Затемнение фото',
+      choose:'Выбрать фото',remove:'Убрать фото',profiles:'Мои темы',themeName:'Название темы',newProfile:'Выбери тему',
+      saveProfile:'В коллекцию',removeProfile:'Убрать из коллекции',transfer:'Перенос оформления',
+      transferHint:'Файл переносит оформление и выбранное фото, но не заметки и пароли. Работает на Android, Windows и Linux.',
+      export:'Экспорт темы',import:'Импорт темы',cancel:'Отмена',apply:'Применить',invalid:'Не удалось прочитать тему или изображение.',
+      badContrast:'Некоторые цвета могут читаться плохо. Проверь основной текст и текст кнопок.',
+      saved:'Оформление сохранено.',tooMany:'Не удалось сохранить профиль. Проверь название и количество тем.',pending:'Подготовка…',
+      custom:'Моя тема',noteHint:'Цвета отдельных заметок останутся как есть. Классический вариант вернёт прежний вид.'
+    },
+    en:{
+      launch:'FNS appearance',title:'Make it yours',subtitle:'Change the app and see your edits live.',
+      presets:'Ready-made themes',classic:'Classic FNS',midnight:'Midnight',lavender:'Lavender',paper:'Paper',ocean:'Ocean',forest:'Forest',
+      palette:'Colours',base:'App background',panel:'Panels',card:'Cards',text:'Main text',muted:'Secondary text',
+      accent:'Accent',onAccent:'Button text',border:'Borders',thread:'Board threads',note:'Default paper',
+      layout:'Type and shape',font:'Font',system:'System',montserrat:'Montserrat',serif:'Serif',mono:'Monospace',
+      density:'Density',normal:'Normal',compact:'Compact',roomy:'Roomy',radius:'Roundness',textScale:'Text size',
+      texture:'Board texture',none:'None',dots:'Dots',grid:'Grid',wall:'Background image',overlay:'Image dimming',
+      choose:'Choose photo',remove:'Remove photo',profiles:'My themes',themeName:'Theme name',newProfile:'Pick a saved theme',
+      saveProfile:'Save to collection',removeProfile:'Remove from collection',transfer:'Move your themes',
+      transferHint:'Theme files include your chosen photo, not notes or passwords. Use them on Android, Windows or Linux.',
+      export:'Export theme',import:'Import theme',cancel:'Cancel',apply:'Apply',invalid:'Could not read the theme or image.',
+      badContrast:'Some colours may be hard to read. Check the main text and button text.',
+      saved:'Appearance saved.',tooMany:'Could not save this profile. Check the theme name and collection size.',pending:'Preparing…',
+      custom:'My theme',noteHint:'Individual note colours stay as they are. Switch to Classic to restore the previous look.'
+    }
+  };
+  const labels=()=>site[document.documentElement.lang]||site.en;
+  const L=k=>labels()[k]||k;
+  const tones=['base','panel','card','text','muted','accent','onAccent','border','thread','note'];
+  const settings={font:['system','montserrat','serif','mono'],density:['compact','normal','roomy'],texture:['none','dots','grid']};
+  const faces={system:'system-ui,sans-serif',montserrat:'Montserrat,system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,monospace'};
+  const ranges={textScale:[85,135,1,'%'],radius:[0,28,1,'px'],overlay:[0,100,1,'%']};
+  const el=(tag,id=null,cls=null)=>{const a=document.createElement(tag);if(id)a.id=id;if(cls)a.className=cls;return a;};
+  const words=[];
+  const tr=(node,key)=>{words.push([node,key]);node.textContent=L(key);return node;};
+  const button=(key,fn,id=null)=>{
+    const b=el('button',id);b.type='button';tr(b,key);b.addEventListener('click',fn);return b;
+  };
+  const launch=button('launch',open,'fnsThemeLaunch');launch.className='btn dim2';
+  document.getElementById('setT').after(launch);
+  const fields={}; const colors={}; const presets={};
+  let draft=null, editing=null, working=false, committing=false, epoch=0, rendered=null, installed=null;
+  let ui;
+  const defaultState=()=>({active:null,profiles:[]});
+  function stored(){
+    try{return C.normalizeState(db?.settings?.designTheme);}catch(_){return defaultState();}
+  }
+  function clone(t){return t===null?null:JSON.parse(JSON.stringify(t));}
+  function custom(){return draft || (draft=clone(C.presets.midnight));}
+  function safe(t){return t===null?null:C.normalizeTheme({...t,name:t.name?.trim()||L('custom')});}
+  function luminance(hex){
+    const c=hex.slice(1).match(/../g).map(s=>{const v=parseInt(s,16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+    return .2126*c[0]+.7152*c[1]+.0722*c[2];
+  }
+  function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+  function ink(hex){return contrast(hex,'#ffffff')>=contrast(hex,'#131020')?'#ffffff':'#131020';}
+  function css(k,v){if(v==null)root.style.removeProperty('--fns-design-'+k);else root.style.setProperty('--fns-design-'+k,v);}
+  const props=[...tones.map(t=>t==='onAccent'?'on-accent':t),'radius','scale','font','gap','row','scheme','photo','tint','board-pattern','note-ink','rules'];
+  function display(theme){
+    const t=safe(theme);rendered=t;root.toggleAttribute('data-fns-design-photo',!!t?.background);
+    if(!t){delete root.dataset.fnsDesign;delete root.dataset.fnsDensity;for(const k of props)css(k,null);}
+    else {
+      root.dataset.fnsDesign='custom';root.dataset.fnsDensity=t.density;
+      for(const k of tones)css(k==='onAccent'?'on-accent':k,t.colors[k]);
+      css('radius',t.radius+'px');css('scale',String(t.textScale/100));css('font',faces[t.font]);
+      css('gap',{compact:'6px',normal:'11px',roomy:'17px'}[t.density]);
+      css('row',{compact:'68px',normal:'84px',roomy:'106px'}[t.density]);
+      css('scheme',luminance(t.colors.base)>.34?'light':'dark');
+      css('photo',t.background?'url("'+t.background+'")':null);
+      css('tint',t.background?'rgba(0,0,0,'+t.overlay/100+')':'transparent');
+      css('note-ink',ink(t.colors.note));
+      css('rules','repeating-linear-gradient(to bottom,transparent 0 38px,color-mix(in srgb,var(--des-note) 82%,var(--fns-design-note-ink)) 38px 39px)');
+      const cell='color-mix(in srgb,'+t.colors.border+' 55%,transparent)';
+      css('board-pattern',t.texture==='dots'?'radial-gradient('+cell+' 1.1px,transparent 1.7px)':
+        t.texture==='grid'?'linear-gradient('+cell+' 1px,transparent 1px),linear-gradient(90deg,'+cell+' 1px,transparent 1px)':'none');
+    }
+    if(typeof applyThread==='function'&&db)applyThread();
+  }
+  function section(key,parent,wide=false){
+    const a=el('section',null,'dt-card'+(wide?' dt-wide':''));a.append(tr(el('h3'),key));parent.append(a);return a;
+  }
+  function setting(key,control,host){
+    const r=el('label',null,'dt-control');r.append(tr(el('span'),key),control);host.append(r);
+    return r;
+  }
+  function range(key,host){
+    const a=el('input');a.type='range';a.dataset.themeField=key;
+    [a.min,a.max,a.step]=ranges[key].slice(0,3);
+    const row=setting(key,a,host);const o=el('output');row.insertBefore(o,a);row.classList.add('dt-range');
+    fields[key]={input:a,out:o};
+    a.addEventListener('input',()=>{custom()[key]=Number(a.value);o.textContent=a.value+ranges[key][3];changed();});
+  }
+  function fileControl(id,type,accept,host,onFile){
+    const wrap=el('div',id,'dt-actions'),f=el('input');f.type='file';f.accept=accept;f.hidden=true;
+    const b=button(type,()=>f.click());wrap.append(b,f);host.append(wrap);
+    f.addEventListener('change',()=>{const file=f.files?.[0];f.value='';if(file)onFile(file);});return wrap;
+  }
+  function build(){
+    const d=el('dialog','fnsThemeDialog');d.setAttribute('aria-labelledby','fnsThemeTitle');
+    const head=el('div',null,'dt-head'),title=el('div');title.append(tr(el('span',null,'dt-kicker'),'launch'),tr(el('h2','fnsThemeTitle'),'title'));
+    head.append(title,button('cancel',discard,'fnsThemeCancel'));d.append(head);
+    const body=el('div',null,'dt-body');d.append(body);
+    const pre=section('presets',body,true),choices=el('div',null,'dt-presets');
+    pre.append(tr(el('p'),'subtitle'),choices);
+    presets.classic=button('classic',()=>{draft=null;refresh();},'fnsThemeClassic');
+    choices.append(presets.classic);
+    for(const key of Object.keys(C.presets)){
+      const b=button(key,()=>{draft=clone(C.presets[key]);refresh();});b.dataset.themePreset=key;presets[key]=b;choices.append(b);
+    }
+    const palette=section('palette',body), grid=el('div',null,'dt-palette');
+    palette.append(grid);const warn=tr(el('p',null,'dt-warning'),'badContrast');palette.append(warn);
+    for(const key of tones){
+      const a=el('input');a.type='color';a.dataset.themeColor=key;colors[key]=a;setting(key,a,grid);
+      a.addEventListener('input',()=>{custom().colors[key]=a.value;changed();});
+    }
+    const shape=section('layout',body);
+    for(const [key,options] of Object.entries(settings)){
+      const s=el('select');s.dataset.themeField=key;fields[key]={input:s};
+      for(const value of options){const o=tr(el('option'),value);o.value=value;s.append(o);}
+      s.addEventListener('change',()=>{custom()[key]=s.value;changed();});setting(key,s,shape);
+    }
+    for(const key of ['radius','textScale'])range(key,shape);
+    shape.append(tr(el('p'),'noteHint'));
+    const photo=section('wall',body), picture=el('div',null,'dt-backdrop-preview');photo.append(picture);
+    range('overlay',photo);
+    const pa=fileControl('fnsThemeBackground','choose','image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp',photo,loadPhoto);
+    const remove=button('remove',()=>{if(draft){draft.background=null;refresh();}});pa.append(remove);
+    const collection=section('profiles',body);
+    const name=el('input','fnsThemeName');name.type='text';name.maxLength=48;name.autocomplete='off';
+    name.addEventListener('input',()=>{custom().name=name.value;});
+    const saveLine=el('div',null,'dt-title-field');saveLine.append(name,button('saveProfile',saveProfile,'fnsThemeSaveProfile'));
+    const line=el('div',null,'dt-profile-line'), picker=el('select','fnsThemeProfiles');
+    picker.addEventListener('change',()=>{const p=editing.profiles.find(x=>x.id===picker.value);if(p){draft=clone(p.theme);refresh(p.id);}});
+    line.append(picker,button('removeProfile',removeProfile,'fnsThemeRemoveProfile'));collection.append(saveLine,line);
+    const transfer=section('transfer',body,true), media=el('div',null,'dt-actions');transfer.append(tr(el('p'),'transferHint'),media);
+    fileControl('fnsThemeImport','import','.json,.txt,.fns-theme,application/json,text/plain',media,loadTheme);
+    media.append(button('export',exportTheme,'fnsThemeExport'));
+    const foot=el('div',null,'dt-foot'),status=el('output','fnsThemeStatus');status.setAttribute('role','status');
+    const apply=button('apply',commit,'fnsThemeApply');
+    foot.append(status,apply);d.append(foot);
+    d.addEventListener('cancel',e=>{e.preventDefault();discard();});
+    d.addEventListener('close',()=>{if(editing)cancelState();});
+    document.body.append(d);
+    ui={d,warn,picture,remove,name,picker,status,apply};
+  }
+  function updateLabels(){
+    for(const [node,key] of words)node.textContent=L(key);
+    if(ui){ui.name.placeholder=L('themeName');ui.name.setAttribute('aria-label',L('themeName'));ui.picker.setAttribute('aria-label',L('profiles'));}
+  }
+  function notice(k){ui.status.textContent=k?L(k):'';}
+  function busy(on){
+    working=on;ui.apply.disabled=on;
+    document.getElementById('fnsThemeExport').disabled=on||!draft;
+    document.getElementById('fnsThemeSaveProfile').disabled=on;
+  }
+  function changed(){
+    try{display(draft);ui.warn.hidden=!draft||
+      Math.min(contrast(draft.colors.text,draft.colors.base),contrast(draft.colors.text,draft.colors.card),
+        contrast(draft.colors.text,draft.colors.panel),contrast(draft.colors.onAccent,draft.colors.accent))>=4.5;
+      const active=rendered&&!rendered.background?JSON.stringify(rendered):null;
+      for(const [key,b] of Object.entries(presets))b.setAttribute('aria-pressed',String(key==='classic'?!draft:
+        active!==null&&active===JSON.stringify(C.normalizeTheme(C.presets[key]))));
+      document.getElementById('fnsThemeExport').disabled=working||!draft;
+    }catch(_){notice('invalid');}
+  }
+  function refresh(id=''){
+    const t=draft||C.presets.midnight;
+    for(const key of tones)colors[key].value=t.colors[key];
+    for(const [key,f] of Object.entries(fields)){f.input.value=t[key];if(f.out)f.out.textContent=t[key]+ranges[key][3];}
+    ui.name.value=draft?.name||'';
+    ui.picture.style.backgroundImage=t.background?'url("'+t.background+'")':'none';ui.picture.hidden=!t.background;
+    ui.remove.disabled=!t.background;
+    ui.picker.replaceChildren(new Option(L('newProfile'),''));
+    for(const p of editing.profiles)ui.picker.add(new Option(p.name,p.id));
+    ui.picker.value=id;
+    document.getElementById('fnsThemeRemoveProfile').disabled=!ui.picker.value;
+    notice('');changed();
+  }
+  function open(){
+    if(!started||!db)return;
+    if(!ui)build();
+    editing=stored();draft=clone(editing.active);epoch++;
+    updateLabels();busy(false);refresh();
+    document.getElementById('themePanel').classList.remove('show');
+    if(!ui.d.open)ui.d.showModal();
+  }
+  function cancelState(){epoch++;editing=null;draft=null;display(stored().active);if(started)(document.body.classList.contains('inhub')?document.getElementById('themeBtnHub'):document.getElementById('navToggle'))?.focus({preventScroll:true});}
+  function discard(){if(!ui?.d.open)return false;if(committing)return true;cancelState();ui.d.close();return true;}
+  window.fnsWin.onBack(discard);
+  async function commit(){
+    if(working||!editing)return;
+    let active;
+    try{active=safe(draft);}catch(_){notice('invalid');return;}
+    const before=stored(), generation=epoch;
+    let updated;try{updated=C.normalizeState({active,profiles:editing.profiles});}catch(_){notice('tooMany');return;}
+    if(active===null&&!updated.profiles.length)delete db.settings.designTheme;else db.settings.designTheme=updated;
+    persistDb();busy(true);committing=true;
+    try{
+      await flushDb();
+      if(generation!==epoch)return;
+      editing=null;draft=null;installed=updated.active;display(installed);ui.d.close();
+    }catch(_){
+      if(generation!==epoch)return;
+      db.settings.designTheme=before;persistDb();notice('invalid');
+    }finally{committing=false;if(generation===epoch)busy(false);}
+  }
+  function saveProfile(){
+    if(working||!editing)return;
+    const name=ui.name.value.trim()||draft?.name||L('custom');
+    const p=editing.profiles.find(x=>x.name===name);
+    const id=p?.id||'theme-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));
+    try{
+      draft={...custom(),name};editing=C.saveProfile(editing,id,name,safe(draft));refresh(id);
+      if(!editing.profiles.some(x=>x.id===id))notice('tooMany');
+    }catch(_){notice('tooMany');}
+  }
+  function removeProfile(){
+    if(!editing||!ui.picker.value)return;
+    editing=C.removeProfile(editing,ui.picker.value);refresh();
+  }
+  async function loadPhoto(f){
+    if(working||!editing)return;
+    const g=epoch;busy(true);notice('pending');
+    let url;
+    try{
+      if(f.size>16*1024*1024||!(/^(?:image\/(?:png|jpeg|webp))$/.test(f.type)||(!f.type&&/\.(?:png|jpe?g|webp)$/i.test(f.name))))throw Error();
+      const source=C.sourceImageInfo(new Uint8Array(await f.slice(0,C.MAX_SOURCE_HEADER).arrayBuffer()));
+      if(!source || (f.type&&f.type!==source.mime))throw Error();
+      if(g!==epoch||!editing)return;
+      url=URL.createObjectURL(f);const image=new Image();
+      await new Promise((ok,no)=>{const timer=setTimeout(no,8000);image.onload=()=>{clearTimeout(timer);ok();};image.onerror=()=>{clearTimeout(timer);no();};image.src=url;});
+      const w=image.naturalWidth,h=image.naturalHeight;if(!w||!h||w*h>32e6)throw Error();
+      if(g!==epoch||!editing)return;
+      const cap=C.MAX_IMAGE_BYTES||320*1024;
+      for(const length of [1600,1200,900,650]){
+        const s=Math.min(1,length/Math.max(w,h)), canvas=el('canvas');
+        canvas.width=Math.max(1,Math.round(w*s));canvas.height=Math.max(1,Math.round(h*s));
+        const ctx=canvas.getContext('2d');ctx.fillStyle=custom().colors.base;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        for(const q of [.86,.73,.60]){
+          const bg=canvas.toDataURL('image/jpeg',q);
+          if(Math.floor((bg.length-23)*3/4)>cap)continue;
+          if(g!==epoch||!editing)return;
+          draft=safe({...custom(),background:bg});refresh();return;
+        }
+      }
+      throw Error();
+    }catch(_){if(g===epoch)notice('invalid');}
+    finally{if(url)URL.revokeObjectURL(url);if(g===epoch)busy(false);}
+  }
+  function unwrap(text){
+    const clean=text.replace(/^\uFEFF/,'').trim();
+    return /^FNS Theme\r?\n/.test(clean)?clean.replace(/^FNS Theme\r?\n/,'').trim():clean;
+  }
+  async function loadTheme(file){
+    if(working||!editing)return;
+    const g=epoch;busy(true);notice('pending');
+    try{
+      if(!file.size||file.size>524288)throw Error();
+      const value=C.parseTheme(unwrap(await file.text()));
+      if(g!==epoch||!editing)return;
+      draft=value;refresh();
+    }catch(_){if(g===epoch)notice('invalid');}
+    finally{if(g===epoch)busy(false);}
+  }
+  async function exportTheme(){
+    if(working||!editing)return;
+    const g=epoch;busy(true);
+    try{
+      // The portable theme is data, never script or CSS. TXT uses the same
+      // save dialog on all three native hosts; browser mode gets raw JSON.
+      const text=JSON.stringify(JSON.parse(C.serializeTheme(draft)));
+      if(new Blob([text]).size>500000)throw Error();
+      if(window.fnsWin.native){
+        const html='<pre>'+text.replace(/[&<>]/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[t]))+'</pre>';
+        await window.fnsWin.export('FNS.fns-theme',{title:'FNS Theme',notes:[{html}]},'txt');
+      }else{
+        const a=el('a'),url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+        a.href=url;a.download='FNS.fns-theme.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+      }
+    }catch(_){if(g===epoch)notice('invalid');}
+    finally{if(g===epoch)busy(false);}
+  }
+  window.fnsDesign=Object.freeze({
+    refresh(){updateLabels();if(db){installed=stored().active;display(installed);}},
+    thread(){return rendered?.colors.thread||null;},
+    browserPalette(){const c=installed?.colors;return c?[c.base,c.panel,c.accent]:['','',''];}
+  });
+  const locale=new MutationObserver(updateLabels);
+  locale.observe(root,{attributes:true,attributeFilter:['lang']});
 })();
 
 </script>

@@ -104,7 +104,10 @@ def verify(path, msvc=False):
         require(leaves[10, rid] == expected, 'WebView2 ' + name)
     ui = (ASSETS / 'index.html').read_bytes()
     require(ui in data, 'embedded interface differs from assets/index.html')
-    require(len(ui.decode('utf-8').encode('utf-16le')) < 2 * 1024 * 1024, 'HTML exceeds NavigateToString limit')
+    require(len(ui) < 2 * 1024 * 1024, 'HTML exceeds the shared UTF-8 bundle budget')
+    # The origin must be in the executable in addition to the UI itself.
+    # This static check cannot emulate WebView2 URL interception.
+    require(b'https://workspace.fns.invalid/index.html' in data, 'trusted local document URL absent')
     if not msvc:
         loader = (ASSETS / 'windows' / 'WebView2Loader.dll').read_bytes()
         require(hashlib.sha256(loader).hexdigest() == LOADER_SHA256, 'unexpected SDK loader')

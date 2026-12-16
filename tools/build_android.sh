@@ -28,13 +28,13 @@ cp -a "$PROJ/licenses" "$WORK/assetroot/"
 MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
-if [[ "${FNS_ANDROID_MOBILE_PREVIEW:-}" == 1 ]]; then
+if [[ "${FNS_ANDROID_DESIGN_PREVIEW:-}" == 1 ]]; then
   # Separate only when the previous Preview signer is unavailable. An
   # ordinary update must use the previous package and its original key.
-  sed 's/android:label="@string\/app_name"/android:label="FNS 2.4"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  sed 's/android:label="@string\/app_name"/android:label="FNS 2.5"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
   MANIFEST="$WORK/AndroidManifest.xml"
-  LINK+=(--rename-manifest-package org.fnsvault.fns.mobilepreview --custom-package org.fnsvault.fns)
-  NAME="FNS-Mobile-Preview"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.designpreview --custom-package org.fnsvault.fns)
+  NAME="FNS-Design-Preview"
 elif [[ "${FNS_ANDROID_PREVIEW:-}" == 1 ]]; then
   # A separate package preserves every existing installation and workspace.
   # ABI symbols and activity names remain the canonical Java package.

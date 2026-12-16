@@ -268,6 +268,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:mobile-board.css -->
 <!-- include:mobile-shell.css -->
 <!-- include:mobile-utility.css -->
+<!-- include:design.css -->
 @FNS_MASCOT_CSS@
 </style>
 </head>
@@ -664,7 +665,7 @@ if(FNS_NATIVE){
   window.fnsWin.onWindowFocus(()=>{winFocused=true;applyAppearance();});
 }
 function applyTheme(){const t=db.theme||{};const c1=t.b1||DEF_THEME.b1,c2=t.b2||DEF_THEME.b2,c3=t.b3||DEF_THEME.b3;b1El.style.background=c1;b2El.style.background=c2;b3El.style.background=c3;const rs=document.documentElement.style;rs.setProperty('--c1',c1);rs.setProperty('--c2',c2);rs.setProperty('--c3',c3);}
-function threadColor(){return (db.theme&&db.theme.thread)||DEF_THREAD;}
+function threadColor(){return window.fnsDesign?.thread()||(db.theme&&db.theme.thread)||DEF_THREAD;}
 function applyThread(){const c=threadColor();document.documentElement.style.setProperty('--threadGlow',c+'55');if(state.id){drawLinks();board.querySelectorAll('.note').forEach(el=>el.__dml&&el.__dml());}if(hub.style.display!=='none')drawHubLinks();}
 function syncSwatches(){const t=db.theme||{};sw1.style.background=t.b1||DEF_THEME.b1;sw2.style.background=t.b2||DEF_THEME.b2;sw3.style.background=t.b3||DEF_THEME.b3;swThread.style.background=threadColor();}
 
@@ -1029,6 +1030,8 @@ function applyFocusPaper(n){
   const bg=n.tplCustom||tpl.bg;
   const showLines=n.paperLines!==false;
   if(nfLinesChk)nfLinesChk.checked=showLines;
+  nfPaper.toggleAttribute('data-fns-default-paper',!n.tplCustom&&(!n.tpl||n.tpl==='purple'));
+  nfPaper.toggleAttribute('data-fns-paper-lines',showLines);
   const LINE_H=39; /* = #nfEditor font-size(26px) * line-height(1.5), so ruling matches text rows */
   const lineLayer=showLines?'repeating-linear-gradient(to bottom,transparent,transparent '+(LINE_H-1)+'px,'+tpl.lines+' '+(LINE_H-1)+'px,'+tpl.lines+' '+LINE_H+'px)':'';
   nfPaper.style.background=showLines?lineLayer+','+bg:bg;
@@ -1398,6 +1401,7 @@ async function boot(){
   hub.style.display='flex';
   applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
   window.fnsFont?.refresh();
+  window.fnsDesign?.refresh();
   stabilizeButtons();
   if(!db.settings.lang){langPick.classList.add('show');}
   else{maybeAskTrain();}
@@ -1431,6 +1435,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().then(()=>{
 <!-- include:mobile-editor.js -->
 <!-- include:mobile-shell.js -->
 <!-- include:mobile-utility.js -->
+<!-- include:theme-core.js -->
+<!-- include:design.js -->
 </script>
 
 <script>
