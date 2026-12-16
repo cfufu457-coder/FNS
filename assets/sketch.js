@@ -146,6 +146,7 @@
     select:'M5 3l14 10-7 1-3 6z',
     pen:'M4 20l5.5-1.6L20 8l-4-4L5.5 14.5 4 20zM13.5 6.5l4 4',
     line:'M5 19L19 5',rect:'M4 5h16v14H4z',ellipse:'M12 5c5.1 0 9 2.8 9 7s-3.9 7-9 7-9-2.8-9-7 3.9-7 9-7z',
+    dropper:'M14 5l5 5m-8 1 4 4M17 3l4 4-2 2-1 4-8 8H5v-5l8-8 4-1 2-2',
     erase:'M3.8 13.5L12 4.7a2 2 0 0 1 2.8-.1l5.2 4.8a2 2 0 0 1 .1 2.8L12 21H8l-4-3.8a2.5 2.5 0 0 1-.2-3.7zM8 9l8 7M12 21h9',
     undo:'M9 7l-4 4 4 4M5 11h10a4 4 0 0 1 0 8h-2',
     redo:'M15 7l4 4-4 4M19 11H9a4 4 0 0 0 0 8h2',
@@ -153,9 +154,9 @@
     brush:'M16 3 21 8 11 18 5 19 6 13ZM13 6l5 5M3 21h8',layers:'M12 3 22 9l-10 6L2 9l10-6ZM2 13l10 6 10-6M2 17l10 6 10-6',tool:'M4 20l5-1L20 8l-4-4L5 15zM12 20h8',close:'M6 6l12 12M18 6L6 18'
   };
   const labels={
-    ru:{tools:'Рисование',hand:'Рука',select:'Выбрать и двигать',pen:'Перо',line:'Линия',rect:'Прямоугольник',ellipse:'Эллипс',erase:'Ластик',
+    ru:{tools:'Рисование',hand:'Рука',select:'Выбрать и двигать',pen:'Перо',line:'Линия',rect:'Прямоугольник',ellipse:'Эллипс',erase:'Ластик',dropper:'Пипетка: цвет рисунка',dropperMiss:'Здесь нет видимого рисунка.',dropperColor:'Цвет рисунка:',mirror:'Зеркальное перо',mirrorHint:'Отражает мазок относительно центра холста в момент включения.',mirrorLimit:'У края доски зеркальный штрих не помещается.',
       undo:'Отменить рисование',redo:'Вернуть рисование',fit:'Показать рисунки',color:'Цвет линии',width:'Толщина линии',limit:'Лимит рисунков на доске достигнут.',show:'Инструменты рисования',close:'Свернуть рисование',brush:'Настройки кисти',solid:'Перо',marker:'Маркер',pencil:'Карандаш',opacity:'Непрозрачность',stabilizer:'Стабилизация',pressure:'Нажим пера',fill:'Заливка фигур',brushImport:'Открыть ABR…',brushHeading:'Кисти',brushDefault:'Кисть FNS',tip:'Форма кончика',round:'Круглый',flat:'Плоский',square:'Квадратный',brushOk:'Настройки кисти загружены.',brushError:'Нужен поддерживаемый локальный файл кистей ABR до 16 МиБ.',abrTip:'Кончики кистей ABR',abrBrush:'Кисть',abrReady:'Кистей загружено:',abrLimited:'Показано наконечников:',abrSkipped:'Пропущено:',abrHint:'Импорт растровых кончиков. Динамика и эффекты Photoshop не переносятся.',spacing:'Интервал отпечатков',layers:'Слои',baseLayer:'Основа',layer:'Слой',layerName:'Название слоя',addLayer:'Добавить слой',hideLayer:'Скрыть слой',showLayer:'Показать слой',raiseLayer:'Слой выше',lowerLayer:'Слой ниже',layerHidden:'Покажи слой, чтобы рисовать на нём.'},
-    en:{tools:'Drawing',hand:'Hand',select:'Select and move',pen:'Pen',line:'Line',rect:'Rectangle',ellipse:'Ellipse',erase:'Eraser',
+    en:{tools:'Drawing',hand:'Hand',select:'Select and move',pen:'Pen',line:'Line',rect:'Rectangle',ellipse:'Ellipse',erase:'Eraser',dropper:'Eyedropper: drawing colour',dropperMiss:'No visible drawing here.',dropperColor:'Drawing colour:',mirror:'Mirror pen',mirrorHint:'Mirrors strokes around the canvas centre when turned on.',mirrorLimit:'The mirrored stroke does not fit at this board edge.',
       undo:'Undo drawing',redo:'Redo drawing',fit:'Fit drawings',color:'Stroke colour',width:'Stroke width',limit:'Drawing limit reached.',show:'Drawing tools',close:'Collapse drawing',brush:'Brush settings',solid:'Pen',marker:'Marker',pencil:'Pencil',opacity:'Opacity',stabilizer:'Stabilizer',pressure:'Pen pressure',fill:'Fill shapes',brushImport:'Open ABR…',brushHeading:'Brushes',brushDefault:'FNS Brush',tip:'Tip shape',round:'Round',flat:'Flat',square:'Square',brushOk:'Brush settings loaded.',brushError:'Choose a supported local ABR brush file up to 16 MiB.',abrTip:'ABR brush tips',abrBrush:'Brush',abrReady:'Brushes loaded:',abrLimited:'Tips shown:',abrSkipped:'Skipped:',abrHint:'Imports sampled tips only. Photoshop dynamics and effects are not copied.',spacing:'Stamp spacing',layers:'Layers',baseLayer:'Base',layer:'Layer',layerName:'Layer name',addLayer:'Add layer',hideLayer:'Hide layer',showLayer:'Show layer',raiseLayer:'Raise layer',lowerLayer:'Lower layer',layerHidden:'Show the layer to draw on it.'}
   };
   const L=k=>(labels[document.documentElement.lang]||labels.en)[k]||k;
@@ -163,12 +164,15 @@
   const existing=svgEl('g'), preview=svgEl('g'), highlight=svgEl('g');
   layer.append(existing,preview,highlight);
   svg.after(layer);
+  const mirrorGuide=document.createElement('div');mirrorGuide.id='fnsSketchMirrorAxis';
+  mirrorGuide.setAttribute('aria-hidden','true');mirrorGuide.hidden=true;wrap.append(mirrorGuide);
   const dock=document.createElement('div'), status=document.createElement('span'), row=document.createElement('div');
   dock.id='fnsSketchTools';dock.setAttribute('role','toolbar');dock.hidden=true;
   dock.addEventListener('pointerdown', e=>e.stopPropagation());
   row.id='fnsSketchMainTools';row.className='sketch-tool-row';
   status.className='sketch-status';status.setAttribute('role','status');
   let active='hand', expanded=false, selected=-1, pen=null, activeBoard=null, history=[], future=[], layerId=0, drawn=[];
+  let mirrorX=null, pickEpoch=0, dropperReturn='pen';
   const btns={};
   function icon(key){
     const node=svgEl('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});
@@ -195,6 +199,7 @@
   const toggle=button('tool',()=>{expanded=!expanded;if(!expanded)setMode('hand');sync();},dock);
   toggle.append(document.createElement('span'));
   for(const key of ['hand','select','pen','line','rect','ellipse','erase'])button(key,()=>setMode(active===key?'hand':key));
+  button('dropper',toggleDropper).setAttribute('aria-keyshortcuts','I');
   button('undo',()=>undo());button('redo',()=>redo());button('fit',()=>fit());
   const color=document.createElement('input');color.type='color';color.value='#ffd27e';color.id='fnsSketchColor';
   const width=document.createElement('input');width.type='range';width.min='1';width.max='32';width.value='4';width.id='fnsSketchWidth';
@@ -214,7 +219,15 @@
   const brush=makeField('Brush','select'),opacity=makeField('Opacity','range',{min:10,max:100,value:100}),
     stabilizer=makeField('Stabilizer','range',{min:0,max:85,value:20}),
     pressure=makeField('Pressure','checkbox',{checked:true}),fill=makeField('Fill','checkbox'),
-    tip=makeField('Tip','select'),spacing=makeField('Spacing','range',{min:5,max:200,value:DEFAULT_SPACING});
+    tip=makeField('Tip','select'),spacing=makeField('Spacing','range',{min:5,max:200,value:DEFAULT_SPACING}),
+    mirror=makeField('Mirror','checkbox');
+  mirror.addEventListener('change',()=>{
+    cancelGesture();
+    const r=wrap.getBoundingClientRect();
+    mirrorX=mirror.checked?clamp(toBoard({clientX:r.left+r.width/2,clientY:r.top})[0]):null;
+    if(mirror.checked)setMode('pen');
+    else positionMirrorAxis();
+  });
   const header=document.createElement('header'), brushHeading=document.createElement('span');
   brushHeading.id='fnsSketchBrushHeading';
   const importer=document.createElement('button');importer.type='button';importer.id='fnsSketchBrushImport';
@@ -225,7 +238,7 @@
   pack.setAttribute('aria-labelledby',packTitle.id);pack.append(packTitle,tips);
   const brushProps=document.createElement('div');brushProps.id='fnsSketchBrushProps';
   const fieldLabels={};
-  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,spacing})){
+  for(const [key,n] of Object.entries({brush,opacity,stabilizer,pressure,tip,fill,spacing,mirror})){
     const label=document.createElement('label'),text=document.createElement('span');
     label.append(text,n);brushProps.append(label);fieldLabels[key]=text;
   }
@@ -363,6 +376,7 @@
     for(const [key,b] of Object.entries(btns))if(key!=='tool'){b.title=L(key);b.setAttribute('aria-label',L(key));}
     color.setAttribute('aria-label',L('color'));width.setAttribute('aria-label',L('width'));
     for(const [key,el] of Object.entries(fieldLabels))el.textContent=L(key);
+    mirror.title=L('mirrorHint');
     for(const opt of brush.options)opt.textContent=L(opt===abrOption?'abrTip':opt.value);
     for(const opt of tip.options)opt.textContent=L(opt.value);
     importer.textContent=L('brushImport');importer.title=L('abrHint');brushHeading.textContent=L('brushHeading');
@@ -384,13 +398,13 @@
       layerSelect.value=String(layerId);layerName.value=list[i]?.name||'';
       layerAdd.disabled=list.length>=MAX_LAYERS;raise.disabled=i<0||i+1>=list.length;lower.disabled=i<=0;
     }
-    for(const key of ['hand','select','pen','line','rect','ellipse','erase'])
+    for(const key of ['hand','select','pen','line','rect','ellipse','erase','dropper'])
       btns[key].setAttribute('aria-pressed',String(active===key));
     btns.undo.disabled=!history.length;btns.redo.disabled=!future.length;
     btns.fit.disabled=!strokes().length;
     wrap.classList.toggle('sketch-engaged',active!=='hand'&&!!activeBoard);
     wrap.dataset.sketchMode=active;
-    labelTools();
+    positionMirrorAxis();labelTools();
   }
   let stampCache=new WeakMap(),previewFrame=0;
   function stampRaster(s,useCache){
@@ -422,10 +436,15 @@
     return image;
   }
   function repaintPreview(s){
-    if(!s.stamp){preview.replaceChildren(node(s,false));return;}
+    const paint=()=>{
+      const reflected=mirrorStroke(s,pen?.mirrorX), a=node(s,false);
+      if(reflected)preview.replaceChildren(a,node(reflected,false));
+      else preview.replaceChildren(a);
+    };
+    if(!s.stamp){paint();return;}
     if(!previewFrame)previewFrame=requestAnimationFrame(()=>{
       previewFrame=0;
-      if(pen?.stroke===s)preview.replaceChildren(node(s,false));
+      if(pen?.stroke===s)paint();
     });
   }
   function node(s,useCache=true){
@@ -486,6 +505,11 @@
     existing.replaceChildren(...indexes.map(i=>drawn[i]));
     drawSelection(list);
   }
+  function positionMirrorAxis(){
+    const x=mirrorX===null?NaN:panX+mirrorX*zoom;
+    mirrorGuide.hidden=active!=='pen'||!!focusNote||!(x>=0&&x<=wrap.clientWidth);
+    if(!mirrorGuide.hidden)mirrorGuide.style.left=x+'px';
+  }
   function size(){
     // Board transforms change on every pan. Don't resize the SVG unless the canvas grew.
     for(const k of ['width','height']){
@@ -498,11 +522,13 @@
     if(activeBoard!==b){
       if(pen)end(null,true);
       activeBoard=b;history=[];future=[];expanded=false;selected=-1;layerId=0;active='hand';status.textContent='';stampCache=new WeakMap();
+      mirror.checked=false;mirrorX=null;pickEpoch++;
       render();sync();
     }
-    size();
+    size();positionMirrorAxis();
   }
   function setMode(key){
+    pickEpoch++;
     if(pen)end(null,true);
     if(!activeBoard)return;
     if(key!=='hand')expanded=true;
@@ -553,6 +579,79 @@
   }
   const clamp=x=>Math.round(Math.max(0,Math.min(MAX_COORD,x)));
   const point=e=>toBoard(e).map(clamp);
+  const validReflection=(p,axis)=>axis===null||(2*axis-p[0]>=0&&2*axis-p[0]<=MAX_COORD);
+  const mirroredMasks=new WeakMap();
+  function mirrorMask(mask){
+    let reflected=mirroredMasks.get(mask);
+    if(!reflected){
+      const {w,h,a}=mask,bytes=atob(a);
+      let flip='';
+      for(let y=0;y<h;y++)for(let x=w-1;x>=0;x--)flip+=bytes[y*w+x];
+      reflected=Object.freeze({w,h,a:btoa(flip)});
+      mirroredMasks.set(mask,reflected);
+    }
+    return reflected;
+  }
+  function mirrorStroke(s,axis=null){
+    if(axis===null)return null;
+    const stamp=s.stamp?mirrorMask(s.stamp):null;
+    if((!stamp||stamp.a===s.stamp.a)&&s.points.every(p=>p[0]===axis))return null;
+    const result={...s,points:s.points.map(([x,y])=>[2*axis-x,y])};
+    if(stamp)result.stamp=stamp;
+    if(s.pressure)result.pressure=s.pressure.slice();
+    return result;
+  }
+  function toggleDropper(){
+    if(active==='dropper'){setMode(dropperReturn);return;}
+    dropperReturn=active==='hand'?'pen':active;
+    setMode('dropper');
+  }
+  let sampleContext=null;
+  async function maskHit(s,p,isCurrent){
+    // Sample the same decoded PNG that the SVG paints. Its rectangular box
+    // is not a hit: an empty stamp hole must reveal an earlier drawing.
+    const a=stampRaster(s,true);
+    if(!a||p[0]<a.x||p[0]>=a.x+a.width||p[1]<a.y||p[1]>=a.y+a.height)return false;
+    try{
+      const image=new Image();image.src=a.href;await image.decode();
+      if(!isCurrent())return false;
+      if(!sampleContext){
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+        sampleContext=canvas.getContext('2d',{willReadFrequently:true});
+      }
+      if(!sampleContext)return false;
+      const x=Math.floor((p[0]-a.x)*image.naturalWidth/a.width),y=Math.floor((p[1]-a.y)*image.naturalHeight/a.height);
+      sampleContext.clearRect(0,0,1,1);
+      sampleContext.drawImage(image,x,y,1,1,0,0,1,1);
+      return sampleContext.getImageData(0,0,1,1).data[3]>0;
+    }catch(_){return false;}
+  }
+  function vectorHit(element,p){
+    if(!element)return false;
+    const point=new DOMPoint(p[0],p[1]);
+    const shapes=element.tagName==='g'?element.children:[element];
+    for(const shape of shapes){
+      const style=getComputedStyle(shape);
+      if((style.fill!=='none'&&shape.isPointInFill?.(point))||
+         (style.stroke!=='none'&&shape.isPointInStroke?.(point)))return true;
+    }
+    return false;
+  }
+  async function pickDrawingColor(p,covered){
+    const epoch=++pickEpoch,b=activeBoard,list=b.sketch,arr=list||[];
+    const isCurrent=()=>epoch===pickEpoch&&active==='dropper'&&activeBoard===b&&b.sketch===list&&!focusNote;
+    const elements=new Map(arr.map((s,i)=>[s,drawn[i]]));
+    if(!covered)for(const s of visibleSketch(b).reverse()){
+      const r=bounds([s]);
+      if(p[0]<r.x||p[0]>r.r||p[1]<r.y||p[1]>r.b)continue;
+      const hit=s.stamp?await maskHit(s,p,isCurrent):vectorHit(elements.get(s),p);
+      if(!isCurrent())return;
+      if(!hit)continue;
+      color.value=s.color;setMode(dropperReturn);
+      status.textContent=L('dropperColor')+' '+s.color.toUpperCase();return;
+    }
+    if(isCurrent())status.textContent=L('dropperMiss');
+  }
   function distance(a,b,p){
     const dx=b[0]-a[0],dy=b[1]-a[1],m=dx*dx+dy*dy;
     const u=m?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/m)):0;
@@ -592,11 +691,20 @@
   function start(e){
     if(ignore(e)||e.button!==0)return;
     take(e);if(pen)return;
+    if(active==='dropper'){
+      pickEpoch++;
+      pen={id:e.pointerId,mode:'dropper',client:[e.clientX,e.clientY],covered:!!e.target.closest('.note')};
+      try{wrap.setPointerCapture(e.pointerId);}catch(_){}
+      return;
+    }
     if(!canSee(layerId)){status.textContent=L('layerHidden');return;}
     const p=point(e),arr=strokes();
     const room=MAX_POINTS-arr.reduce((n,s)=>n+s.points.length,0);
-    if(kinds.has(active)&&(arr.length>=MAX_STROKES||room<(active==='pen'?1:2))){status.textContent=L('limit');return;}
-    pen={id:e.pointerId,mode:active,old:arr,start:p,last:p,list:arr,stroke:null,limit:Math.min(MAX_STROKE_POINTS,room)};
+    const axis=active==='pen'?mirrorX:null,copies=axis===null?1:2;
+    if(!validReflection(p,axis)){status.textContent=L('mirrorLimit');return;}
+    if(kinds.has(active)&&(arr.length+copies>MAX_STROKES||room<copies*(active==='pen'?1:2))){status.textContent=L('limit');return;}
+    pen={id:e.pointerId,mode:active,old:arr,start:p,last:p,list:arr,stroke:null,
+      mirrorX:axis,limit:Math.min(MAX_STROKE_POINTS,Math.floor(room/copies))};
     if(kinds.has(active)){
       const sample={type:active,color:color.value.toLowerCase(),width:Number(width.value),points:active==='pen'?[p]:[p,p]};
       if(layerId)sample.layer=layerId;
@@ -638,7 +746,12 @@
   const penForce=e=>integer(Math.round(e.pressure*100),1,100)?Math.round(e.pressure*100):50;
   function drag(e,final=false){
     if(!pen||e.pointerId!==pen.id)return;
-    take(e);let p=point(e);
+    take(e);
+    if(pen.mode==='dropper'){
+      if(Math.hypot(e.clientX-pen.client[0],e.clientY-pen.client[1])>9)pen.moved=true;
+      return;
+    }
+    let p=point(e);
     if(pen.mode==='erase'){eraseAt(p);return;}
     if(pen.mode==='select'){
       if(pen.index<0)return;
@@ -659,6 +772,7 @@
         p=last.map((n,i)=>clamp(n+(p[i]-n)*mix));
       }
       if(Math.hypot(p[0]-last[0],p[1]-last[1])<Math.max(1,1.5/zoom))return;
+      if(!validReflection(p,pen.mirrorX)){status.textContent=L('mirrorLimit');return;}
       pen.stroke.points.push(p);
       if(pen.stroke.pressure)pen.stroke.pressure.push(final&&e.pressure===0?pen.stroke.pressure.at(-1):penForce(e));
     }else pen.stroke.points[1]=p;
@@ -671,6 +785,10 @@
     if(previewFrame){cancelAnimationFrame(previewFrame);previewFrame=0;}
     try{if(wrap.hasPointerCapture(last.id))wrap.releasePointerCapture(last.id);}catch(_){}
     preview.replaceChildren();
+    if(last.mode==='dropper'){
+      if(!abort&&!last.moved&&e)void pickDrawingColor(toBoard(e),last.covered);
+      return;
+    }
     if(last.mode==='select'&&last.index>=0){
       drawn[last.index]?.removeAttribute('transform');highlight.removeAttribute('transform');
       if(!abort&&(last.dx||last.dy)){
@@ -680,10 +798,13 @@
       }
     }
     if(abort){if(last.mode==='erase'&&last.list!==last.old)render();return;}
-    if(last.stroke)last.list=[...last.old,last.stroke];
+    if(last.stroke){
+      const reflected=mirrorStroke(last.stroke,last.mirrorX);
+      last.list=reflected?[...last.old,last.stroke,reflected]:[...last.old,last.stroke];
+    }
     record(last.old,last.list,last.index);
   }
-  function cancelGesture(){if(pen)end(null,true);}
+  function cancelGesture(){pickEpoch++;if(pen)end(null,true);}
   // The wrap's pinch recognizer runs first and takes over multi-touch input.
   wrap.addEventListener('pointerdown',start,{capture:true,passive:false});
   document.addEventListener('pointermove',drag,{capture:true,passive:false});
@@ -691,6 +812,7 @@
   document.addEventListener('pointercancel',e=>end(e,true),{capture:true,passive:false});
   wrap.addEventListener('lostpointercapture',e=>{if(e.target===wrap)end(e,true);});
   window.addEventListener('blur',cancelGesture);
+  window.addEventListener('resize',positionMirrorAxis);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture();});
   linkBtn.addEventListener('click',()=>{if(linkMode&&active!=='hand')setMode('hand');});
   document.addEventListener('dblclick',e=>{if(!ignore(e))take(e);},true);
@@ -714,8 +836,8 @@
     if((e.key==='Delete'||e.key==='Backspace')&&active==='select'&&selected>=0){
       e.preventDefault();cancelGesture();const arr=strokes();record(arr,arr.filter((_,i)=>i!==selected));return;
     }
-    const key={KeyV:'select',KeyH:'hand',KeyP:'pen',KeyL:'line',KeyR:'rect',KeyO:'ellipse',KeyE:'erase'}[e.code];
-    if(key){e.preventDefault();setMode(key);}
+    const key={KeyV:'select',KeyH:'hand',KeyP:'pen',KeyL:'line',KeyR:'rect',KeyO:'ellipse',KeyE:'erase',KeyI:'dropper'}[e.code];
+    if(key){e.preventDefault();if(key==='dropper')toggleDropper();else setMode(key);}
   },true);
   new MutationObserver(updateBoard).observe(document.body,{attributes:true,attributeFilter:['class']});
   new MutationObserver(updateBoard).observe(board,{attributes:true,attributeFilter:['style'],childList:true});

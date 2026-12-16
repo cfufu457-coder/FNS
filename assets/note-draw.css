@@ -62,3 +62,97 @@ body.atlas #fnsNoteDrawCursor[data-pen=true]{background:#171923}
 #fnsNoteDrawShape{background:var(--des-card,#232732);color:var(--des-text,#f5f6f9);border:1px solid var(--des-border,#3b4150);border-radius:7px;min-height:32px;max-width:100%}
 body.atlas #fnsNoteDrawDialog [hidden]{display:none!important}
 body.atlas #fnsNoteDrawDialog button{touch-action:manipulation}
+
+/* Advanced drawing controls are a quiet row of disclosures, not extra
+   permanent toolbars. An open section flows at full width in tab order. */
+body.atlas #fnsNoteDrawAdvanced{
+ display:flex;flex-flow:row wrap;align-items:flex-start;gap:6px;min-width:0
+}
+body.atlas #fnsNoteDrawExtraTools:empty{display:none}
+body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawExtraTools:not(:empty){display:contents}
+body.atlas #fnsNoteDrawDialog :is(#fnsNoteDrawSelectionBox,#fnsNoteDrawFilterBox,#fnsNoteDrawAdvanced #fnsNoteDrawLayerBox){
+ min-width:0;padding:0;border:1px solid var(--at-border);border-radius:8px;
+ background:var(--at-raised)
+}
+body.atlas #fnsNoteDrawAdvanced details{
+ box-sizing:border-box;flex:1 1 calc(var(--fns-fold-basis,76px) * var(--des-scale,1));max-width:100%
+}
+body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawSelectionBox{--fns-fold-basis:94px}
+body.atlas #fnsNoteDrawAdvanced details[open]{flex:1 0 100%;background:transparent}
+body.atlas #fnsNoteDrawDialog :is(#fnsNoteDrawSelectionBox,#fnsNoteDrawFilterBox,#fnsNoteDrawAdvanced #fnsNoteDrawLayerBox)>summary{
+ box-sizing:border-box;min-height:44px;padding:12px 9px;
+ cursor:pointer;border-radius:inherit;font-weight:650;line-height:1.35;overflow-wrap:anywhere;
+ list-style-position:inside
+}
+body.atlas #fnsNoteDrawDialog :is(#fnsNoteDrawSelectionBox,#fnsNoteDrawFilterBox,#fnsNoteDrawAdvanced #fnsNoteDrawLayerBox)>summary:hover{
+ background:var(--at-hover)
+}
+body.atlas #fnsNoteDrawDialog :is(#fnsNoteDrawSelectionBox,#fnsNoteDrawFilterBox,#fnsNoteDrawAdvanced #fnsNoteDrawLayerBox)[open]>summary{
+ border-bottom:1px solid var(--at-border);border-bottom-left-radius:0;border-bottom-right-radius:0
+}
+body.atlas #fnsNoteDrawSelectionBox:has(#fnsNoteDrawSelectionTools [aria-pressed=true]){
+ border-color:var(--at-sun)
+}
+body.atlas #fnsNoteDrawDialog :is(summary,select):focus-visible{
+ outline:2px solid var(--at-sun);outline-offset:1px
+}
+body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawLayerTools{padding:7px 8px}
+body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawLayerTools>select,
+body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawLayerTools label>select{min-height:40px}
+
+body.atlas #fnsNoteDrawSelectionTools{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;
+ min-width:0;padding:7px 8px
+}
+body.atlas #fnsNoteDrawSelectionTools button{min-width:0}
+body.atlas #fnsNoteDrawSelectionActions{
+ display:grid;grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(85px,100%),1fr));
+ gap:6px;min-width:0;padding-top:6px;border-top:1px solid var(--at-border)
+}
+body.atlas #fnsNoteDrawSelectionActions button:disabled{opacity:.52}
+body.atlas #fnsNoteDrawSelectionBox[open] #fnsNoteDrawSelectClear:not(:disabled):hover{
+ border-color:var(--at-warn,var(--at-sun))
+}
+
+body.atlas #fnsNoteDrawFilterTools{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:6px 10px;
+ min-width:0;padding:7px 8px
+}
+body.atlas #fnsNoteDrawFilterTools>label{
+ display:flex;flex-wrap:wrap;min-width:0;min-height:40px;
+ overflow-wrap:anywhere
+}
+body.atlas #fnsNoteDrawFilterTools #fnsNoteDrawEffect{
+ width:100%;min-width:0;min-height:40px;padding:4px;font:inherit;
+ color:var(--at-ink);background:var(--at-raised);border:1px solid var(--at-border);
+ border-radius:7px
+}
+body.atlas #fnsNoteDrawFilterTools #fnsNoteDrawEffectAmount{
+ width:auto;min-width:44px;max-width:100%;flex:1 1 54px;margin:0
+}
+body.atlas #fnsNoteDrawFilterTools output{min-width:3ch;font-variant-numeric:tabular-nums}
+body.atlas #fnsNoteDrawFilterTools>p{grid-column:1/-1}
+body.atlas #fnsNoteDrawFilterTools #fnsNoteDrawEffectApply:not(:disabled){
+ border-color:var(--at-sun)
+}
+@media(any-pointer:coarse){
+ body.atlas #fnsNoteDrawDialog :is(#fnsNoteDrawEffect,#fnsNoteDrawFilterTools>label){min-height:44px}
+ body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawLayerTools>select,
+ body.atlas #fnsNoteDrawAdvanced #fnsNoteDrawLayerTools label>select{min-height:44px}
+}
+@media(max-width:380px){
+ body.atlas #fnsNoteDrawDialog :is(#fnsNoteDrawSelectionBox,#fnsNoteDrawFilterBox,#fnsNoteDrawAdvanced #fnsNoteDrawLayerBox)>summary{padding-inline:7px}
+ body.atlas #fnsNoteDrawSelectionTools,body.atlas #fnsNoteDrawFilterTools{gap:5px;padding:6px}
+ body.atlas #fnsNoteDrawSelectionTools>button{padding-inline:4px}
+ body.atlas #fnsNoteDrawSelectionActions{gap:5px}
+}
+
+/* Non-interactive overlay stays aligned with the canvas even while scrolled. */
+body.atlas #fnsNoteDrawStage #fnsNoteDrawSelectionOverlay{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+body.atlas #fnsNoteDrawSelectionOverlay path{fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+body.atlas #fnsNoteDrawSelectionOverlay .fns-selection-outline-shadow{stroke:#081019;stroke-width:3}
+body.atlas #fnsNoteDrawSelectionOverlay .fns-selection-outline{stroke:#fff;stroke-width:1.4;stroke-dasharray:5 4}
+body.atlas #fnsNoteDrawStage[data-selection-tool=move] #fnsNoteDrawCanvas{cursor:grab}
+body.atlas #fnsNoteDrawStage[data-selection-tool=move][data-selection-dragging=true] #fnsNoteDrawCanvas{cursor:grabbing}

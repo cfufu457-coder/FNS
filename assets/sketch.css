@@ -155,3 +155,12 @@ body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools .sket
  #fnsSketchTools:has(>#fnsSketchBrushSettings:not([hidden])) > #fnsSketchMainTools >
   button:not([data-sketch=brush],[data-sketch=layers]){display:none}
 }
+
+/* The guide is view-only: never exported as drawing content. */
+#fnsSketchMirrorAxis{
+ position:absolute;z-index:4;inset-block:0;width:0;pointer-events:none;
+ border-inline-start:1px dashed var(--des-accent,#ffd27e);
+ filter:drop-shadow(0 0 2px var(--des-panel,#1c2028));opacity:.8
+}
+#fnsSketchMirrorAxis[hidden],body.focus-note #fnsSketchMirrorAxis{display:none!important}
+#wrap[data-sketch-mode=dropper].sketch-engaged,#wrap[data-sketch-mode=dropper] .note{cursor:crosshair}
