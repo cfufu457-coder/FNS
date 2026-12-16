@@ -1,6 +1,8 @@
 //! Linux web browser child. Deliberately separate from the FNS notes host:
 //! it never opens a workspace or installs any URI handler, host object,
 //! JavaScript interface, injected script, or web extension.
+use crate::desktop_window::{BrowserCommand, BrowserKey, browser_command};
+use crate::linux_palette::Palette;
 use std::cell::Cell;
 use std::ffi::{CStr, CString, c_char, c_float, c_int, c_uint, c_ulong, c_void};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -56,6 +58,7 @@ unsafe extern "C" {
 unsafe extern "C" {
     fn gdk_event_get_keyval(event: Ptr, keyval: *mut c_uint) -> c_int;
     fn gdk_event_get_state(event: Ptr, modifiers: *mut c_uint) -> c_int;
+    fn gdk_keyval_to_unicode(keyval: c_uint) -> c_uint;
 }
 #[link(name = "libgobject-2.0.so.0", kind = "dylib", modifiers = "+verbatim")]
 unsafe extern "C" {
@@ -119,7 +122,6 @@ unsafe extern "C" {
     fn webkit_file_chooser_request_cancel(request: Ptr);
     fn webkit_authentication_request_cancel(request: Ptr);
     fn webkit_notification_close(notification: Ptr);
-    fn webkit_script_dialog_close(dialog: Ptr);
     fn webkit_hit_test_result_context_is_image(hit: Ptr) -> c_int;
     fn webkit_context_menu_get_n_items(menu: Ptr) -> c_uint;
     fn webkit_context_menu_get_item_at_position(menu: Ptr, pos: c_uint) -> Ptr;
@@ -260,13 +262,24 @@ fn safe_search_phrase(text: &str) -> bool {
     let Some(first) = words.next() else { return false };
     let only_one = words.peek().is_none();
     std::iter::once(first).chain(words).all(|word| {
-        let w = word.trim_matches(['(', ')', '[', ']', '"', '\'', '«', '»', ',', ';', '!']);
+        // Check the whole phrase for local references, including Unicode
+        // separators commonly found in text copied from a document.
+        let normalized = word.replace(['。', '．', '｡'], ".");
+        let w = normalized.trim_matches([
+            '(', ')', '[', ']', '<', '>', '"', '\'', '«', '»', '“', '”', ',', ';', '!',
+        ]);
         let authority = w.split(['?', '#']).next().unwrap_or(w);
         let host = match authority.split_once(':') {
             Some((head, rest)) if !rest.contains(':') => head,
             _ => authority,
         };
-        if local_hostname(host) || (authority != w && host.contains('.')) {
+        let name = host.trim_end_matches('.').to_ascii_lowercase();
+        if local_hostname(host) || name == "localdomain"
+            || [".corp", ".onion", ".intranet"].iter().any(|suffix| name.ends_with(suffix))
+            || (authority != w && host.contains('.'))
+            || (name.len() >= 8 && name.bytes().all(|b| b.is_ascii_digit()))
+            || name.strip_prefix("0x").is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
             return false;
         }
         if let Ok(ip) = host.trim_end_matches('.').parse::<IpAddr>() {
@@ -331,6 +344,8 @@ struct Browser {
     forward: Ptr,
     reload: Ptr,
     status: Ptr,
+    provider: Ptr,
+    styled: Cell<bool>,
     alive: Cell<bool>,
     had_error: Cell<bool>,
 }
@@ -440,15 +455,48 @@ unsafe extern "C" fn key_press(_: Ptr, event: Ptr, data: Ptr) -> c_int {
         {
             return 0;
         }
-        match (key, state & 12) {
-            (0x6c, 4) => {
-                gtk_widget_grab_focus(h.entry);
-                gtk_editable_select_region(h.entry, 0, -1);
+        // Leave AltGr and desktop/system combinations to the active editor.
+        if state & (128 | (7 << 26)) != 0 {
+            return 0;
+        }
+        let address = || {
+            gtk_widget_grab_focus(h.entry);
+            gtk_editable_select_region(h.entry, 0, -1);
+        };
+        let has_page = || {
+            let uri = webkit_web_view_get_uri(h.view);
+            !uri.is_null() && allowed_web_uri(CStr::from_ptr(uri))
+        };
+        let key = match key {
+            0xffc2 => BrowserKey::F5,
+            0xffc3 => BrowserKey::F6,
+            0xff51 => BrowserKey::Left,
+            0xff53 => BrowserKey::Right,
+            0xff1b if state & 13 == 0 && gtk_widget_has_focus(h.entry) != 0 => {
+                if has_page() {
+                    gtk_widget_grab_focus(h.view);
+                    h.update_controls(true);
+                } else {
+                    gtk_entry_set_text(h.entry, c"".as_ptr());
+                }
+                return 1;
             }
-            (0x72, 4) | (0xffc2, 0) => reload_or_stop(h.window, data),
-            (0xff51, 8) => back(h.window, data),
-            (0xff53, 8) => forward(h.window, data),
-            _ => return 0,
+            _ => BrowserKey::Letter(char::from_u32(gdk_keyval_to_unicode(key)).unwrap_or_default()),
+        };
+        match browser_command(key, state & 4 != 0, state & 8 != 0, state & 1 != 0) {
+            Some(BrowserCommand::Address) => address(),
+            Some(BrowserCommand::Cycle { .. }) => {
+                if gtk_widget_has_focus(h.view) != 0 || !has_page() {
+                    address();
+                } else {
+                    gtk_widget_grab_focus(h.view);
+                }
+            }
+            Some(BrowserCommand::Close) => gtk_widget_destroy(h.window),
+            Some(BrowserCommand::Reload) => reload_or_stop(h.window, data),
+            Some(BrowserCommand::Back) => back(h.window, data),
+            Some(BrowserCommand::Forward) => forward(h.window, data),
+            None => return 0,
         }
     }
     1
@@ -543,8 +591,9 @@ unsafe extern "C" fn no_notification(_: Ptr, n: Ptr, _: Ptr) -> c_int {
     unsafe { webkit_notification_close(n) };
     1
 }
-unsafe extern "C" fn no_script_dialog(_: Ptr, dialog: Ptr, _: Ptr) -> c_int {
-    unsafe { webkit_script_dialog_close(dialog) };
+unsafe extern "C" fn no_script_dialog(_: Ptr, _: Ptr, _: Ptr) -> c_int {
+    // This is a synchronous denial. The signal owns the borrowed dialog
+    // and closes it on final unref; explicit close is for an async owner.
     1
 }
 unsafe extern "C" fn no_print(_: Ptr, _: Ptr, _: Ptr) -> c_int {
@@ -583,19 +632,24 @@ unsafe extern "C" fn image_context_menu(_: Ptr, menu: Ptr, _: Ptr, hit: Ptr, _: 
     (!unsafe { strip_image_menu(menu) }).into()
 }
 
-const CSS: &CStr = c"
-  #fns-browser-toolbar { background: #291a42; padding: 8px; }
-  #fns-browser-toolbar button, #fns-browser-toolbar entry {
-    color: #f9f2ff; background: #3a2854; border: 1px solid #7d5ca6; border-radius: 7px;
-    text-shadow: none; box-shadow: none; margin: 0;
-  }
-  #fns-browser-toolbar button:disabled { color: #a48fbe; }
-  #fns-browser-toolbar button:hover { background: #50336f; }
-  #fns-browser-toolbar entry { padding: 5px 8px; }
-  #fns-browser-status { background: #1b112d; color: #ebe0ff; padding: 6px 9px; }
-";
+unsafe extern "C" fn theme_changed(settings: Ptr, _: Ptr, data: Ptr) {
+    let h = unsafe { &*data.cast::<Browser>() };
+    if h.alive.get() && !h.provider.is_null() {
+        unsafe {
+            let enabled = !crate::linux::high_contrast(settings);
+            if h.styled.replace(enabled) != enabled {
+                let screen = gtk_widget_get_screen(h.window);
+                if enabled {
+                    gtk_style_context_add_provider_for_screen(screen, h.provider, 600);
+                } else {
+                    gtk_style_context_remove_provider_for_screen(screen, h.provider);
+                }
+            }
+        }
+    }
+}
 
-pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
+pub(crate) fn run_browser(palette: Palette) -> Result<(), String> {
     if std::env::var_os("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS").is_some() {
         return Err("WebKit запущен с отключённой изоляцией. Браузер FNS не открылся.".into());
     }
@@ -647,7 +701,7 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
         gtk_widget_set_tooltip_text(prev, c"Назад · Alt+←".as_ptr());
         gtk_widget_set_tooltip_text(next, c"Вперёд · Alt+→".as_ptr());
         gtk_widget_set_tooltip_text(reload, c"Обновить или остановить · Ctrl+R".as_ptr());
-        gtk_widget_set_tooltip_text(entry, c"Адрес или поиск DuckDuckGo по Enter · Ctrl+L".as_ptr());
+        gtk_widget_set_tooltip_text(entry, c"Адрес: Ctrl+L · Переключить фокус: F6 · Закрыть: Ctrl+W".as_ptr());
         for w in [prev, next, reload] {
             gtk_box_pack_start(bar, w, 0, 0, 0);
         }
@@ -664,9 +718,8 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
 
         let screen = gtk_widget_get_screen(window);
         let provider = gtk_css_provider_new();
-        if gtk_css_provider_load_from_data(provider, CSS.as_ptr(), -1, null_mut()) != 0 {
-            gtk_style_context_add_provider_for_screen(screen, provider, 600);
-        }
+        let css = palette.css();
+        let loaded = gtk_css_provider_load_from_data(provider, css.as_ptr(), -1, null_mut()) != 0;
         let host = Box::new(Browser {
             view,
             window,
@@ -675,6 +728,8 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
             forward: next,
             reload,
             status,
+            provider: if loaded { provider } else { null_mut() },
+            styled: Cell::new(false),
             alive: Cell::new(true),
             had_error: Cell::new(false),
         });
@@ -716,23 +771,29 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
         signal!(view, c"enter-fullscreen", no_fullscreen);
         signal!(view, c"context-menu", image_context_menu);
         let download_handler = signal!(context, c"download-started", no_download);
+        let gtk_settings = crate::linux::gtk_settings_get_for_screen(screen);
+        let theme_handler = if gtk_settings.is_null() {
+            0
+        } else {
+            signal!(gtk_settings, c"notify::gtk-theme-name", theme_changed)
+        };
+        theme_changed(gtk_settings, null_mut(), data);
 
         gtk_widget_show_all(window);
         host.update_controls(false);
-        match initial {
-            Some(url) => match address(url) {
-                Some(url) => host.navigate(&url),
-                None => host.failed(c"Начальный адрес не разрешён. Введи обычный адрес HTTP(S)."),
-            },
-            None => gtk_widget_grab_focus(entry),
-        }
+        gtk_widget_grab_focus(entry);
         gtk_main();
         if host.alive.get() {
             host.alive.set(false);
             gtk_widget_destroy(window);
         }
         g_signal_handler_disconnect(context, download_handler);
-        gtk_style_context_remove_provider_for_screen(screen, provider);
+        if theme_handler != 0 {
+            g_signal_handler_disconnect(gtk_settings, theme_handler);
+        }
+        if host.styled.get() {
+            gtk_style_context_remove_provider_for_screen(screen, provider);
+        }
         g_object_unref(provider);
         g_object_unref(context);
         Ok(())
@@ -742,6 +803,24 @@ pub(crate) fn run_browser(initial: Option<&str>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gtk_parses_the_toolbar_styles_without_a_display_or_website() {
+        for sample in [
+            "#ffffff#111111#777777",
+            "#010203#fff0ff#fefbad",
+            "#333333#333333#333333",
+        ] {
+            let css = Palette::parse(sample.as_bytes()).unwrap().css();
+            unsafe {
+                let provider = gtk_css_provider_new();
+                let mut error = null_mut();
+                let ok = gtk_css_provider_load_from_data(provider, css.as_ptr(), -1, &mut error);
+                g_object_unref(provider);
+                assert!(ok != 0 && error.is_null(), "GTK rejected toolbar CSS");
+            }
+        }
+    }
 
     #[link(
         name = "libwebkit2gtk-4.1.so.0",
@@ -798,6 +877,9 @@ mod tests {
             ("example.org", "https://example.org"),
             ("http://example.org:8443/path", "http://example.org:8443/path"),
             (" rust   linux ", "https://duckduckgo.com/?q=rust%20%20%20linux"),
+            ("2026", "https://duckduckgo.com/?q=2026"),
+            ("100% glass", "https://duckduckgo.com/?q=100%25%20glass"),
+            ("local home ideas", "https://duckduckgo.com/?q=local%20home%20ideas"),
             ("FNS 2.3.1", "https://duckduckgo.com/?q=FNS%202.3.1"),
             ("C++ & Rust?", "https://duckduckgo.com/?q=C%2B%2B%20%26%20Rust%3F"),
             ("пример текста", "https://duckduckgo.com/?q=%D0%BF%D1%80%D0%B8%D0%BC%D0%B5%D1%80%20%D1%82%D0%B5%D0%BA%D1%81%D1%82%D0%B0"),
@@ -840,6 +922,13 @@ mod tests {
             "private router [::1]",
             "http://[fd12::beef]/",
             "internal 127.0.0.1?token=x",
+            "найти «localhost»",
+            "local router.home.arpa.",
+            "office ROUTER。INTERNAL",
+            "office host.corp",
+            "local 127。0。0。1",
+            "2130706433",
+            "0x7f000001",
             "0x7f.1",
         ] {
             assert!(omnibox(input).is_none(), "{input}");

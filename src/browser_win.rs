@@ -5,10 +5,11 @@
 mod chrome;
 #[path = "browser_pane.rs"]
 mod pane;
-use pane::{LaunchGate, Palette, Pane, Phase, Slot, Toolbar, px};
+use pane::{LaunchGate, Palette, Pane, Phase, Slot, Toolbar, Zone, next_zone, px};
 #[path = "browser_url.rs"]
 mod url_policy;
 
+use crate::desktop_window::{BrowserCommand, BrowserKey, browser_command};
 use crate::loader;
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -41,8 +42,8 @@ use windows::{
             Controls::{DRAWITEMSTRUCT, EM_LIMITTEXT, EM_SETCUEBANNER, EM_SETSEL},
             HiDpi::GetDpiForWindow,
             Input::KeyboardAndMouse::{
-                EnableWindow, GetFocus, GetKeyState, SetFocus, VK_CONTROL, VK_ESCAPE, VK_F5,
-                VK_LEFT, VK_MENU, VK_RETURN, VK_RIGHT, VK_TAB,
+                EnableWindow, GetFocus, GetKeyState, SetFocus, VK_CONTROL, VK_ESCAPE, VK_F5, VK_F6,
+                VK_LEFT, VK_MENU, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_TAB,
             },
             WindowsAndMessaging::*,
         },
@@ -63,11 +64,14 @@ const STATUS: u16 = 2006;
 const ADDR_FOCUS: u16 = 2007;
 const SPLIT: u16 = 2008;
 const CLOSE: u16 = 2009;
+const PAGE_FOCUS: u16 = 2010;
+const BOARD_FOCUS: u16 = 2011;
 const SHORTCUT: u32 = WM_APP + 20;
 const RENDERER_FAILED: u32 = WM_APP + 21;
 const ENGINE_READY: u32 = WM_APP + 22;
 pub const DISMISS: u32 = WM_APP + 23;
 pub const RELAYOUT: u32 = WM_APP + 24;
+pub const FOCUS_BOARD: u32 = WM_APP + 25;
 
 thread_local! {
     static BROWSER: RefCell<Option<Rc<Browser>>> = const { RefCell::new(None) };
@@ -153,6 +157,7 @@ struct Browser {
     gate: RefCell<LaunchGate>,
     palette: Cell<Palette>,
     has_page: Cell<bool>,
+    page_visible: Cell<bool>,
     shown: Cell<bool>,
     split_preference: Cell<Option<bool>>,
     split: Cell<bool>,
@@ -180,21 +185,81 @@ fn ctrl() -> bool {
 fn alt() -> bool {
     unsafe { GetKeyState(i32::from(VK_MENU.0)) < 0 }
 }
-fn shortcut(key: u32) -> Option<u16> {
-    if key == u32::from(VK_F5.0) {
-        Some(RELOAD)
-    } else if key == u32::from(b'W') && ctrl() {
-        Some(CLOSE)
-    } else if key == u32::from(b'L') && ctrl() {
-        Some(ADDR_FOCUS)
-    } else if key == u32::from(b'R') && ctrl() {
-        Some(RELOAD)
-    } else if key == u32::from(VK_LEFT.0) && alt() {
-        Some(BACK)
-    } else if key == u32::from(VK_RIGHT.0) && alt() {
-        Some(FORWARD)
+fn shift() -> bool {
+    unsafe { GetKeyState(i32::from(VK_SHIFT.0)) < 0 }
+}
+
+fn shortcut(key: u32) -> Option<BrowserCommand> {
+    let key = if key == u32::from(VK_F5.0) {
+        BrowserKey::F5
+    } else if key == u32::from(VK_F6.0) {
+        BrowserKey::F6
+    } else if key == u32::from(VK_LEFT.0) {
+        BrowserKey::Left
+    } else if key == u32::from(VK_RIGHT.0) {
+        BrowserKey::Right
     } else {
-        None
+        BrowserKey::Letter(char::from_u32(key)?)
+    };
+    browser_command(key, ctrl(), alt(), shift())
+}
+
+fn accelerator(
+    args: &ICoreWebView2AcceleratorKeyPressedEventArgs,
+    origin: Zone,
+    browser: &Browser,
+) -> WinResult<()> {
+    unsafe {
+        let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
+        let mut key = 0;
+        args.VirtualKey(&mut key)?;
+        args.KeyEventKind(&mut kind)?;
+        if !matches!(
+            kind,
+            COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN | COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+        ) {
+            return Ok(());
+        }
+        let Some(command) = shortcut(key) else {
+            return Ok(());
+        };
+        // A board editor owns all of its shortcuts; only the explicit F6
+        // focus cycle can leave it, and only while a split pane is present.
+        if origin == Zone::Board
+            && (!browser.split.get() || !matches!(command, BrowserCommand::Cycle { .. }))
+        {
+            return Ok(());
+        }
+        args.SetHandled(true)?;
+        let mut physical = COREWEBVIEW2_PHYSICAL_KEY_STATUS::default();
+        args.PhysicalKeyStatus(&mut physical)?;
+        if !physical.WasKeyDown.as_bool() {
+            // Never call back into a WebView from its synchronous accelerator.
+            let id = browser.command_id(command, origin);
+            PostMessageW(
+                Some(browser.hwnd),
+                SHORTCUT,
+                WPARAM(usize::from(id)),
+                LPARAM(0),
+            )?;
+        }
+        Ok(())
+    }
+}
+
+pub fn install_board_cycle(control: &ICoreWebView2Controller, token: &mut i64) -> WinResult<()> {
+    unsafe {
+        control.add_AcceleratorKeyPressed(
+            &AcceleratorKeyPressedEventHandler::create(Box::new(|_, args| {
+                if let Some(args) = args
+                    && let Some(browser) = current().filter(|b| b.shown.get())
+                {
+                    accelerator(&args, Zone::Board, &browser)?;
+                }
+                Ok(())
+            })),
+            token,
+        )
     }
 }
 
@@ -586,28 +651,11 @@ impl Browser {
             let weak = Rc::downgrade(self);
             engine.controller.add_AcceleratorKeyPressed(
                 &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
-                    if let Some(args) = args {
-                        let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
-                        let mut key = 0;
-                        args.VirtualKey(&mut key)?;
-                        args.KeyEventKind(&mut kind)?;
-                        if matches!(
-                            kind,
-                            COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
-                                | COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
-                        ) && let Some(id) = shortcut(key)
-                        {
-                            args.SetHandled(true)?;
-                            // Avoid re-entering WebView inside a synchronous accelerator callback.
-                            if let Some(browser) = weak.upgrade().filter(|p| p.alive.get()) {
-                                PostMessageW(
-                                    Some(browser.hwnd),
-                                    SHORTCUT,
-                                    WPARAM(usize::from(id)),
-                                    LPARAM(0),
-                                )?;
-                            }
-                        }
+                    if let Some(args) = args
+                        && let Some(browser) =
+                            weak.upgrade().filter(|p| p.alive.get() && p.shown.get())
+                    {
+                        accelerator(&args, Zone::Page, &browser)?;
                     }
                     Ok(())
                 })),
@@ -709,6 +757,7 @@ impl Browser {
     fn layout(&self) -> WinResult<()> {
         unsafe {
             if !self.shown.get() {
+                self.page_visible.set(false);
                 if let Some(engine) = self.engine.get() {
                     let _ = engine.controller.SetIsVisible(false);
                 }
@@ -768,7 +817,9 @@ impl Browser {
                     bounds.left = 1;
                     engine.controller.SetBounds(bounds)?;
                     engine.controller.SetIsVisible(true)?;
+                    self.page_visible.set(true);
                 } else {
+                    self.page_visible.set(false);
                     let _ = engine.controller.SetIsVisible(false);
                 }
             }
@@ -795,6 +846,7 @@ impl Browser {
         }
         self.gate.borrow_mut().fail();
         self.has_page.set(false);
+        self.page_visible.set(false);
         self.status(w!(
             "Вкладка остановлена. Вернись в FNS и открой браузер заново."
         ));
@@ -848,7 +900,7 @@ impl Browser {
                     return;
                 }
                 self.history();
-                if self.shown.get() && focus_is_in_pane(self.hwnd) {
+                if self.page_visible.get() && focus_is_in_pane(self.hwnd) {
                     let _ = engine
                         .controller
                         .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
@@ -868,6 +920,23 @@ impl Browser {
         }
     }
 
+    fn command_id(&self, command: BrowserCommand, from: Zone) -> u16 {
+        match command {
+            BrowserCommand::Address => ADDR_FOCUS,
+            BrowserCommand::Back => BACK,
+            BrowserCommand::Forward => FORWARD,
+            BrowserCommand::Reload => RELOAD,
+            BrowserCommand::Close => CLOSE,
+            BrowserCommand::Cycle { reverse } => {
+                match next_zone(from, self.split.get(), self.page_visible.get(), reverse) {
+                    Zone::Board => BOARD_FOCUS,
+                    Zone::Toolbar => ADDR_FOCUS,
+                    Zone::Page => PAGE_FOCUS,
+                }
+            }
+        }
+    }
+
     fn choose(&self, id: u16) {
         if !self.alive.get() {
             return;
@@ -880,6 +949,17 @@ impl Browser {
                     self.post_host(RELAYOUT);
                 }
                 GO => self.submit(),
+                BOARD_FOCUS if self.shown.get() && self.split.get() => self.post_host(FOCUS_BOARD),
+                PAGE_FOCUS if self.page_visible.get() => {
+                    if let Some(engine) = self.engine.get() {
+                        let _ = engine
+                            .controller
+                            .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                    }
+                }
+                ADDR_FOCUS if self.phase() == Phase::Failed => {
+                    let _ = SetFocus(Some(self.parts.close));
+                }
                 ADDR_FOCUS => {
                     let _ = SetFocus(Some(self.parts.address));
                     SendMessageW(
@@ -1083,8 +1163,11 @@ fn create_window(parent: HWND) -> WinResult<(HWND, Parts)> {
 /// Called from a posted workspace action, not its WebMessageReceived callback.
 pub fn open(parent: HWND) -> Result<(), String> {
     if let Some(browser) = current() {
-        browser.choose(ADDR_FOCUS);
-        return Ok(());
+        if browser.phase() != Phase::Failed {
+            browser.choose(ADDR_FOCUS);
+            return Ok(());
+        }
+        shutdown();
     }
     let browser = attach(parent)?;
     browser.initialize().inspect_err(|_| shutdown())
@@ -1105,6 +1188,7 @@ fn attach(parent: HWND) -> Result<Rc<Browser>, String> {
         gate: RefCell::new(LaunchGate::default()),
         palette: Cell::new(Palette::default()),
         has_page: Cell::new(false),
+        page_visible: Cell::new(false),
         shown: Cell::new(false),
         split_preference: Cell::new(None),
         split: Cell::new(false),
@@ -1143,6 +1227,10 @@ pub fn matches_pane(handle: WPARAM) -> bool {
     current().is_some_and(|b| b.hwnd.0 as usize == handle.0)
 }
 
+pub fn can_focus_board(handle: WPARAM) -> bool {
+    current().is_some_and(|b| b.hwnd.0 as usize == handle.0 && b.shown.get() && b.split.get())
+}
+
 pub fn shutdown() {
     let browser = BROWSER.with(|state| state.take());
     if let Some(browser) = browser {
@@ -1169,10 +1257,12 @@ pub fn resize(rect: &mut RECT, visible: bool) -> WinResult<bool> {
         browser.can_split.set(pane.can_split);
         let was_split = browser.split.replace(pane.board_width > 0);
         let focus = GetFocus();
-        let hidden_focus = was_split
-            && pane.board_width == 0
-            && (!IsChild(browser.hwnd, focus).as_bool()
-                || (focus == browser.parts.split && !pane.can_split));
+        let had_page = browser.page_visible.get();
+        let hidden_focus = pane.hides_focus(
+            was_split,
+            IsChild(browser.parent, focus).as_bool() && !IsChild(browser.hwnd, focus).as_bool(),
+            focus == browser.parts.split,
+        );
         SetWindowPos(
             browser.hwnd,
             Some(HWND_TOP),
@@ -1183,10 +1273,14 @@ pub fn resize(rect: &mut RECT, visible: bool) -> WinResult<bool> {
             SWP_SHOWWINDOW | SWP_NOACTIVATE,
         )?;
         browser.layout()?;
-        if hidden_focus && !focus.is_invalid() {
-            // Moving below the split threshold must not leave the keyboard
-            // editing an invisible note behind a web page.
-            focus_if_full();
+        let page_hidden = had_page
+            && !browser.page_visible.get()
+            && IsChild(browser.hwnd, focus).as_bool()
+            && focus != browser.parts.address;
+        if (hidden_focus || page_hidden) && !focus.is_invalid() {
+            // Never keep typing in a hidden note, or redirect those keys into
+            // a website merely because a window changed size.
+            browser.choose(ADDR_FOCUS);
         }
         rect.right = pane.board_width;
         Ok(rect.right > 0)
@@ -1216,7 +1310,7 @@ pub fn focus_if_full() -> bool {
     unsafe {
         if browser.phase() == Phase::Failed {
             let _ = SetFocus(Some(browser.parts.close));
-        } else if browser.has_page.get()
+        } else if browser.page_visible.get()
             && let Some(engine) = browser.engine.get()
         {
             let _ = engine
@@ -1246,7 +1340,15 @@ pub fn translate(msg: &MSG) -> bool {
     {
         return false;
     }
-    if msg.wParam.0 == usize::from(VK_RETURN.0) {
+    let repeated = msg.lParam.0 & (1 << 30) != 0;
+    if msg.hwnd == p.address && msg.wParam.0 == usize::from(b'A') && ctrl() && !alt() && !shift() {
+        browser.choose(ADDR_FOCUS);
+        return true;
+    }
+    if msg.wParam.0 == usize::from(VK_RETURN.0) && !alt() && !ctrl() {
+        if repeated {
+            return true;
+        }
         if msg.hwnd == p.address {
             browser.choose(GO);
         } else {
@@ -1258,7 +1360,7 @@ pub fn translate(msg: &MSG) -> bool {
     }
     if msg.hwnd == p.address && msg.wParam.0 == usize::from(VK_ESCAPE.0) {
         browser.gate.borrow_mut().cancel();
-        if browser.has_page.get()
+        if browser.page_visible.get()
             && let Some(engine) = browser.engine.get()
         {
             unsafe {
@@ -1275,8 +1377,10 @@ pub fn translate(msg: &MSG) -> bool {
         }
         return true;
     }
-    if let Some(id) = shortcut(msg.wParam.0 as u32) {
-        browser.choose(id);
+    if let Some(command) = shortcut(msg.wParam.0 as u32) {
+        if !repeated {
+            browser.choose(browser.command_id(command, Zone::Toolbar));
+        }
         return true;
     }
     msg.wParam.0 == usize::from(VK_TAB.0)
@@ -1323,6 +1427,22 @@ mod tests {
                 let mut pane = RECT::default();
                 GetClientRect(b.hwnd, &mut pane).unwrap();
                 assert_eq!(client.right + pane.right, px(1400, dpi));
+                assert_eq!(
+                    b.command_id(BrowserCommand::Cycle { reverse: false }, Zone::Toolbar),
+                    BOARD_FOCUS
+                );
+                let tag = WPARAM(b.hwnd.0 as usize);
+                assert!(can_focus_board(tag));
+                let mut narrow = RECT {
+                    right: px(800, dpi),
+                    ..client
+                };
+                assert!(!resize(&mut narrow, true).unwrap());
+                assert!(!can_focus_board(tag));
+                assert_eq!(
+                    b.command_id(BrowserCommand::Cycle { reverse: true }, Zone::Toolbar),
+                    ADDR_FOCUS
+                );
                 let mut msg = MSG {
                     message: WM_KEYDOWN,
                     hwnd: parent,

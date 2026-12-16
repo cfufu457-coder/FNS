@@ -39,7 +39,7 @@ fn file_options() -> OpenOptions {
     o
 }
 
-fn regular(path: &Path) -> Result<bool, String> {
+fn regular_metadata(path: &Path) -> Result<Option<fs::Metadata>, String> {
     match fs::symlink_metadata(path) {
         Ok(meta) => {
             #[cfg(windows)]
@@ -52,18 +52,39 @@ fn regular(path: &Path) -> Result<bool, String> {
             if !meta.is_file() {
                 return Err(format!("Ожидался обычный файл: {}", path.display()));
             }
-            Ok(true)
+            Ok(Some(meta))
         }
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("{}: {e}", path.display())),
     }
+}
+
+fn regular(path: &Path) -> Result<bool, String> {
+    Ok(regular_metadata(path)?.is_some())
+}
+
+fn replaceable(path: &Path) -> Result<(), String> {
+    // On Unix, a writable parent is enough for rename to bypass a read-only
+    // file. Respect the user's setting for both workspaces and exports.
+    if regular_metadata(path)?.is_some_and(|meta| meta.permissions().readonly()) {
+        return Err(format!("Файл только для чтения: {}", path.display()));
+    }
+    Ok(())
 }
 
 // Temporary files are in the same directory: rename cannot cross filesystems.
 // create_new avoids truncating user data after a crash or file name collision.
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_atomic_if(path, bytes, || Ok(()))
+}
+
+fn write_atomic_if(
+    path: &Path,
+    bytes: &[u8],
+    before_commit: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
     static SERIAL: AtomicU64 = AtomicU64::new(0);
-    regular(path)?;
+    replaceable(path)?;
     let parent = path.parent().ok_or("Нет папки назначения")?;
     let (temp, mut file) = (0..256)
         .find_map(|_| {
@@ -76,15 +97,18 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
             }
         })
         .ok_or("Не удалось создать временный файл")??;
-    let result = (|| -> io::Result<()> {
-        file.write_all(bytes)?;
-        file.sync_all()?;
+    let failed = |e: io::Error| format!("Не удалось сохранить {}: {e}", path.display());
+    let result = (|| -> Result<(), String> {
+        file.write_all(bytes).map_err(failed)?;
+        file.sync_all().map_err(failed)?;
         drop(file);
-        fs::rename(&temp, path)
+        replaceable(path)?;
+        before_commit()?;
+        fs::rename(&temp, path).map_err(failed)
     })();
     if let Err(e) = result {
         let _ = fs::remove_file(temp);
-        return Err(format!("Не удалось сохранить {}: {e}", path.display()));
+        return Err(e);
     }
     #[cfg(unix)]
     if let Ok(dir) = File::open(parent) {
@@ -96,6 +120,10 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 pub fn validate_export_workspace(value: &Value) -> Result<(), String> {
     migration::validate_portable_export(value)
+}
+
+pub fn validate_export_board(value: &Value) -> Result<(), String> {
+    migration::validate_board_export(value)
 }
 
 pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
@@ -153,9 +181,16 @@ fn read_file(path: &Path) -> Result<Vec<u8>, String> {
     Ok(buf)
 }
 
+#[cfg(unix)]
+fn same_node(a: &fs::Metadata, b: &fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    a.dev() == b.dev() && a.ino() == b.ino()
+}
+
 fn same_file(path: &Path, expected: &[u8]) -> io::Result<bool> {
     let mut file = File::open(path)?;
-    if file.metadata()?.len() != expected.len() as u64 {
+    let opened = file.metadata()?;
+    if opened.len() != expected.len() as u64 {
         return Ok(false);
     }
     let mut block = [0; 32 * 1024];
@@ -165,7 +200,19 @@ fn same_file(path: &Path, expected: &[u8]) -> io::Result<bool> {
             return Ok(false);
         }
     }
-    Ok(file.read(&mut block[..1])? == 0)
+    if file.read(&mut block[..1])? != 0 {
+        return Ok(false);
+    }
+    // A rename during the comparison can leave the open handle pointing
+    // at a detached copy. Inspect the name again rather than trusting it.
+    let latest = fs::symlink_metadata(path)?;
+    #[cfg(unix)]
+    if !same_node(&opened, &latest) {
+        return Ok(false);
+    }
+    Ok(latest.is_file()
+        && latest.len() == opened.len()
+        && latest.modified().ok() == opened.modified().ok())
 }
 
 impl Storage {
@@ -182,7 +229,14 @@ impl Storage {
             .map_err(|e| format!("{}: {e}", root.display()))?;
         let lock_path = root.join(LOCK);
         regular(&lock_path)?;
-        let lock = file_options()
+        let mut options = file_options();
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Share reads and writes for try_lock, but not deletion/rename.
+            options.share_mode(0x1 | 0x2);
+        }
+        let lock = options
             .read(true)
             .create(true)
             .truncate(false)
@@ -203,6 +257,7 @@ impl Storage {
 
     pub fn load(&mut self) -> Result<Option<Value>, String> {
         self.baseline = Baseline::Unread;
+        self.check_lock()?;
         let path = self.root.join(DATA);
         if !regular(&path)? {
             if regular(&self.root.join(PREVIOUS))? {
@@ -226,6 +281,37 @@ impl Storage {
         Ok(Some(data))
     }
 
+    fn check_lock(&self) -> Result<(), String> {
+        #[cfg(unix)]
+        {
+            let held = self._lock.metadata().map_err(|e| e.to_string())?;
+            if !regular_metadata(&self.root.join(LOCK))?.is_some_and(|m| same_node(&m, &held)) {
+                return Err(
+                    "Блокировка папки FNS потеряна. Экспортируй изменения и перезапусти FNS."
+                        .into(),
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn verify_baseline(&self) -> Result<(), String> {
+        let path = self.root.join(DATA);
+        let unchanged = match &self.baseline {
+            Baseline::Unread => return Err("Сначала загрузи данные FNS".into()),
+            Baseline::Empty => !regular(&path)? && !regular(&self.root.join(PREVIOUS))?,
+            Baseline::Saved(old) => {
+                regular(&path)? && same_file(&path, old).map_err(|e| e.to_string())?
+            }
+        };
+        if !unchanged {
+            return Err(
+                "Файл изменился вне FNS. Запись остановлена, чтобы не потерять правки.".into(),
+            );
+        }
+        self.check_lock()
+    }
+
     pub fn save(&mut self, data: Value) -> Result<(), String> {
         migration::validate(&data)?;
         let bytes = serde_json::to_vec(&data).map_err(|e| e.to_string())?;
@@ -236,26 +322,20 @@ impl Storage {
         }
         let path = self.root.join(DATA);
         let prev = self.root.join(PREVIOUS);
-        let changed = "Файл изменился вне FNS. Запись остановлена, чтобы не потерять правки.";
-        match &self.baseline {
-            Baseline::Unread => return Err("Сначала загрузи данные FNS".into()),
-            Baseline::Empty => {
-                if regular(&path)? || regular(&prev)? {
-                    return Err(changed.into());
-                }
+        self.verify_baseline()?;
+        if let Baseline::Saved(old) = &self.baseline {
+            if old == &bytes {
+                return Ok(());
             }
-            Baseline::Saved(old) => {
-                if !regular(&path)? || !same_file(&path, old).map_err(|e| e.to_string())? {
-                    return Err(changed.into());
-                }
-                if old == &bytes {
-                    return Ok(());
-                }
-                // Refuse to replace a working snapshot if the backup cannot be made.
-                write_atomic(&prev, old)?;
-            }
+            replaceable(&path)?;
+            // Refuse to replace a working snapshot if the backup cannot be made.
+            write_atomic(&prev, old)?;
         }
-        write_atomic(&path, &bytes)?;
+        // A sync client can replace the primary while either temporary file
+        // is being written or flushed. Recheck as late as possible. Rename
+        // is atomic, not CAS: non-cooperating writers can still race the
+        // last check. FNS instances serialize via the OS lock above.
+        write_atomic_if(&path, &bytes, || self.verify_baseline())?;
         self.baseline = Baseline::Saved(bytes);
         Ok(())
     }

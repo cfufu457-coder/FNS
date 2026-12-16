@@ -40,7 +40,7 @@ def class_names(dex: bytes) -> set[str]:
     return result
 
 
-def verify(apk: Path, bt: Path, html: Path = None, required_abis: tuple[str, ...] = ()):
+def verify(apk: Path, bt: Path, html: Path = None, required_abis: tuple[str, ...] = (), package: str = PKG):
     bt = bt.resolve()
     cert = run([bt/'apksigner', 'verify', '-v', '--print-certs', apk])
     print(cert.strip())
@@ -48,7 +48,7 @@ def verify(apk: Path, bt: Path, html: Path = None, required_abis: tuple[str, ...
     run([bt/'zipalign', '-c', '-P', '16', '4', apk])
     aapt = bt/'aapt2'
     badging = run([aapt,'dump','badging',apk])
-    assert f"package: name='{PKG}'" in badging, badging
+    assert f"package: name='{package}'" in badging, badging
     assert f"launchable-activity: name='{LAUNCH}'" in badging, badging
     manifests = run([aapt,'dump','xmltree','--file','AndroidManifest.xml',apk])
     assert 'android.intent.action.MAIN' in manifests and 'android.intent.category.LAUNCHER' in manifests
@@ -98,5 +98,6 @@ if __name__ == '__main__':
     cli.add_argument('build_tools', type=Path)
     cli.add_argument('--html', type=Path)
     cli.add_argument('--abi', action='append', default=[])
+    cli.add_argument('--package', default=PKG, choices=(PKG, PKG+'.preview', PKG+'.studiopreview', PKG+'.glasspreview'))
     args = cli.parse_args()
-    verify(args.apk, args.build_tools, args.html, tuple(args.abi))
+    verify(args.apk, args.build_tools, args.html, tuple(args.abi), args.package)

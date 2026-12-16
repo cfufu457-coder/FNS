@@ -47,7 +47,7 @@ test('presets frozen, separate from mutable copies; null leaves original app sta
   assert.deepEqual(core.normalizeState(null),{active:null,profiles:[]});
   assert.deepEqual(core.normalizeState({}),{active:null,profiles:[]});
   assert.deepEqual(core.COLOR_KEYS,Object.keys(midnight.colors));
-  assert.equal(Object.keys(core.presets).length,5);
+  assert.deepEqual(Object.keys(core.presets),['midnight','lavender','paper','ocean','forest','glass']);
   for(const preset of Object.values(core.presets)){
     assert.ok(Object.isFrozen(preset));
     assert.ok(Object.isFrozen(preset.colors));
@@ -56,6 +56,25 @@ test('presets frozen, separate from mutable copies; null leaves original app sta
     assert.notEqual(preset.colors.accent,edits.colors.accent);
   }
   assert.deepEqual(core.normalizeTheme({}),core.normalizeTheme(midnight));
+});
+test('glass is a bounded optional per-theme extension, not a global transparency flag',()=>{
+  assert.equal(core.presets.glass.glass.enabled,true);
+  assert.ok(Object.isFrozen(core.presets.glass.glass));
+  assert.equal('glass' in core.parseTheme(core.serializeTheme(paper)),false);
+  const active=core.normalizeTheme({...paper,glass:{enabled:true,opacity:0,panels:0,blur:32}});
+  const idle=core.normalizeTheme({...midnight,glass:{enabled:false,opacity:100,panels:100,blur:0}});
+  const state=core.saveProfile({active},'winter','Winter',idle);
+  assert.deepEqual(core.normalizeState(JSON.parse(JSON.stringify(state))),state);
+  assert.deepEqual(core.parseTheme(core.serializeTheme(active)),active);
+  assert.deepEqual(state.profiles[0].theme.glass,idle.glass);
+  active.glass.panels=42;
+  assert.equal(state.active.glass.panels,0);
+  assert.deepEqual(core.normalizeTheme({glass:{}}).glass,core.GLASS);
+  for(const glass of [null,1,[],{enabled:'true'},{opacity:-1},{opacity:101},{opacity:NaN},
+    {panels:101},{panels:1.5},{blur:'16'},{blur:-1},{blur:33},{blur:Infinity},
+    {color:'red'},{get blur(){throw new Error('do not call');}},JSON.parse('{"__proto__":{}}')]){
+    throws(()=>core.normalizeTheme({glass}));
+  }
 });
 test('compact JSON uses only exportable theme data and round trips all options',()=>{
   for(const preset of Object.values(core.presets)){

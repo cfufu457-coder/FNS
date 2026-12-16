@@ -52,9 +52,12 @@
   const isTouch=e=>e.pointerType==='touch'||e.pointerType==='pen';
 
   wrap.addEventListener('pointerdown',e=>{
-    if(!isTouch(e)||e.target.closest('#phoneBlank'))return;
+    if(!isTouch(e)||e.target.closest('#phoneBlank,#fnsSketchTools'))return;
     points.set(e.pointerId,position(e));
     if(points.size===1&&!multi){
+      // Remember the first contact for pinch, but a drawing gesture must
+      // never also activate a note, link, pin or board pan.
+      if(wrap.classList.contains('sketch-engaged')){tap=null;return;}
       const editor=e.target.closest('.note .editor');
       const pair=phone&&linkMode?e.target.closest('.note'):null;
       tap=(pair||editor&&!linkMode&&!editor.closest('.markmode'))?
@@ -66,9 +69,9 @@
     }
     tap=null;
     multi=true;
+    window.fnsSketch?.cancelGesture();
     if(heldPin)releasePin({pointerId:heldPin.id});
-    if(drag){markDirty();save();}
-    drag=null;panDrag=null;
+    cancelBoardMove();panDrag=null;
     const {x,y,dist}=geometry();
     pinch={dist,zoom,x:(x-panX)/zoom,y:(y-panY)/zoom};
     for(const id of points.keys())try{wrap.setPointerCapture(id);}catch(_){}
@@ -127,7 +130,7 @@
 
   let heldPin=null;
   wrap.addEventListener('pointerdown',e=>{
-    if(!isTouch(e)||heldPin||multi||linkMode)return;
+    if(!isTouch(e)||heldPin||multi||linkMode||wrap.classList.contains('sketch-engaged'))return;
     const mark=e.target.closest('.mark');
     if(!mark||mark.closest('.markmode'))return;
     const {pointerId:id,clientX:x,clientY:y}=e;
@@ -139,6 +142,18 @@
   function releasePin(e){
     if(heldPin?.id===e.pointerId){clearTimeout(heldPin.timer);heldPin=null;}
   }
+  function resetTouches(){
+    points.clear();multi=false;pinch=null;tap=null;
+    if(heldPin)releasePin({pointerId:heldPin.id});
+    panDrag=null;wrap.style.cursor='';endHubPan();
+  }
+  function suspend(){
+    resetTouches();cancelBoardMove();window.fnsSketch?.cancelGesture();
+  }
+  window.fnsWin.onSuspend?.(suspend);
+  window.fnsWin.onWindowBlur?.(suspend);
+  window.addEventListener('blur',resetTouches);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTouches();});
   window.addEventListener('pointerup',releasePin,true);
   window.addEventListener('pointercancel',releasePin,true);
   window.addEventListener('pointermove',e=>{

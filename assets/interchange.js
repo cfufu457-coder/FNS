@@ -49,6 +49,20 @@ function restoredSettings(live, imported) {
     ...portableSettings(imported)};
 }
 
+// On an empty profile restore the source preferences, except for settings the
+// user just changed while the file or native import was still in flight.
+function keepEditedFields(target, before, now) {
+  const changed = new Set([...Object.keys(before), ...Object.keys(now)].filter(k => before[k] !== now[k]));
+  if (changed.has('fontChoice') || changed.has('customFont')) {
+    changed.add('fontChoice');
+    changed.add('customFont');
+  }
+  for (const key of changed) {
+    if (Object.hasOwn(now,key)) target[key] = now[key];
+    else delete target[key];
+  }
+}
+
 function nonemptyDay(day) {
   return !!(day && (day.title || day.text || day.image || day.checks?.length));
 }
@@ -89,6 +103,10 @@ function mergeTransferDays(live, incoming) {
 
 function transferVersion(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid board');
+  if ((Object.hasOwn(value,'app') && value.app !== 'FNS') ||
+      ['board','boards','notes'].filter(key => Object.hasOwn(value,key)).length !== 1) {
+    throw new Error(transferLabel('version'));
+  }
   if (!Object.hasOwn(value, 'format') && !Object.hasOwn(value, 'version')) return false;
   if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT || ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION].includes(value.version)
       || !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes')
@@ -153,12 +171,28 @@ function retainLayout(existing, added) {
   return added.every(card=>insert(card,true));
 }
 
-async function importBoards(file) {
+async function readTransfer(file) {
   if (file.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
-  const incoming = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+  // Blob.text() silently inserts � for corrupted bytes. A damaged board
+  // must not look like a successful import. Windows editors can add a UTF-16 BOM.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const encoding = bytes[0] === 255 && bytes[1] === 254 ? 'utf-16le' :
+    bytes[0] === 254 && bytes[1] === 255 ? 'utf-16be' : 'utf-8';
+  let text;
+  try { text = new TextDecoder(encoding, {fatal:true}).decode(bytes); }
+  catch { throw new Error(transferLabel('encoding')); }
+  if (encoding !== 'utf-8' && new Blob([text]).size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
+  return JSON.parse(text);
+}
+
+async function importBoards(file) {
+  const initiallyEmpty = !workspaceHasData(db);
+  // The font and hotkey editors replace their values rather than mutating
+  // them, so no additional copy of multi-megabyte font data is necessary.
+  const before = initiallyEmpty && {settings:portableSettings(db.settings), theme:{...db.theme}};
+  const incoming = await readTransfer(file);
   const full = transferVersion(incoming);
   const sourceDays = full && incoming.days != null ? window.fnsDaily.clean(incoming.days) : null;
-  const initiallyEmpty = !workspaceHasData(db);
   let incomingDb;
   if (FNS_NATIVE) {
     const currentCount = db.boards.length, linkCount = db.boardLinks.length;
@@ -210,7 +244,9 @@ async function importBoards(file) {
   }
   if (restore) {
     combined.settings = restoredSettings(db.settings,incomingDb.settings);
-    combined.theme = incomingDb.theme;
+    keepEditedFields(combined.settings,before.settings,portableSettings(db.settings));
+    combined.theme = {...incomingDb.theme};
+    keepEditedFields(combined.theme,before.theme,db.theme ?? {});
   } else if (full && incomingDb.settings?.quickBoardId &&
              !db.boards.some(b => b.id === db.settings?.quickBoardId)) {
     // The existing profile continues to own its shortcut bindings. Only
@@ -258,7 +294,8 @@ async function exportBoard() {
   const sketch=window.fnsSketch?.current();
   if(sketch?.length)content.board.sketch=sketch;
   if (FNS_NATIVE) return window.fnsWin.export(state.name, content);
-  const blob = new Blob([JSON.stringify(content, null, 1)], {type: 'application/json'});
+  const blob = new Blob([JSON.stringify(content)], {type: 'application/json'});
+  if (blob.size > FNS_MAX_BYTES) throw new RangeError(issueLabel('large'));
   const el = document.createElement('a');
   el.href = URL.createObjectURL(blob);
   const safe = (state.name || 'board').replace(/[\\/:*?"<>|]/g, '').trim() || 'board';
@@ -298,6 +335,10 @@ async function exportWorkspace() {
 }
 
 const TRANSFER_COPY = {
+  encoding: ['Не удалось прочитать текст. Сохрани файл в UTF-8.', 'Не ўдалося прачытаць тэкст. Захавай файл у UTF-8.',
+    'Could not read the text. Save the file as UTF-8.', 'Text nicht lesbar. Speichere die Datei als UTF-8.',
+    'Texte illisible. Enregistrez le fichier en UTF-8.', '无法读取文本。请将文件保存为 UTF-8。',
+    'टेक्स्ट पढ़ा नहीं जा सका। फ़ाइल को UTF-8 में सहेजें।', 'テキストを読み取れません。UTF-8 で保存してください。'],
   title: ['Перенос данных','Перанос даных','Transfer data','Daten übertragen','Transférer les données','转移数据','डेटा स्थानांतरण','データ移行'],
   save: ['Сохранить всё в файл','Захаваць усё ў файл','Export full backup','Vollständige Sicherung','Exporter la sauvegarde complète','导出完整备份','पूरा बैकअप निर्यात करें','完全バックアップを保存'],
   load: ['Импорт из файла','Імпарт з файла','Import from file','Aus Datei importieren','Importer un fichier','从文件导入','फ़ाइल से आयात','ファイルを読み込む'],

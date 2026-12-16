@@ -10,9 +10,16 @@ import java.util.regex.Pattern;
 
 /** HTTPS navigation policy; plain omnibox submissions may start a DuckDuckGo search. */
 final class BrowserAddress {
+    private static final int MAX_URL = 4096;
     private static final Pattern SCHEME = Pattern.compile("^[A-Za-z][A-Za-z0-9+.-]*:.*");
     private static final Pattern BARE_PORT =
             Pattern.compile("^(?:[^/:]+|\\[[0-9a-fA-F:]+\\]):[0-9]+(?:[/?#].*)?$");
+
+    private static final Pattern SPACES = Pattern.compile("[\\s\\p{Z}]+");
+    private static final Pattern LOCAL_OR_LITERAL = Pattern.compile(
+            "localhost|localdomain|home\\.arpa|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}|"
+            + ".+\\.(?:localhost|localdomain|local|lan|intranet|internal|home|home\\.arpa|corp|onion)");
+    private static final String PUNCTUATION = "()<>\"'«»“”.,;!?";
 
     private BrowserAddress() {}
 
@@ -20,11 +27,11 @@ final class BrowserAddress {
         String text = clean(input);
         if (text == null) return null;
         String address = parse(text, true);
-        if (address != null) return address;
+        if (address != null) return bounded(address);
         // Never send rejected addresses, credentials or file paths to a third party.
         if (looksLikeAddress(text)) return null;
         try {
-            return "https://duckduckgo.com/?q=" + URLEncoder.encode(text, "UTF-8");
+            return bounded("https://duckduckgo.com/?q=" + URLEncoder.encode(text, "UTF-8"));
         } catch (UnsupportedEncodingException impossible) {
             return null; // UTF-8 is required by Android and Java.
         }
@@ -32,34 +39,51 @@ final class BrowserAddress {
 
     static String fromNavigation(String input) {
         String text = clean(input);
-        return text == null ? null : parse(text, false);
+        return text == null ? null : bounded(parse(text, false));
+    }
+
+    // WebView checks the encoded URL, not the original text a second time.
+    private static String bounded(String url) {
+        return url != null && url.length() <= MAX_URL ? url : null;
     }
 
     private static String clean(String input) {
-        if (input == null || input.length() > 4096) return null;
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-            if (c == '\\' || Character.isISOControl(c) || Character.getType(c) == Character.FORMAT) return null;
+        if (input == null || input.length() > MAX_URL) return null;
+        for (int i = 0; i < input.length();) {
+            int c = input.codePointAt(i);
+            int type = Character.getType(c);
+            if (c == '\\' || Character.isISOControl(c) || type == Character.FORMAT || type == Character.SURROGATE) return null;
+            i += Character.charCount(c);
         }
-        String text = input.trim();
+        int start = 0, end = input.length();
+        while (start < end && Character.isSpaceChar(input.charAt(start))) start++;
+        while (end > start && Character.isSpaceChar(input.charAt(end - 1))) end--;
+        String text = input.substring(start, end);
         return text.isEmpty() || text.startsWith("//") ? null : text;
     }
 
     private static boolean looksLikeAddress(String text) {
-        if (SCHEME.matcher(text).matches() || text.contains("://") || text.indexOf('@') >= 0) return true;
-        int wordEnd = 0;
-        while (wordEnd < text.length() && !Character.isWhitespace(text.charAt(wordEnd))
-                && !Character.isSpaceChar(text.charAt(wordEnd))) wordEnd++;
-        String first = text.substring(0, wordEnd);
-        String lower = first.toLowerCase(Locale.ROOT);
-        // This is intentionally conservative when a string resembles an
-        // alternative/invalid URL. Ordinary words (including non-ASCII) fall through.
-        return first.indexOf('/') >= 0 || first.indexOf(':') >= 0
-                || first.indexOf('.') >= 0 || first.indexOf('\u3002') >= 0
-                || first.indexOf('\uff0e') >= 0 || first.indexOf('\uff61') >= 0
-                || first.indexOf('[') >= 0 || first.indexOf(']') >= 0 || first.indexOf('%') >= 0
-                || lower.equals("localhost") || (wordEnd == text.length()
-                && first.matches("(?i)[0-9]+|0x[0-9a-f]+"));
+        if (text.indexOf('/') >= 0 || text.indexOf('@') >= 0) return true;
+        String[] words = SPACES.split(text.toLowerCase(Locale.ROOT)
+                .replace('\u3002', '.').replace('\uff0e', '.').replace('\uff61', '.'));
+        if (words.length == 0) return true;
+        // A year or a percentage can be a query; a numeric host must not be.
+        String first = words[0];
+        if (first.indexOf(':') >= 0 || first.indexOf('.') >= 0 || first.indexOf('[') >= 0
+                || first.indexOf(']') >= 0 || (first.indexOf('%') >= 0 && !first.matches("[0-9]+%[!?]*"))
+                || first.matches("[0-9]{8,}|0x[0-9a-f]+")) return true;
+        // Direct HTTPS navigation was handled above. A local name embedded
+        // in a sentence, possibly in quotes or with a port, isn't a search.
+        for (String word : words) {
+            int start = 0;
+            while (start < word.length() && PUNCTUATION.indexOf(word.charAt(start)) >= 0) start++;
+            if (word.contains("::") || (word.startsWith("[", start) && word.indexOf(':') >= 0)) return true;
+            int end = start;
+            while (end < word.length() && ":?#".indexOf(word.charAt(end)) < 0) end++;
+            while (end > start && PUNCTUATION.indexOf(word.charAt(end - 1)) >= 0) end--;
+            if (LOCAL_OR_LITERAL.matcher(word).region(start, end).matches()) return true;
+        }
+        return false;
     }
 
     private static String parse(String text, boolean infer) {
@@ -91,6 +115,10 @@ final class BrowserAddress {
                     if (rawPort.isEmpty() || !rawPort.matches("[0-9]{1,5}")) return null;
                     port = Integer.parseInt(rawPort);
                 }
+                // Bound the *candidate* before IDN encoding. A long word
+                // pasted into search isn't a hostname, and some encoders
+                // throw rather than returning an invalid-label result.
+                if (hostPart.length() > 253) return null;
                 host = IDN.toASCII(hostPart, IDN.USE_STD3_ASCII_RULES);
                 if (host.isEmpty() || new URI(scheme + "://" + host).getHost() == null) return null;
             }

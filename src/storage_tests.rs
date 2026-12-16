@@ -45,6 +45,143 @@ fn one_writer_until_drop() {
     assert!(Storage::open(&dir.0).is_ok());
 }
 
+#[cfg(unix)]
+#[test]
+fn a_replaced_lock_cannot_leave_two_active_writers() {
+    let dir = Temp::new();
+    let mut stale = Storage::open(&dir.0).unwrap();
+    stale.load().unwrap();
+    stale.save(db()).unwrap();
+    // A folder synchronizer can replace the lock even though its old inode
+    // is still locked. The original owner must not write through the new path.
+    fs::rename(dir.0.join(LOCK), dir.0.join("old.lock")).unwrap();
+    let mut current = Storage::open(&dir.0).unwrap();
+    assert_eq!(current.load().unwrap(), Some(db()));
+    assert!(stale.save(json!({"boards":[]})).is_err());
+    assert!(stale.load().is_err());
+    assert!(!dir.0.join(PREVIOUS).exists());
+    assert_eq!(current.load().unwrap(), Some(db()));
+    current.save(json!({"boards":[]})).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn readonly_files_are_not_replaced_via_a_writable_parent() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    store.save(db()).unwrap();
+    let path = dir.0.join(DATA);
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o400)).unwrap();
+    assert!(store.save(json!({"boards":[]})).is_err());
+    assert_eq!(store.load().unwrap(), Some(db()));
+    assert!(!dir.0.join(PREVIOUS).exists());
+    let export_path = dir.0.join("old.fns.json");
+    fs::write(&export_path, b"original").unwrap();
+    fs::set_permissions(&export_path, fs::Permissions::from_mode(0o400)).unwrap();
+    assert!(export(&export_path, b"{}").is_err());
+    assert_eq!(fs::read(&export_path).unwrap(), b"original");
+}
+
+#[test]
+fn drawings_survive_full_and_single_board_transfers_and_reopen() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    let mut profile = db();
+    let sketch = json!([
+        {"type":"pen","width":1,"color":"#12AB34","points":[[0,10000000]]},
+        {"type":"line","width":32,"color":"#abc123","points":[[1,2],[3,4]]},
+        {"type":"ellipse","width":3.0,"color":"#666666","points":[[0.0,0],[4,2]]},
+        {"type":"rect","width":8,"color":"#012ABC","points":[[11,0],[0,9]]}
+    ]);
+    profile["boards"][0]["sketch"] = sketch.clone();
+    let full = json!({
+        "app":"FNS","format":"fns-workspace","version":1,
+        "boards":profile["boards"],"boardLinks":[]
+    });
+    validate_export_workspace(&full).unwrap();
+    let single = json!({"app":"FNS","board":profile["boards"][0]});
+    for data in [full, single] {
+        profile = store
+            .import(profile, data, "Доска".into(), 40.0, 30.0)
+            .unwrap();
+        store.save(profile.clone()).unwrap();
+    }
+    drop(store);
+    let saved = Storage::open(&dir.0).unwrap().load().unwrap().unwrap();
+    assert_eq!(saved["boards"].as_array().unwrap().len(), 3);
+    for board in saved["boards"].as_array().unwrap() {
+        assert_eq!(board["sketch"], sketch);
+        assert_eq!(
+            board["links"],
+            json!([[board["notes"][0]["id"], board["notes"][1]["id"]]])
+        );
+    }
+}
+
+#[test]
+fn incomplete_drawings_are_never_silently_truncated_or_saved() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    store.load().unwrap();
+    store.save(db()).unwrap();
+    let valid = json!({"type":"pen","width":1,"color":"#123456","points":[[0,0]]});
+    for (field, bad) in [
+        ("type", json!("brush")),
+        ("width", json!(0)),
+        ("width", json!(1.5)),
+        ("width", json!(33)),
+        ("color", json!("#abcdef0")),
+        ("color", json!("#abcdef\n")),
+        ("points", json!([])),
+        ("points", json!([[0, 1.1]])),
+        ("points", json!([[0, -1]])),
+        ("points", json!([[0, 10000001]])),
+        ("points", json!([[0, 1, 2]])),
+        ("type", json!("line")),
+        ("type", json!("rect")),
+        ("type", json!("ellipse")),
+    ] {
+        let mut stroke = valid.clone();
+        stroke[field] = bad;
+        let mut invalid = db();
+        invalid["boards"][0]["sketch"] = json!([valid, stroke]);
+        let single = json!({"app":"FNS","board":invalid["boards"][0]});
+        assert!(
+            store
+                .import(db(), single, "Доска".into(), 1.0, 2.0)
+                .is_err(),
+            "{stroke}"
+        );
+        assert!(store.save(invalid).is_err(), "{stroke}");
+    }
+    assert_eq!(store.load().unwrap(), Some(db()));
+    assert!(!dir.0.join(PREVIOUS).exists());
+}
+
+#[test]
+fn drawing_limits_match_the_renderer_per_board() {
+    let mut profile = db();
+    let pen = |n| json!({"type":"pen","width":1,"color":"#b3a858","points":vec![[1,2];n]});
+    for (strokes, points, valid) in [
+        (500, 1, true),
+        (501, 1, false),
+        (1, 1600, true),
+        (1, 1601, false),
+        (20, 1500, true),
+        (20, 1501, false),
+    ] {
+        profile["boards"][0]["sketch"] = json!(vec![pen(points); strokes]);
+        assert_eq!(
+            migration::validate(&profile).is_ok(),
+            valid,
+            "{strokes} strokes × {points} points"
+        );
+    }
+}
+
 #[test]
 fn close_reopen_utf8_and_backup_do_not_roll_on_duplicate_save() {
     let dir = Temp::new();
@@ -115,6 +252,36 @@ fn changed_underneath_same_length_is_not_overwritten() {
     assert!(s.save(db()).is_err());
     assert_eq!(fs::read_to_string(path).unwrap(), alternative);
     assert!(!dir.0.join(PREVIOUS).exists());
+}
+
+#[test]
+fn sync_replacement_after_staging_cancels_the_commit_and_removes_temp() {
+    for existing in [false, true] {
+        let dir = Temp::new();
+        let mut store = Storage::open(&dir.0).unwrap();
+        store.load().unwrap();
+        if existing {
+            store.save(db()).unwrap();
+        }
+        let path = dir.0.join(DATA);
+        let mut external = db();
+        external["boards"][0]["id"] = json!("edit"); // same byte length as "home"
+        let bytes = serde_json::to_vec(&external).unwrap();
+        store.verify_baseline().unwrap();
+        let commit = write_atomic_if(&path, br#"{"boards":[]}"#, || {
+            // Same late check used by save(): deterministic interleaving
+            // after all bytes reach disk, without timing-dependent sleeps.
+            let other = dir.0.join("sync.json");
+            fs::write(&other, &bytes).unwrap();
+            fs::rename(&other, &path).unwrap();
+            store.verify_baseline()
+        });
+        assert!(commit.is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert!(store.save(db()).is_err());
+        assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2); // lock and primary only
+        assert_eq!(store.load().unwrap(), Some(external));
+    }
 }
 
 #[test]

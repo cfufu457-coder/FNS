@@ -1,5 +1,6 @@
 //! Windows x64 desktop host. COM objects and window state stay on the single
 //! apartment thread. No WebView callback opens a nested modal message pump.
+use crate::desktop_window::{Close, attempt, fit, glass_status};
 use crate::{Action, App, HTML, browser_win, data_root, event, loader};
 use std::{
     cell::{Cell, RefCell},
@@ -9,7 +10,7 @@ use std::{
     path::PathBuf,
     rc::Rc,
     sync::mpsc,
-    time::{Duration, Instant},
+    time::Instant,
 };
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
@@ -28,6 +29,7 @@ use windows::{
             LibraryLoader::GetModuleHandleW,
         },
         UI::{
+            Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             Controls::Dialogs::*,
             HiDpi::*,
             Shell::{SHCreateMemStream, ShellExecuteW},
@@ -57,6 +59,7 @@ struct Host {
     view: ICoreWebView2,
     actions: RefCell<VecDeque<Action>>,
     closing: Cell<Option<Instant>>,
+    alpha: Cell<bool>,
     dialog: Cell<bool>,
     alive: Cell<bool>,
 }
@@ -128,10 +131,9 @@ impl Host {
             if let Ok(s) = settings.cast::<ICoreWebView2Settings6>() {
                 s.SetIsSwipeNavigationEnabled(false)?;
             }
-            if let Ok(control) = self.control.cast::<ICoreWebView2Controller2>() {
-                control.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR::default())?;
-            }
+            self.alpha.set(apply_surface(self.hwnd, &self.control));
             let mut token = 0;
+            browser_win::install_board_cycle(&self.control, &mut token)?;
             // Serve only the embedded application document. The reserved
             // .invalid origin has no public DNS endpoint. Do not mount any
             // files, share an origin with the browser, or start a web server.
@@ -344,6 +346,16 @@ impl Host {
         }
     }
 
+    fn refresh_surface(&self) {
+        let alpha = apply_surface(self.hwnd, &self.control);
+        if !alpha {
+            window_opacity(self.hwnd, 1.);
+        }
+        if self.alpha.replace(alpha) != alpha {
+            let _ = script(&self.view, &event("glassChanged"));
+        }
+    }
+
     fn handle(&self) {
         for _ in 0..32 {
             if !self.alive.get() {
@@ -368,7 +380,19 @@ impl Host {
                         SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
                     );
                 },
-                Some(Action::Opacity(value)) => window_opacity(self.hwnd, value),
+                Some(Action::Opacity(value)) => {
+                    if self.alpha.get() && window_opacity(self.hwnd, value) {
+                        self.refresh_surface();
+                    }
+                }
+                Some(Action::Glass { id, enabled, blur }) => {
+                    // This is per-pixel transparency. On Windows 8 and later,
+                    // DwmEnableBlurBehindWindow does not provide a blur radius.
+                    let _ = blur;
+                    self.app
+                        .borrow_mut()
+                        .platform_result(id, Ok(glass_status(enabled, self.alpha.get())));
+                }
                 Some(Action::CancelClose) => self.closing.set(None),
                 Some(Action::OpenFontCatalog) => unsafe {
                     let _ = ShellExecuteW(
@@ -496,28 +520,32 @@ impl Host {
             self.close();
             return;
         }
-        if let Some(start) = self.closing.get() {
-            if start.elapsed() < Duration::from_secs(15) {
-                return;
+        let now = Instant::now();
+        match attempt(self.closing.get(), now) {
+            Close::Wait => return,
+            Close::RequestSave => {
+                self.closing.set(Some(now));
+                let _ = script(&self.view, &event("close"));
             }
-            let choice = unsafe {
-                MessageBoxW(
-                    Some(self.hwnd),
-                    w!(
-                        "FNS не ответила на запрос сохранения. Закрыть с риском потери последних изменений?"
-                    ),
-                    TITLE,
-                    MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
-                )
-            };
-            if choice == IDYES {
-                self.close();
-            } else {
-                self.closing.set(None);
+            Close::Confirm => {
+                self.dialog.set(true);
+                let choice = unsafe {
+                    MessageBoxW(
+                        Some(self.hwnd),
+                        w!(
+                            "FNS не ответила на запрос сохранения. Закрыть с риском потери последних изменений?"
+                        ),
+                        TITLE,
+                        MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+                    )
+                };
+                self.dialog.set(false);
+                if choice == IDYES {
+                    self.close();
+                } else {
+                    self.closing.set(None);
+                }
             }
-        } else {
-            self.closing.set(Some(Instant::now()));
-            let _ = script(&self.view, &event("close"));
         }
     }
 
@@ -578,24 +606,56 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
     Some(PathBuf::from(OsString::from_wide(&buffer[..end])))
 }
 
-fn transparent_client(hwnd: HWND) {
-    // Enable per-pixel DWM composition for the transparent WebView client.
-    // Do not request acrylic or a tinted backdrop. Release our region after
-    // DWM takes a copy; desktop blur itself is not guaranteed by Windows.
+fn apply_surface(hwnd: HWND, controller: &ICoreWebView2Controller) -> bool {
+    // Both layers have to support alpha. A runtime without the optional
+    // controller interface, high contrast, or a failed DWM call must not
+    // prevent the board from opening. No acrylic tint or desktop capture.
     unsafe {
-        let region = CreateRectRgn(0, 0, -1, -1);
-        let blur = DWM_BLURBEHIND {
-            dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
-            fEnable: true.into(),
-            hRgnBlur: region,
+        let Ok(control) = controller.cast::<ICoreWebView2Controller2>() else {
+            return false;
+        };
+        let mut contrast = HIGHCONTRASTW {
+            cbSize: size_of::<HIGHCONTRASTW>() as u32,
             ..Default::default()
         };
-        let _ = DwmEnableBlurBehindWindow(hwnd, &blur);
-        let _ = DeleteObject(region.into());
+        let can_compose = SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST,
+            contrast.cbSize,
+            Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
+            Default::default(),
+        )
+        .is_ok()
+            && !contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
+            && DwmIsCompositionEnabled().is_ok_and(|v| v.as_bool());
+        let composition = |enabled: bool| DWM_BLURBEHIND {
+            dwFlags: DWM_BB_ENABLE,
+            fEnable: enabled.into(),
+            ..Default::default()
+        };
+        let mut actual = COREWEBVIEW2_COLOR::default();
+        if can_compose
+            && DwmEnableBlurBehindWindow(hwnd, &composition(true)).is_ok()
+            && control
+                .SetDefaultBackgroundColor(COREWEBVIEW2_COLOR::default())
+                .is_ok()
+            && control.DefaultBackgroundColor(&mut actual).is_ok()
+            && actual.A == 0
+        {
+            return true;
+        }
+        let _ = DwmEnableBlurBehindWindow(hwnd, &composition(false));
+        let _ = control.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR {
+            A: 255,
+            R: 22,
+            G: 24,
+            B: 30,
+        });
+        false
     }
 }
 
-fn window_opacity(hwnd: HWND, value: f64) {
+/// Removing WS_EX_LAYERED requires re-establishing the DWM client surface.
+fn window_opacity(hwnd: HWND, value: f64) -> bool {
     unsafe {
         let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
         let layer = WS_EX_LAYERED.0 as isize;
@@ -609,15 +669,16 @@ fn window_opacity(hwnd: HWND, value: f64) {
             // Return to DWM composition when focused: the background slider
             // affects only the CSS layers, never the active text or buttons.
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style & !layer);
-            transparent_client(hwnd);
             let _ = RedrawWindow(
                 Some(hwnd),
                 None,
                 None,
                 RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN,
             );
+            return true;
         }
     }
+    false
 }
 
 extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -632,8 +693,19 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             WM_GETMINMAXINFO if lp.0 != 0 => {
                 let min = &mut *(lp.0 as *mut MINMAXINFO);
                 let scale = GetDpiForWindow(hwnd).max(96) as i32;
-                min.ptMinTrackSize.x = (900 * scale / 96).min(GetSystemMetrics(SM_CXSCREEN));
-                min.ptMinTrackSize.y = (600 * scale / 96).min(GetSystemMetrics(SM_CYSCREEN));
+                let mut info = MONITORINFO {
+                    cbSize: size_of::<MONITORINFO>() as u32,
+                    ..Default::default()
+                };
+                let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                let (w, h) = if GetMonitorInfoW(monitor, &mut info).as_bool() {
+                    let r = info.rcWork;
+                    (r.right - r.left, r.bottom - r.top)
+                } else {
+                    (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN))
+                };
+                min.ptMinTrackSize.x = fit(900, w, scale);
+                min.ptMinTrackSize.y = fit(600, h, scale);
                 return LRESULT(0);
             }
             WM_DPICHANGED if lp.0 != 0 => {
@@ -670,6 +742,12 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     let _ = host.resize(!IsIconic(hwnd).as_bool());
                     return LRESULT(0);
                 }
+                browser_win::FOCUS_BOARD if browser_win::can_focus_board(wp) => {
+                    let _ = host
+                        .control
+                        .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                    return LRESULT(0);
+                }
                 WM_ACTIVATE => {
                     let name = if wp.0 & 0xffff == WA_INACTIVE as usize {
                         "blur"
@@ -678,6 +756,7 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     };
                     let _ = script(&host.view, &event(name));
                 }
+                WM_DWMCOMPOSITIONCHANGED | WM_SETTINGCHANGE => host.refresh_surface(),
                 WM_SETFOCUS if browser_win::focus_if_full() => return LRESULT(0),
                 WM_SETFOCUS => {
                     let _ = host
@@ -733,8 +812,8 @@ fn create_window() -> WinResult<HWND> {
             Default::default(),
         )?;
         let dpi = GetDpiForSystem().max(96) as i32;
-        let width = (1440 * dpi / 96).min(work.right - work.left);
-        let height = (920 * dpi / 96).min(work.bottom - work.top);
+        let width = fit(1440, work.right - work.left, dpi);
+        let height = fit(920, work.bottom - work.top, dpi);
         let left = work.left + (work.right - work.left - width) / 2;
         let top = work.top + (work.bottom - work.top - height) / 2;
         CreateWindowExW(
@@ -774,7 +853,6 @@ fn message_loop() -> WinResult<()> {
 fn desktop(app: App) -> Result<(), String> {
     let profile = data_root()?.join("WebView2");
     let hwnd = create_window().map_err(|e| format!("Не удалось создать окно FNS: {e}"))?;
-    transparent_client(hwnd);
     let control = init_browser(hwnd, profile).map_err(|e| {
         format!(
             "Не удалось запустить Microsoft Edge WebView2 Runtime.\n\
@@ -790,6 +868,7 @@ fn desktop(app: App) -> Result<(), String> {
         view,
         actions: RefCell::new(VecDeque::new()),
         closing: Cell::new(None),
+        alpha: Cell::new(false),
         dialog: Cell::new(false),
         alive: Cell::new(true),
     });

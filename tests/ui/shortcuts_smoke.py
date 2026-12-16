@@ -113,7 +113,11 @@ def desktop(browser,html):
     p.keyboard.press("Control+Alt+b")
     expect(l("#wrap")).to_be_visible()
     expect(l("#logo")).to_contain_text("Доска")
-    expect(l("#quickNoteBoard")).to_be_visible()
+    # Studio keeps the board toolbar clean; custom shortcuts still work on the canvas.
+    expect(l("#quickNoteBoard")).to_be_hidden()
+    p.keyboard.press("Control+Alt+n")
+    expect(l("#fnsQuickNote")).to_be_visible()
+    p.keyboard.press("Escape")
     assert not errors,errors
     print("PASS Windows renderer: safe key capture, two modifier choices, collision/reserved/enable/reset, retry without duplication, file-safe literal note")
     context.close()
@@ -121,14 +125,20 @@ def desktop(browser,html):
 def touchscreen(browser,html):
     context,p,errors=page_in(browser,html,True)
     l=p.locator
-    l("#quickNoteHub").tap()
+    l("#themeBtnHub").tap()
+    if not l("#atlasExtras").evaluate("(el) => el.open"):
+        l("#atlasExtras > summary").tap()
+    l("#atlasQuick").tap()
     expect(l("#fnsQuickNote")).to_be_visible()
     rect=l("#fnsQuickNote").bounding_box()
     assert rect['x']>=0 and rect['width']<=393.5
     l("#quickText").fill("Первая строка\nВторая строка")
     assert p.evaluate("window.__fnsBackNative()")
     expect(l("#fnsQuickNote")).to_be_hidden()
-    l("#quickNoteHub").tap()
+    l("#themeBtnHub").tap()
+    if not l("#atlasExtras").evaluate("(el) => el.open"):
+        l("#atlasExtras > summary").tap()
+    l("#atlasQuick").tap()
     expect(l("#quickText")).to_have_value("Первая строка\nВторая строка")
     l("#quickDestination").select_option("archive")
     l("#quickSave").tap()

@@ -25,11 +25,30 @@ public final class BrowserAddressSmoke {
                 BrowserAddress.fromInput("шахматы"));
         equals("https://duckduckgo.com/?q=C%2B%2B+chess+%26+notes%3F",
                 BrowserAddress.fromInput("C++ chess & notes?"));
+        equals("https://duckduckgo.com/?q=2026", BrowserAddress.fromInput("2026"));
+        equals("https://duckduckgo.com/?q=100%25+glass", BrowserAddress.fromInput("100% glass"));
+        equals("https://duckduckgo.com/?q=100%25%3F", BrowserAddress.fromInput("100%?"));
+        equals("https://duckduckgo.com/?q=FNS+2.3.1", BrowserAddress.fromInput("FNS 2.3.1"));
+        equals("https://duckduckgo.com/?q=local+home+ideas", BrowserAddress.fromInput("local home ideas"));
+        equals("https://xn--e1afmkfd.xn--p1ai/", BrowserAddress.fromInput("\u00a0пример.рф\u202f"));
+        // A submitted address (including a generated search) must also be
+        // accepted by WebView's navigation callback after UTF-8 expansion.
+        String cyrillic = new String(new char[700]).replace('\0', 'я');
+        equals(null, BrowserAddress.fromInput(cyrillic));
+        equals(null, BrowserAddress.fromInput(cyrillic + cyrillic));
+        equals(null, BrowserAddress.fromNavigation("https://" + cyrillic + cyrillic + ".org"));
+        equals(null, BrowserAddress.fromInput("https://example.org/" + cyrillic));
+        String allowed = BrowserAddress.fromInput(cyrillic.substring(0, 670));
+        if (allowed == null) throw new AssertionError("Short UTF-8 search rejected");
+        equals(allowed, BrowserAddress.fromNavigation(allowed));
         equals(null, BrowserAddress.fromNavigation("example.com"));
         equals(null, BrowserAddress.fromNavigation("search terms"));
         for (String invalid : new String[] {
                  "", "/tmp/file", "//example.com", "example.com private words",
                 "localhost private words", "192.168.1.1 wrong", "internal.local wrong",
+                "как открыть router.local?", "найти\u00a0«localhost»", "local router.home.arpa.",
+                "help [::1]:8000", "адрес 192.168.10.1:8080", "office ROUTER。INTERNAL",
+                "file /home/notes", "https://example.org/\uD800",
                 "2130706433", "0x7f000001", "127.0.0.1:abc", "local/path",
                 "https ://example.com", "secret@example.com", "example.com:bad",
                 "http://example.com", "HTTPS:/example.com",

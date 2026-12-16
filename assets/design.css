@@ -118,24 +118,24 @@ html[data-fns-design] body :is(button,input,select):focus-visible{outline:2px so
 .dt-control input[type=color]{padding:4px;width:50px;height:44px;border:1px solid var(--dt-line);border-radius:10px;background:var(--dt-card);flex:none;cursor:pointer}
 .dt-control input[type=range]{width:118px;max-width:48%;min-height:35px;accent-color:var(--dt-accent)}
 .dt-control select{width:min(145px,49%);min-width:0}
-.dt-title-field{display:flex;flex-wrap:wrap;gap:7px}.dt-title-field input{min-width:0;flex:1}
-.dt-profile-line{display:flex;gap:7px}.dt-profile-line select{min-width:0;flex:1}
+.dt-title-field,.dt-profile-line{display:flex;flex-wrap:wrap;gap:7px}
+.dt-title-field input,.dt-profile-line select{min-width:0;flex:1 1 124px}
 #fnsThemeStatus{flex:1 1 190px;font-size:12px;color:var(--dt-muted);overflow-wrap:anywhere}
 #fnsThemeDialog .dt-warning{color:var(--dt-ink);border-inline-start:3px solid var(--dt-accent);padding-inline-start:8px}
-.dt-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:13px}
+.dt-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 13px}
 .dt-backdrop-preview{height:82px;border-radius:12px;background:var(--dt-card) center/cover no-repeat;border:1px solid var(--dt-line)}
 @media(max-width:610px){
- #fnsThemeDialog{width:100%;max-height:calc(var(--fns-view-height,100dvh) - 8px);margin:auto auto 0;border-radius:22px 22px 0 0}
+ #fnsThemeDialog{width:100%;max-height:calc(var(--fns-view-height,100dvh) - var(--fm-top,0px) - 8px);margin:auto auto 0;border-radius:22px 22px 0 0}
  .dt-body{grid-template-columns:minmax(0,1fr);padding:10px 12px 16px}
  #fnsThemeDialog :is(.dt-head,.dt-foot){padding-inline:12px}
  .dt-palette{column-gap:8px}
 }
-@media(max-width:365px){.dt-palette{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:365px),(min-width:611px) and (max-width:740px){.dt-palette{grid-template-columns:minmax(0,1fr)}}
 html[data-fns-design] body #bgGrad{animation:none}
 html[data-fns-design] body #nfPaper[data-fns-default-paper]:not([data-fns-paper-lines]){
  background:var(--des-note)!important
 }
-.dt-range output{color:var(--dt-muted);font-size:11px;white-space:nowrap;margin-inline-start:auto}
+.dt-range .dt-value{color:var(--dt-muted);font-size:11px;white-space:nowrap;margin-inline-start:auto;font-variant-numeric:tabular-nums}
 html[data-fns-design-photo] body #hub{
  background:color-mix(in srgb,var(--des-base) 34%,transparent)
 }
@@ -150,8 +150,16 @@ html[data-fns-design] body.fns-phone #zoomer #phoneFit{
  background:var(--des-accent);color:var(--des-on);border-radius:var(--des-r)
 }
 html[data-fns-design] body.fns-phone #fnsNavigator :is(.fm-tab,#navToggle){color:var(--des-muted)}
-html[data-fns-design] body.fns-phone #fnsNavigator .fm-tab[aria-current=page]{color:var(--des-text)}
-html[data-fns-design] body.fns-phone #fnsNavigator .fm-tab[aria-current=page]::before{background:var(--des-text)}
+html[data-fns-design] body.atlas.fns-phone #fnsNavigator :is(.fm-tab[aria-current=page],#navToggle[aria-expanded=true]){
+ color:var(--des-on);background:var(--des-accent);outline:none
+}
+html[data-fns-design] body.atlas.fns-phone #fnsNavigator .fm-tab[aria-current=page]::before{background:currentColor}
+html[data-fns-design] body.atlas #fnsNavigator #navToggle:is(:hover,:focus-visible){
+ outline:2px solid var(--des-accent);outline-offset:-2px
+}
+@media(hover:none){
+ html[data-fns-design] body.atlas #fnsNavigator #navToggle:hover:not(:focus-visible){outline:none}
+}
 html[data-fns-design] body.fns-phone #hub:not(.fm-map) .bcard .meta{color:var(--des-muted)}
 html[data-fns-design] body #noteFocus.pocket #nfTop{background:var(--des-panel)}
 html[data-fns-design] body #noteFocus.pocket #nfStats{color:var(--des-muted)}
@@ -171,4 +179,168 @@ html[data-fns-design] body #fnsQuickNote #quickSave.btn{
 }
 html[data-fns-design] body[data-note-font=custom] :is(#nfEditor,.note .editor,.fns-preview-copy){
  font-family:var(--fns-note-font),var(--des-font)!important
+}
+
+/* Classic's purple settings and mobile board must not sit on a custom
+   palette. Keep explicit note colours and their editor markup intact. */
+html[data-fns-design] body.atlas #wrap{background:transparent}
+html[data-fns-design] body.atlas #board .note:not([style*="background"]){
+ background:var(--des-note);background-color:var(--des-note)!important;
+ color:var(--fns-design-note-ink);border-radius:var(--des-r)
+}
+html[data-fns-design] body.atlas #board .note:not([style*="background"]) :is(.editor,.stamp,.mini:not([data-arm="1"],.active)){
+ color:var(--fns-design-note-ink);text-shadow:none
+}
+html[data-fns-design] body.atlas #board .note:not([style*="background"]) .head::before{
+ background:var(--fns-design-note-ink);opacity:.4
+}
+html[data-fns-design] body.atlas #board .note:not([style*="background"]) .rs::after{border-color:var(--fns-design-note-ink)}
+html[data-fns-design] body.atlas :is(#themePanel .tp-row,#themePanel summary,#guideBody,#fnsNotes .fns-note-group h3){
+ color:var(--des-text)
+}
+html[data-fns-design] body.atlas :is(#themePanel .tp-sec,#fontInfo,#navAutoStatus,#fnsNotesFeedback){color:var(--des-muted)}
+html[data-fns-design] body.atlas #themePanel :is(.seg,.segb,.switch i,.tp-range,select){
+ color:var(--des-text);background:var(--des-card);border-color:var(--des-border);box-shadow:none
+}
+html[data-fns-design] body.atlas #themePanel :is(.segb.on,.switch input:checked+i){
+ color:var(--des-on);background:var(--des-accent)
+}
+html[data-fns-design] body #themePanel .switch i::before{background:var(--des-muted)}
+html[data-fns-design] body #themePanel .switch input:checked+i::before{background:var(--des-on)}
+html[data-fns-design] body #themePanel .switch input:focus-visible+i{outline:2px solid var(--des-accent);outline-offset:3px}
+html[data-fns-design] body #themePanel .tp-sep{background:var(--des-border)}
+html[data-fns-design] #themePanel .dt-classic-only,html:is([data-fns-clear],[data-fns-flat]) #themePanel .dt-no-glass{display:none}
+
+/* The glass controls are opaque even when the canvas has zero fill. */
+html[data-fns-low-contrast] body.atlas :is(#hub #themeBtnHub,#toolbar #themeBtn,#fnsNavigator #navToggle,
+ #fnsNavigator #navSettings,#fnsNavigator #atlasRailSettings,#themePanel #fnsThemeLaunch){
+ background:#232732;color:#f5f6f9;border-color:#67758c;text-shadow:none
+}
+#fnsThemeDialog{scroll-padding-block:82px 100px}
+#fnsThemeStatus:empty{display:none}
+#fnsThemeApply{margin-inline-start:auto}
+#fnsThemeDialog.dt-contrast{
+ --dt-bg:#16181e;--dt-panel:#1c1f27;--dt-card:#232732;--dt-line:#67758c;
+ --dt-ink:#f5f6f9;--dt-muted:#ced7e5;--dt-accent:#ffd27e;--dt-on:#271d0b;color-scheme:dark
+}
+#fnsThemeDialog .dt-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#fnsThemeDialog .dt-presets [data-theme-preset=glass]{grid-column:span 2}
+#fnsThemeDialog .dt-presets button{
+ display:flex;align-items:center;text-align:start;gap:8px;line-height:1.25;font-size:13px;
+ padding:6px 9px;min-width:0;white-space:normal
+}
+#fnsThemeDialog .dt-presets button::before{
+ content:"";width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--dt-line);
+ background:linear-gradient(135deg,var(--swatch,#151820) 0 55%,var(--spot,#ffd27e) 55%)
+}
+#fnsThemeDialog .dt-presets [data-theme-preset=glass]::before{
+ background:linear-gradient(135deg,#d0f7ff77,#ffffffaa 42%,transparent 43%),conic-gradient(#4da8b5,#31506b,#998dd6,#4da8b5)
+}
+#fnsThemeDialog .dt-presets button[aria-pressed=true]::before{box-shadow:0 0 0 1px var(--dt-on)}
+#fnsThemeDialog input[type=range]{min-height:44px;min-width:0;cursor:pointer;margin:0}
+#fnsThemeDialog input[type=range]:disabled{opacity:.55;cursor:default}
+.dt-glass{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.dt-glass-switch{font-weight:700;font-size:15px;justify-content:flex-start;cursor:pointer}
+.dt-glass-switch input{order:-1;flex:none;width:22px;height:22px;accent-color:var(--dt-accent);margin:0;cursor:pointer}
+#fnsThemeDialog #fnsGlassPure{font-size:12px}
+#fnsGlassControls,#fnsGlassHint{grid-column:1/-1}
+#fnsGlassControls{display:grid;gap:16px;grid-template-columns:1fr 1.15fr;align-items:stretch}
+.dt-sliders{min-width:0}
+.dt-glass-preview{
+ position:relative;min-height:88px;border-radius:12px;display:grid;place-items:center;overflow:hidden;
+ background:
+ var(--fns-design-photo,none) center/cover no-repeat,
+ radial-gradient(circle at 68% 32%,#ffd8a9 0 8%,transparent 8.5%),
+ linear-gradient(151deg,transparent 58%,#204858 58.2%),
+ linear-gradient(28deg,#345077 0 43%,transparent 43.2%),
+ linear-gradient(166deg,#387d9f,#dba5a1 68%)
+}
+.dt-glass-preview::before{
+ content:"";inset:0;position:absolute;
+ background:linear-gradient(var(--fns-design-glass-fill),var(--fns-design-glass-fill)),var(--fns-design-tint)
+}
+.dt-glass-preview span{
+ --fns-icon-size:26px;--fns-icon-gap:0px;display:grid;place-items:center;position:absolute;inset:16% 26%;
+ background:var(--fns-design-glass-card,var(--des-card));color:var(--des-text);border-radius:var(--des-r);
+ border:1px solid #ffffff96;box-shadow:0 8px 20px #0003,inset 0 1px #fff3;
+ -webkit-backdrop-filter:var(--fns-design-glass-filter);backdrop-filter:var(--fns-design-glass-filter)
+}
+@media(max-width:610px){
+ #fnsGlassControls{grid-template-columns:minmax(0,1fr);gap:4px}
+ #fnsThemeDialog .dt-presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #fnsThemeDialog .dt-presets [data-theme-preset=glass]{grid-column:1/-1}
+ #fnsThemeDialog .dt-presets button{font-size:12px;padding:5px 7px;gap:6px}
+ .dt-glass{gap:7px}.dt-glass-switch{font-size:14px;gap:7px}
+ #fnsThemeDialog .dt-foot{padding-bottom:calc(12px + var(--fm-bottom,0px))}
+}
+@media(max-width:365px){
+ .dt-glass{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:410px){
+ .dt-sliders .dt-range{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
+ #fnsGlassControls .dt-range input{grid-column:1/-1;width:100%;max-width:none}
+}
+@media(max-height:430px){
+ #fnsThemeDialog{scroll-padding-block:60px 75px}
+ #fnsThemeDialog :is(.dt-head,.dt-foot){padding-block:5px}
+ #fnsThemeDialog .dt-kicker{display:none}
+ #fnsThemeDialog .dt-head h2{font-size:17px}
+ #fnsThemeDialog #fnsThemeStatus{flex:1 1 120px;font-size:11px}
+}
+
+/* Glass uses real alpha on the workspace, never on a parent of the text.
+   The dark root colour-scheme itself paints a canvas on some WebViews. */
+html[data-fns-clear]{background:transparent;color-scheme:normal}
+html[data-fns-clear] body.atlas{background:transparent;color-scheme:var(--des-scheme)}
+html[data-fns-clear][data-fns-window=pending],html[data-fns-clear][data-fns-window=local]{background:var(--des-base)}
+html[data-fns-clear] body.atlas #bgGrad{
+ background:var(--fns-design-glass-fill);opacity:1!important;transition:none
+}
+html[data-fns-clear][data-fns-design-photo] body.atlas #bgGrad{
+ background:linear-gradient(var(--fns-design-glass-fill),var(--fns-design-glass-fill)),
+  linear-gradient(var(--fns-design-tint),var(--fns-design-tint)),var(--fns-design-photo) center/cover no-repeat
+}
+html[data-fns-clear] body.atlas :is(#hub,#fnsNotes,#noteFocus,#noteFocus.pocket.show,#fmBlank){
+ background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+html[data-fns-clear] body.atlas.focus-note :is(#wrap,#toolbar,#fnsNotes,#hub,#zoomer){visibility:hidden}
+html[data-fns-clear][data-fns-design] body.atlas:not(.fns-phone) #fnsNavigator,
+html[data-fns-clear][data-fns-design] body.atlas :is(#toolbar,#zoomer,#noteFocus #nfTop,
+ #noteFocus #nfTools,#noteFocus #nfTplPanel,#noteFocus #nfDock,#fnsSketchTools .sketch-tool-row,#fnsSketchTools [data-sketch=tool]){
+ background:var(--fns-design-glass-panel);
+ -webkit-backdrop-filter:var(--fns-design-glass-filter);backdrop-filter:var(--fns-design-glass-filter)
+}
+/* A filter on the mobile dock would trap its fixed full-height menu. */
+html[data-fns-clear] body.atlas.fns-phone #fnsNavigator{
+ background:none;-webkit-backdrop-filter:none;backdrop-filter:none
+}
+html[data-fns-clear] body.atlas.fns-phone #fnsNavigator::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--fns-design-glass-panel);
+ -webkit-backdrop-filter:var(--fns-design-glass-filter);backdrop-filter:var(--fns-design-glass-filter)
+}
+html[data-fns-clear] body.atlas :is(#hub .bcard,#hub:not(.fm-map) .bcard,#fnsNotes .fns-note-preview:not([style*="background"]),
+ #atlasRow #atlasField,#atlasModes,#fmFind){
+ background:var(--fns-design-glass-card);
+ -webkit-backdrop-filter:var(--fns-design-glass-filter);backdrop-filter:var(--fns-design-glass-filter)
+}
+html[data-fns-clear] body.atlas #hub:not(.fm-map) .bcard{transition-property:border-color,box-shadow}
+html[data-fns-clear] body.atlas #hub .atlas-preview,
+html[data-fns-clear] body.atlas #fnsSketchTools .sketch-tool-row button:not([aria-pressed=true]){background:transparent}
+/* A local shadow keeps text and standalone line icons readable against an
+   unknown desktop/photo without laying a tint over the whole workspace. */
+html[data-fns-clear] body.atlas{
+ --dt-halo:var(--fns-design-glass-shadow,transparent);
+ --dt-outline:0 0 2px var(--dt-halo),0 1px 3px var(--dt-halo),0 0 5px var(--dt-halo)
+}
+html[data-fns-clear] body.atlas :is(#hubTitle,#atlasTitle,#fmTitle,#fmBlank,#atlasBlank,#hub .bcard h3,
+ #hub .bcard .meta,#fnsNotesTitle,#fnsNotes .fns-note-group h3,#fnsNotes .fns-preview-copy,#fnsNotes .fns-notes-sub,
+ #fnsNotes .fns-preview-time,#logo,#count,#fmFilterInput,#atlasSearch,#atlasNoMatches,#hubHint,#fnsSketchTools output){
+ text-shadow:var(--dt-outline)
+}
+html[data-fns-clear] body.atlas :is(#fmFilterInput,#atlasSearch)::placeholder{text-shadow:var(--dt-outline)}
+html[data-fns-clear] body.atlas :is(#atlasRail button,#atlasModes button,#linkBoards:not(.active),
+ #fnsNavigator .fm-tab:not([aria-current=page]),#navToggle:not([aria-expanded=true]),#themeBtnHub,
+ #fnsSketchTools button:not([aria-pressed=true]),#zoomer button:not(#phoneFit)),
+html[data-fns-clear] body.atlas :is(#fmFind,#atlasField)::before{
+ filter:drop-shadow(0 1px 2px var(--dt-halo))
 }

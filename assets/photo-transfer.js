@@ -15,7 +15,7 @@
     ja:['画像を貼り付け','リンクではなく画像をコピーするか、画像ファイルを選択してください。','16 MiB 未満の画像を選択してください。']
   };
   const labels=()=>translations[document.documentElement.lang]||translations.en;
-  let busy=false;
+  let clipboardJob=null,insertTail=Promise.resolve(),statusTimer;
   function files(data){
     const fromItems=Array.from(data?.items||[])
       .filter(i=>i.kind==='file'&&supported.test(i.type))
@@ -26,11 +26,14 @@
     let el=document.querySelector('#fnsPhotoStatus');
     if(!el){
       el=document.createElement('span');el.id='fnsPhotoStatus';el.setAttribute('role','status');
-      el.style.cssText='position:absolute;inset:auto 12px 12px;max-width:38rem;margin:auto;background:#261944;color:#f9f3ff;border:1px solid #9777cb;border-radius:10px;font-size:13px;padding:.55rem .7rem;z-index:11;pointer-events:none;';
+      // Keep the message inside the editor row, above the mobile toolbar.
+      // The desktop flex layout ignores the grid placement.
+      el.style.cssText='position:absolute;grid-area:2/1/3/-1;inset:auto 12px 12px;max-width:38rem;margin:auto;background:var(--fns-design-panel,#261944);color:var(--fns-design-text,#f9f3ff);border:1px solid var(--fns-design-border,#9777cb);border-radius:var(--fns-design-radius,10px);font-size:13px;padding:.55rem .7rem;z-index:11;pointer-events:none;';
       noteFocus.append(el);
     }
     el.textContent=text;el.hidden=false;
-    setTimeout(()=>{if(el.textContent===text){el.textContent='';el.hidden=true;}},7000);
+    clearTimeout(statusTimer);
+    statusTimer=setTimeout(()=>{el.textContent='';el.hidden=true;},7000);
   }
   function ownRange(r){
     if(!r||!nfEditor.contains(r.commonAncestorContainer))return null;
@@ -52,46 +55,64 @@
     const sel=getSelection();
     return sel?.rangeCount?ownRange(sel.getRangeAt(0)):null;
   }
-  async function insert(local,target,range){
-    if(busy||!target||!local.length)return false;
-    busy=true;
-    let inserted=0;
-    try{
+  function insert(local,target,range){
+    // Decode one file at a time. A second drop during an active decode
+    // must not be reported as handled and then discarded.
+    insertTail=insertTail.then(async()=>{
+      let inserted=0;
       for(const file of local){
         if(!supported.test(file.type)||file.size>MAX)continue;
         try{
-          await progress(attachPhoto(file,target,Boolean(range),range));
+          await attachPhoto(file,target,Boolean(range),range);
           inserted++;
           range=focusNote===target?caret(null):null;
         }catch(_){}
       }
       if(!inserted&&focusNote===target)status(labels()[2]);
-    }finally{busy=false;}
-    return inserted>0;
+      else if(inserted&&focusNote===target)document.getElementById('fnsPhotoStatus')?.remove();
+      return inserted>0;
+    }).catch(()=>false);
+    return insertTail;
   }
   function accept(data,e){
     const items=files(data);
-    if(!focusNote||!items.length)return false;
-    insert(items,focusNote,caret(e));
+    if(!focusNote||closing||!items.length)return false;
+    progress(insert(items,focusNote,caret(e)));
     return true;
   }
-  async function fromClipboard(){
-    if(!focusNote||busy)return false;
-    const target=focusNote,range=caret(null);
+  function fromClipboard(){
+    if(!focusNote||closing)return Promise.resolve(false);
+    // The native cache is single-use. Lock before the read, not only
+    // during decoding; normal close must also wait for this first step.
+    if(!clipboardJob)clipboardJob=progress(readPhoto(focusNote,caret(null)).finally(()=>{clipboardJob=null;}));
+    return clipboardJob;
+  }
+  function browserPhoto(uri){
+    const header='data:image/jpeg;base64,';
+    if(typeof uri!=='string'||uri.length>3*1024*1024||!uri.startsWith(header))return null;
+    const bytes=uri.slice(header.length);
+    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(bytes))return null;
+    try{
+      const binary=atob(bytes);
+      if(binary.charCodeAt(0)!==255||binary.charCodeAt(1)!==216||binary.charCodeAt(2)!==255)return null;
+      const data=Uint8Array.from(binary,c=>c.charCodeAt(0));
+      return new File([data],'browser.jpg',{type:'image/jpeg'});
+    }catch(_){return null;}
+  }
+  async function readPhoto(target,range){
     try{
       if(window.fnsWin.platform==='android'&&window.fnsWin.readBrowserPhoto){
         const uri=await window.fnsWin.readBrowserPhoto();
-        const header='data:image/jpeg;base64,';
-        if(typeof uri==='string'&&uri.length<=3*1024*1024&&uri.startsWith(header)&&
-           /^[A-Za-z0-9+/]+={0,2}$/.test(uri.slice(header.length))){
-          const binary=atob(uri.slice(header.length));
-          if(binary.charCodeAt(0)===255&&binary.charCodeAt(1)===216&&binary.charCodeAt(2)===255){
-            const data=Uint8Array.from(binary,c=>c.charCodeAt(0));
-            const photo=new File([data],'browser.jpg',{type:'image/jpeg'});
-            if(await insert([photo],target,range))return true;
-          }
+        // A failed private handoff is not permission to insert an
+        // unrelated image from the system clipboard instead.
+        if(uri!=null){
+          const photo=browserPhoto(uri);
+          if(photo)return insert([photo],target,range);
+          if(focusNote===target)status(labels()[2]);
+          return false;
         }
       }
+      if(closing)return false;
       const data=await navigator.clipboard?.read?.();
       const f=[];
       for(const item of data||[]){
@@ -99,7 +120,7 @@
         if(mime){const blob=await item.getType(mime);if(blob.size<=MAX)f.push(new File([blob],'pasted-photo',{type:mime}));}
         if(f.length===4)break;
       }
-      if(f.length&&await insert(f,target,range))return true;
+      if(f.length)return insert(f,target,range);
     }catch(_){}
     if(focusNote===target)status(labels()[1]);
     return false;

@@ -21,6 +21,11 @@ pub(crate) enum Action {
     Eval(String),
     Top(bool),
     Opacity(f64),
+    Glass {
+        id: u64,
+        enabled: bool,
+        blur: u8,
+    },
     Close,
     CancelClose,
     OpenFontCatalog,
@@ -83,6 +88,13 @@ struct Export {
 struct Speech {
     text: String,
     locale: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Glass {
+    enabled: bool,
+    blur: u8,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -199,13 +211,9 @@ fn export_action(id: u64, raw: &str) -> Result<Action, String> {
         let suffix = if content.get("format").and_then(Value::as_str) == Some("fns-workspace") {
             storage::validate_export_workspace(&content)?;
             ".fns-backup.json"
-        } else if content.get("app").and_then(Value::as_str) == Some("FNS")
-            && content["board"]["notes"].is_array()
-            && content["board"]["links"].is_array()
-        {
-            ".fns.json"
         } else {
-            return Err("Не удалось подготовить доску.".to_owned());
+            storage::validate_export_board(&content)?;
+            ".fns.json"
         };
         (
             suffix.to_owned(),
@@ -419,6 +427,16 @@ impl App {
                     locale,
                 });
             }
+            "glass" if data.len() <= 128 => {
+                let Glass { enabled, blur } =
+                    serde_json::from_str(data).map_err(|_| "Неверные настройки стекла.")?;
+                if blur > 32 {
+                    return Err("Неверная интенсивность размытия.".into());
+                }
+                // The native host, not the dispatcher, reports whether this
+                // window actually supports transparency. No paths or CSS.
+                return Ok(Action::Glass { id, enabled, blur });
+            }
             "top" => {
                 Action::Top(serde_json::from_str::<bool>(data).map_err(|_| "Неверный режим окна.")?)
             }
@@ -455,6 +473,44 @@ mod tests {
     use std::{fs, time::Duration};
 
     #[test]
+    fn glass_uses_a_closed_payload_and_replies_only_after_the_host() {
+        let root = std::env::temp_dir().join(format!("fns-glass-test-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let mut app = App::new(Storage::open(&root).unwrap()).unwrap();
+        let call = |data| json!({"id":4,"cmd":"glass","data":data}).to_string();
+        for enabled in [false, true] {
+            for blur in [0u8, 1, 16, 32] {
+                let action = app.receive(&call(json!({"enabled":enabled, "blur":blur})));
+                assert!(matches!(action, Action::Glass {id: 4, enabled: e, blur: b}
+                    if e == enabled && b == blur));
+                assert!(app.next_reply().is_none());
+            }
+        }
+        for invalid in [
+            json!(null),
+            json!({"enabled":true}),
+            json!({"enabled":1, "blur":16}),
+            json!({"enabled":false, "blur":-1}),
+            json!({"enabled":false, "blur":33}),
+            json!({"enabled":true, "blur":1.5}),
+            json!({"enabled":true, "blur":1, "css":"#000"}),
+            json!({"enabled":"x".repeat(200), "blur":4}),
+        ] {
+            assert!(
+                matches!(app.receive(&call(invalid)), Action::Eval(s) if s.contains("(4,false,"))
+            );
+        }
+        app.platform_result(
+            4,
+            Ok(json!({"supported":false,"enabled":false,"blur":false})),
+        );
+        assert!(app.next_reply().unwrap().contains("(4,true,"));
+        assert!(app.next_reply().is_none());
+        drop(app);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn filenames_are_never_paths_or_reserved_devices() {
         assert_eq!(
             suggested_filename("Частное дело ⭐"),
@@ -466,6 +522,25 @@ mod tests {
         let long = suggested_filename(&"🗺".repeat(300));
         assert!(long.len() <= 169);
         assert!(long.ends_with(".fns.json"));
+    }
+
+    #[test]
+    fn single_board_export_rejects_broken_links_damaged_sketch_and_unrelated_data() {
+        let mut export = json!({"name":"Доска","content":{"app":"FNS","board":{
+            "notes":[{"id":"a"},{"id":"b"}],"links":[["a","b"]]
+        }}});
+        assert!(matches!(
+            export_action(1, &export.to_string()),
+            Ok(Action::Export { .. })
+        ));
+        export["content"]["board"]["links"] = json!([["a", "missing"]]);
+        assert!(export_action(2, &export.to_string()).is_err());
+        export["content"]["board"]["links"] = json!([]);
+        export["content"]["board"]["sketch"] = json!([{}]);
+        assert!(export_action(3, &export.to_string()).is_err());
+        export["content"]["board"]["sketch"] = json!([]);
+        export["content"]["settings"] = json!({"lang":"de"});
+        assert!(export_action(4, &export.to_string()).is_err());
     }
 
     #[test]

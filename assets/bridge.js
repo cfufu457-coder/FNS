@@ -22,7 +22,10 @@
       }, 45000);
       calls.set(id, {resolve, reject, timeout});
       try {
-        transport.postMessage(JSON.stringify({id, cmd, data}));
+        // Android can synchronously reject an overfull work queue. Export
+        // deliberately has no timeout, so never leave it waiting for an ACK.
+        if (transport.postMessage(JSON.stringify({id, cmd, data})) === false)
+          throw new Error('FNS: queue busy');
         if (cmd === 'close') {
           clearTimeout(timeout);
           calls.delete(id);
@@ -127,6 +130,10 @@
       export: (name, content, format) => post('export', {name, content, format}),
       setAlwaysOnTop: v => setWindow('top', !!v),
       setWindowOpacity: v => setWindow('opacity', Math.max(.12, Math.min(1, v))),
+      setGlass: (enabled, blur) => transport ? post('glass', {
+        enabled: enabled === true, blur: Number.isInteger(blur) ? Math.min(32, Math.max(0, blur)) : 0
+      }) : Promise.resolve({supported:false, enabled:false, blur:false}),
+      onGlassChanged: fn => on('glassChanged', fn),
       onWindowBlur: fn => on('blur', fn),
       onWindowFocus: fn => on('focus', fn),
       onSuspend: fn => on('suspend', fn),

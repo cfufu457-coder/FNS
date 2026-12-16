@@ -13,6 +13,9 @@
     texture:Object.freeze(['none','dots','grid'])
   });
   const LIMITS=Object.freeze({radius:Object.freeze([0,28]),textScale:Object.freeze([85,135]),overlay:Object.freeze([0,100])});
+  // Optional: legacy v1 themes continue to round-trip byte for byte without it.
+  const GLASS=Object.freeze({enabled:false,opacity:0,panels:68,blur:16});
+  const GLASS_LIMITS=Object.freeze({opacity:100,panels:100,blur:32});
   const own=(object,key)=>Object.prototype.hasOwnProperty.call(object,key);
   const preset=(name,colors,details={})=>Object.freeze({
     name,colors:Object.freeze(Object.fromEntries(COLOR_KEYS.map((key,i)=>[key,colors[i]]))),
@@ -23,7 +26,9 @@
     lavender:preset('Lavender',['#251739','#32214a','#47305f','#fff8ff','#c6addc','#dfbaff','#2e143d','#725389','#ffa0c2','#4a3268'],{texture:'dots'}),
     paper:preset('Paper',['#eee3d1','#fbf3e5','#fff9ed','#2c221b','#65584d','#96453c','#fff7f2','#968476','#a44944','#f5e3b8'],{radius:10,texture:'grid'}),
     ocean:preset('Ocean',['#0b202e','#112a3a','#18384b','#eefbff','#a5c4d2','#89dded','#0b2833','#476675','#f6ad82','#184652'],{texture:'grid'}),
-    forest:preset('Forest',['#131f1b','#1c2b23','#273e31','#f1f8e9','#aec8b0','#a6daa5','#18301f','#506c58','#e7ba77','#2c4835'],{radius:13})
+    forest:preset('Forest',['#131f1b','#1c2b23','#273e31','#f1f8e9','#aec8b0','#a6daa5','#18301f','#506c58','#e7ba77','#2c4835'],{radius:13}),
+    glass:preset('Glass',['#16181e','#1c1f27','#232732','#f5f6f9','#ced7e5','#ffd27e','#271d0b','#627086','#e99d94','#242835'],
+      {radius:13,font:'montserrat',glass:Object.freeze({...GLASS,enabled:true})})
   });
 
   function issue(code, info='') {
@@ -181,10 +186,19 @@
     backgroundInfo(value);
     return value;
   }
+  function normalizeGlass(value){
+    const source=object(value,Object.keys(GLASS),'glass'), out={...GLASS,...source};
+    if(typeof out.enabled!=='boolean')issue('invalid-theme','glass.enabled');
+    for(const [key,max] of Object.entries(GLASS_LIMITS)){
+      if(!Number.isInteger(out[key])||out[key]<0||out[key]>max)issue('invalid-theme','glass.'+key);
+      if(out[key]===0)out[key]=0;
+    }
+    return out;
+  }
   function normalizeTheme(value) {
     if(value==null)return null;
     const fallback=presets.midnight, keys=Object.keys(fallback);
-    const source=object(value,keys,'theme'), input=own(source,'colors')?object(source.colors,COLOR_KEYS,'colors'):{};
+    const source=object(value,[...keys,'glass'],'theme'), input=own(source,'colors')?object(source.colors,COLOR_KEYS,'colors'):{};
     const output={name:own(source,'name')?label(source.name):fallback.name,colors:{}};
     for(const key of COLOR_KEYS){
       const token=own(input,key)?input[key]:fallback.colors[key];
@@ -204,7 +218,9 @@
     }
     output.background=own(source,'background')?normalizeBackground(source.background):null;
     // Keep an identical key order for every preset and serialization.
-    return Object.fromEntries(keys.map(key=>[key,output[key]]));
+    const theme=Object.fromEntries(keys.map(key=>[key,output[key]]));
+    if(own(source,'glass'))theme.glass=normalizeGlass(source.glass);
+    return theme;
   }
   function requiredTheme(value) {
     const normalized=normalizeTheme(value);
@@ -265,7 +281,7 @@
     return {...source,profiles:source.profiles.filter(profile=>profile.id!==id)};
   }
   const api=Object.freeze({
-    FORMAT,VERSION,COLOR_KEYS,OPTIONS,LIMITS,MAX_IMAGE_BYTES,MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,
+    FORMAT,VERSION,COLOR_KEYS,OPTIONS,LIMITS,GLASS,GLASS_LIMITS,MAX_IMAGE_BYTES,MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,
     MAX_THEME_BYTES,MAX_PROFILES,MAX_PROFILE_IMAGE_BYTES,MAX_SOURCE_HEADER,MAX_SOURCE_SIDE,MAX_SOURCE_PIXELS,
     presets,backgroundInfo,normalizeBackground,sourceImageInfo,
     normalizeTheme,parseTheme,serializeTheme,makeProfile,normalizeState,saveProfile,removeProfile

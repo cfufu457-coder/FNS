@@ -9,6 +9,12 @@ def run(b,html,host,dims,shots):
     try:
         p.evaluate("enterBoard(db.boards[0])")
         expect(p.locator('#fnsSketchTools')).to_be_visible()
+        tools=p.locator('#fnsSketchTools .sketch-tool-row')
+        expect(tools).to_be_hidden()
+        tap(p,'[data-sketch=tool]')
+        expect(tools).to_be_visible()
+        tap(p,'[data-sketch=tool]')
+        expect(tools).to_be_hidden()
         tap(p,'[data-sketch=tool]')
         tap(p,'[data-sketch=pen]')
         r=p.locator('#wrap').bounding_box()

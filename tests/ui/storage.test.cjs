@@ -95,6 +95,27 @@ for (const platform of ['windows', 'linux']) {
     assert.equal(h.timers.size, 0);
   });
 
+  test(platform + ': continuous typing does not starve autosave', async () => {
+    const h = host(platform);
+    h.init();
+    h.run('focusNote={html:""}; db.boards=[{notes:[focusNote]}]; persistDb()');
+    const initial = [...h.timers.keys()];
+    h.run('for(let i=0;i<200;i++){nfEditor.innerHTML="edit "+i; snapshotNeeded=true; persistDb();}');
+    // The short debounce moves on each key, but it must not cancel the
+    // deadline originally scheduled for the first unsaved edit.
+    const due = initial.find(key => h.timers.has(key));
+    assert.ok(due, 'no save deadline survived the keystrokes');
+    h.timers.get(due)();
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].data.boards[0].notes[0].html, 'edit 199');
+    h.reply(0);
+    await tick();
+    assert.equal(h.timers.size, 0);
+    h.close();
+    await tick();
+    assert.deepEqual(h.calls.map(x=>x.cmd), ['save','close']);
+  });
+
   test(platform + ': malformed/rejected loads never cause a blank write', async () => {
     const h = host(platform);
     const loading = h.run('readWorkspace()');

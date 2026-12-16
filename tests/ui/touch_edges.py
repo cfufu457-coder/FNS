@@ -77,6 +77,9 @@ def main():
         assert page.evaluate("window.__fnsBackNative()")
         assert page.evaluate("window.__fnsBackNative()")
         expect(l("#hub")).to_be_visible()
+        # Gallery cards are freely scrollable. Only the map allows spatial drag.
+        l("#fmView").tap()
+        expect(l("#fmView")).to_have_attribute("aria-pressed","true")
         tile=l(".bcard")
         old_x=tile.evaluate("e=> e.offsetLeft")
         x,y=coords(tile.locator(".bopen"))
@@ -86,6 +89,8 @@ def main():
         touch(dev,"touchEnd")
         expect(l("#hub")).to_be_visible()
         assert tile.evaluate("e=>e.offsetLeft")>=old_x+40
+        assert page.evaluate("window.__fnsBackNative()")
+        expect(l("#fmView")).to_have_attribute("aria-pressed","false")
         assert not page.evaluate("window.__fnsBackNative()")
         page.evaluate("window.__fnsEvent('close')")
         assert page.evaluate("sent.at(-1).cmd")=="close"

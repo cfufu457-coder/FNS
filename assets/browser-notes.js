@@ -7,12 +7,19 @@
     !location.search&&!location.hash;
   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const awaitingRender=new Set();
-  let active=null,again=false;
+  let active=null,again=false,refreshTimer=null;
+  function scheduleRefresh(delay=0){
+    if(!awaitingRender.size||closing||refreshTimer!==null)return;
+    refreshTimer=setTimeout(()=>{refreshTimer=null;refreshIfSafe();},delay);
+  }
   function refreshIfSafe(){
-    if(!awaitingRender.size||!started||closing||focusNote||transitioning||
+    if(!awaitingRender.size||!started||closing||focusNote||
       drag||panDrag||hubPan||document.querySelector('.bcard.drag')||
       document.activeElement?.matches?.('input,textarea,select,[contenteditable="true"],[contenteditable="plaintext-only"]')||
       document.querySelector('dialog[open]'))return;
+    // withFade finishes on a timer, not necessarily a DOM event. Only
+    // retry while a native arrival is pending and the fade is still active.
+    if(transitioning){scheduleRefresh(150);return;}
     if(hub.style.display!=='none')renderHub();
     else if(awaitingRender.has(state.id))render();
     if(window.fnsNavigator?.current()==='notes')window.fnsNavigator.sync();
@@ -86,7 +93,11 @@
   }
   if(android){
     window.fnsWin.onBrowserNote?.(drain);
-    document.addEventListener('focusout',()=>{if(awaitingRender.size)setTimeout(refreshIfSafe,0);});
+    // Wait for the app's pointer handlers to release the drag before
+    // replacing cards. A native delivery can arrive in the middle of one.
+    for(const event of ['focusout','pointerup','pointercancel','lostpointercapture','close']){
+      document.addEventListener(event,()=>scheduleRefresh(),true);
+    }
     new MutationObserver(refreshIfSafe).observe(noteFocus,{attributes:true,attributeFilter:['class']});
   }
   Object.defineProperty(window,'fnsBrowserNotes',{value:Object.freeze({drain})});

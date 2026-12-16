@@ -43,6 +43,7 @@ import java.io.OutputStream;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -56,11 +57,26 @@ public class MainActivity extends Activity {
     static final int MAX_BYTES = 64 * 1024 * 1024;
     private static final int BACKGROUND = Color.rgb(22, 24, 30);
     private final AtomicInteger incoming = new AtomicInteger();
+    private final AtomicInteger largeIncoming = new AtomicInteger();
 
-    private FrameLayout frame;
+    // A replacement Activity can open before the old writer has released
+    // the workspace lock. Serialize both lifetimes without blocking the UI.
+    private static final ScheduledThreadPoolExecutor IO = new ScheduledThreadPoolExecutor(1, r -> {
+        Thread t = new Thread(r, "fns-android-io");
+        t.setDaemon(true);
+        return t;
+    });
+    static {
+        IO.setRemoveOnCancelPolicy(true);
+        IO.setKeepAliveTime(15, TimeUnit.SECONDS);
+        IO.allowCoreThreadTimeOut(true);
+    }
+
+    private WorkspaceGlass frame;
     private WebView web;
     private File root;
-    private ScheduledThreadPoolExecutor io;
+    private ScheduledFuture<?> replyTimer; // IO thread only
+    private int emptyPolls;
     private OfflineSpeech speech;
     private NativeSession session;     // I/O executor only
     private volatile boolean destroyed, trusted, foreground, loaded;
@@ -68,7 +84,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooseCallback;
     private SavedDocument saving;
     private long remindersId;
-    private long askingCloseAt;
+    private long askingCloseAt = -1;
+    private AlertDialog forceClose;
     private boolean requestingNotifications;
 
     private static final class SavedDocument {
@@ -84,8 +101,8 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         root = new File(getNoBackupFilesDir(), "fns-workspace");
-        frame = new FrameLayout(this);
-        frame.setBackgroundColor(BACKGROUND);
+        frame = new WorkspaceGlass(this, BACKGROUND,
+                () -> evaluate("window.__fnsEvent?.('glassChanged');"));
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setContentView(frame);
         installInsets();
@@ -94,17 +111,12 @@ public class MainActivity extends Activity {
         opening.setTextColor(Color.WHITE);
         opening.setGravity(android.view.Gravity.CENTER);
         frame.addView(opening, new FrameLayout.LayoutParams(-1, -1));
-        io = new ScheduledThreadPoolExecutor(1, r -> {
-            Thread t = new Thread(r, "fns-android-io");
-            t.setDaemon(true);
-            return t;
-        });
-        io.setRemoveOnCancelPolicy(true);
         speech = new OfflineSpeech(this, (id, spoken) -> submit(() -> {
             if (session != null) session.completeSpeech(id, spoken);
             replies();
         }));
-        io.execute(() -> {
+        IO.execute(() -> {
+            if (destroyed) return;
             try {
                 session = openNative(root);
                 ReminderReceiver.restore(getApplicationContext());
@@ -113,7 +125,6 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> showFailure("Не удалось открыть FNS. " + failure.getMessage()));
             }
         });
-        io.scheduleWithFixedDelay(this::replies, 120, 45, TimeUnit.MILLISECONDS);
     }
 
     private void installInsets() {
@@ -220,6 +231,7 @@ public class MainActivity extends Activity {
             if (web == view) {
                 frame.removeView(view);
                 web = null;
+                frame.setGlass(false, 0);
                 view.destroy();
             }
             showFailure(getString(R.string.renderer_problem));
@@ -256,30 +268,55 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void postMessage(String raw) {
+        public boolean postMessage(String raw) {
             // This bridge is visible only to the initial offline document
-            // (CSP forbids any frames). Keep parsing and fsync off the UI thread.
-            if (!trusted || destroyed || raw == null || raw.length() > 130 * 1024 * 1024) return;
-            if (incoming.incrementAndGet() > 5) { incoming.decrementAndGet(); return; }
-            submit(() -> {
+            // (CSP forbids any frames). Do not silently drop exports: unlike
+            // other operations, a file picker has no timeout in the renderer.
+            if (!trusted || destroyed || raw == null || raw.isEmpty()
+                    || raw.length() > 130 * 1024 * 1024) return false;
+            boolean large = raw.length() > 64 * 1024;
+            if (incoming.incrementAndGet() > 32) { incoming.decrementAndGet(); return false; }
+            if (large && largeIncoming.incrementAndGet() > 5) {
+                largeIncoming.decrementAndGet();
+                incoming.decrementAndGet();
+                return false;
+            }
+            boolean accepted = submit(() -> {
                 try {
                     if (session != null) {
                         session.consume(raw);
                         if (!loaded && raw.length() < 1024 && raw.contains("\"cmd\":\"load\"")) loaded = true;
-                        replies();
+                        pollReplies(true);
                     }
                 } finally {
+                    if (large) largeIncoming.decrementAndGet();
                     incoming.decrementAndGet();
                 }
             });
+            if (!accepted) {
+                if (large) largeIncoming.decrementAndGet();
+                incoming.decrementAndGet();
+            }
+            return accepted;
         }
     }
 
-    private void submit(Runnable task) {
-        if (!destroyed && io != null && !io.isShutdown()) {
-            try { io.execute(task); }
-            catch (java.util.concurrent.RejectedExecutionException stopping) { /* finishing */ }
-        }
+    private boolean submit(Runnable task) {
+        if (destroyed) return false;
+        IO.execute(task);
+        return true;
+    }
+
+    private void pollReplies(boolean newRequest) {
+        if (destroyed || session == null) return;
+        if (newRequest && replyTimer != null) replyTimer.cancel(false);
+        if (newRequest) emptyPolls = 0;
+        replies();
+        if (destroyed) return;
+        // A quiet background tab no longer wakes this process every 45 ms.
+        // Returning to a new request always restarts the fast path.
+        int delay = emptyPolls < 16 ? 35 : emptyPolls < 36 ? 160 : foreground ? 700 : 2500;
+        replyTimer = IO.schedule(() -> pollReplies(false), delay, TimeUnit.MILLISECONDS);
     }
 
     private void replies() {
@@ -287,7 +324,11 @@ public class MainActivity extends Activity {
         try {
             for (int i = 0; i < 12; i++) {
                 String raw = session.pollReply();
-                if (raw == null) break;
+                if (raw == null) {
+                    if (i == 0 && emptyPolls < 36) emptyPolls++;
+                    break;
+                }
+                emptyPolls = 0;
                 JSONObject event = new JSONObject(raw);
                 runOnUiThread(() -> handle(event));
             }
@@ -301,10 +342,19 @@ public class MainActivity extends Activity {
         switch (command.optString("kind")) {
             case "script": evaluate(command.optString("script")); break;
             case "close": finishWorkspace(); break;
-            case "cancelClose": askingCloseAt = 0; break;
+            case "cancelClose": cancelClose(); break;
             case "fontCatalog": openExternal(FONT_CATALOG); break;
             case "creatorTwitch": openExternal(CREATOR_TWITCH); break;
             case "openBrowser": openBrowser(); break;
+            case "glass":
+                long glassId = command.optLong("id");
+                WorkspaceGlass.State glass = frame.setGlass(loaded && command.optBoolean("enabled"),
+                        command.optInt("blur"));
+                submit(() -> {
+                    if (session != null) session.completeGlass(glassId, glass.supported, glass.enabled, glass.blur);
+                    replies();
+                });
+                break;
             case "readBrowserPhoto":
                 long photoId = command.optLong("id");
                 submit(() -> {
@@ -544,11 +594,17 @@ public class MainActivity extends Activity {
         });
     }
 
+    @Override public void onMultiWindowModeChanged(boolean multi) {
+        super.onMultiWindowModeChanged(multi);
+        if (frame != null) frame.refresh();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
         if (speech != null) speech.foreground(true);
         if (web != null) web.onResume();
+        if (frame != null) frame.refresh();
         evaluate("window.__fnsEvent?.('focus');window.__fnsEvent?.('browserNote');");
         submit(() -> ReminderReceiver.restore(getApplicationContext()));
     }
@@ -566,17 +622,32 @@ public class MainActivity extends Activity {
             finishWorkspace();
             return;
         }
-        if (askingCloseAt != 0 && SystemClock.elapsedRealtime() - askingCloseAt > 15000L) {
-            new AlertDialog.Builder(this).setTitle(R.string.app_name)
+        // Start the deadline before calling into WebView: a stalled renderer
+        // may never return a callback. Repeated Back must not postpone it.
+        long now = SystemClock.elapsedRealtime();
+        if (askingCloseAt >= 0) {
+            if (now - askingCloseAt < 15000L || forceClose != null) return;
+            forceClose = new AlertDialog.Builder(this).setTitle(R.string.app_name)
                     .setMessage(R.string.confirm_force_close)
-                    .setNegativeButton(android.R.string.cancel, (d,w) -> askingCloseAt = 0)
-                    .setPositiveButton(R.string.force_close, (d,w) -> finishWorkspace()).show();
+                    .setNegativeButton(android.R.string.cancel, (d,w) -> cancelClose())
+                    .setOnCancelListener(d -> cancelClose())
+                    .setPositiveButton(R.string.force_close, (d,w) -> finishWorkspace()).create();
+            forceClose.show();
             return;
         }
+        askingCloseAt = now;
         web.evaluateJavascript("(function(){if(window.__fnsBackNative?.()===true)return true;"
                 + "window.__fnsEvent?.('close');return false;})()", handled -> {
-            askingCloseAt = "true".equals(handled) ? 0 : SystemClock.elapsedRealtime();
+            if (askingCloseAt == now && "true".equals(handled)) cancelClose();
         });
+    }
+
+    private void cancelClose() {
+        askingCloseAt = -1;
+        if (forceClose != null) {
+            forceClose.dismiss();
+            forceClose = null;
+        }
     }
 
     private void finishWorkspace() {
@@ -597,6 +668,8 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         destroyed = true;
         trusted = false;
+        cancelClose();
+        if (frame != null) frame.close();
         if (speech != null) speech.close();
         if (chooseCallback != null) chooseCallback.onReceiveValue(null);
         chooseCallback = null;
@@ -607,10 +680,10 @@ public class MainActivity extends Activity {
             web.destroy();
             web = null;
         }
-        if (io != null) {
-            io.execute(() -> { if (session != null) { session.finish(); session = null; } });
-            io.shutdown();
-        }
+        IO.execute(() -> {
+            if (replyTimer != null) { replyTimer.cancel(false); replyTimer = null; }
+            if (session != null) { session.finish(); session = null; }
+        });
         super.onDestroy();
     }
 }

@@ -11,6 +11,7 @@ interface NativeSession {
     void completeReminders(long id, String state);
     default void completeSpeech(long id, boolean spoken) {}
     default void completeBrowserPhoto(long id, String data) {}
+    default void completeGlass(long id, boolean supported, boolean enabled, boolean blur) {}
     void finish();
 }
 
@@ -45,6 +46,9 @@ final class JniSession implements NativeSession {
     @Override public void completeBrowserPhoto(long id, String data) {
         if (handle != 0) nativeCompleteBrowserPhoto(handle, id, bytes(data == null ? "" : data));
     }
+    @Override public void completeGlass(long id, boolean supported, boolean enabled, boolean blur) {
+        if (handle != 0) nativeCompleteGlass(handle, id, supported, enabled, blur);
+    }
     @Override public void finish() {
         long live = handle;
         handle = 0;
@@ -58,5 +62,6 @@ final class JniSession implements NativeSession {
     private static native void nativeCompleteReminders(long h, long id, byte[] state);
     private static native void nativeCompleteSpeech(long h, long id, boolean spoken);
     private static native void nativeCompleteBrowserPhoto(long h, long id, byte[] data);
+    private static native void nativeCompleteGlass(long h, long id, boolean supported, boolean enabled, boolean blur);
     private static native void nativeRelease(long h);
 }

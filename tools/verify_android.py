@@ -28,26 +28,32 @@ def check_elf(data, expected_machine):
     assert loads and all(h[7] >= 16 * 1024 and (h[3] - h[2]) % (16 * 1024) == 0 for h in loads)
     assert b"Java_org_fnsvault_fns_JniSession_nativeOpen" in data
     assert b"Java_org_fnsvault_fns_JniSession_nativeReceive" in data
+    assert b"Java_org_fnsvault_fns_JniSession_nativeCompleteGlass" in data
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--unsigned", action="store_true")
-    parser.add_argument("--preview", action="store_true")
-    parser.add_argument("--studio-preview", action="store_true")
+    flavor = parser.add_mutually_exclusive_group()
+    flavor.add_argument("--preview", action="store_true")
+    flavor.add_argument("--studio-preview", action="store_true")
+    flavor.add_argument("--glass-preview", action="store_true")
     args = parser.parse_args()
     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
     tools = sdk / "build-tools/35.0.0"
     ui = Path(__file__).resolve().parents[1] / "assets/index.html"
 
     badging = run([tools / "aapt2", "dump", "badging", args.apk])
-    pkg = "org.fnsvault.fns" + (".studiopreview" if args.studio_preview else ".preview" if args.preview else "")
-    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='30000'.*versionName='3\.0\.0'", badging)
+    suffix = ".glasspreview" if args.glass_preview else ".studiopreview" if args.studio_preview else ".preview" if args.preview else ""
+    pkg = "org.fnsvault.fns" + suffix
+    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='30100'.*versionName='3\.1\.0'", badging)
     if args.preview:
         assert "application-label:'FNS Preview'" in badging
     if args.studio_preview:
         assert "application-label:'FNS 3.0'" in badging
+    if args.glass_preview:
+        assert "application-label:'FNS 3.1'" in badging
 
     assert re.search(r"(?m)^(?:minSdkVersion|sdkVersion):'24'$", badging) and "targetSdkVersion:'35'" in badging
     assert "launchable-activity: name='org.fnsvault.fns.MainActivity'" in badging

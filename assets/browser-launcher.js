@@ -3,14 +3,14 @@
 (() => {
   'use strict';
   const labels={
-    ru:['Браузер','Открыть отдельное окно браузера','Не удалось открыть встроенный браузер.'],
-    en:['Browser','Open a separate browser window','Could not open the built-in browser.'],
-    be:['Браўзер','Адкрыць асобнае акно браўзера','Не ўдалося адкрыць браўзер.'],
-    de:['Browser','Separates Browserfenster öffnen','Browser konnte nicht geöffnet werden.'],
-    fr:['Navigateur','Ouvrir une fenêtre de navigation séparée','Impossible d’ouvrir le navigateur.'],
-    zh:['浏览器','打开独立浏览器窗口','无法打开浏览器。'],
-    hi:['ब्राउज़र','अलग ब्राउज़र विंडो खोलें','ब्राउज़र नहीं खुल सका।'],
-    ja:['ブラウザー','別のブラウザーウィンドウを開く','ブラウザーを開けませんでした。']
+    ru:['Браузер','Открыть отдельное окно браузера','Не удалось открыть встроенный браузер.','Браузер внутри FNS'],
+    en:['Browser','Open a separate browser window','Could not open the built-in browser.','Browser inside FNS'],
+    be:['Браўзер','Адкрыць асобнае акно браўзера','Не ўдалося адкрыць браўзер.','Браўзер у FNS'],
+    de:['Browser','Separates Browserfenster öffnen','Browser konnte nicht geöffnet werden.','Browser in FNS'],
+    fr:['Navigateur','Ouvrir une fenêtre de navigation séparée','Impossible d’ouvrir le navigateur.','Navigateur intégré à FNS'],
+    zh:['浏览器','打开独立浏览器窗口','无法打开浏览器。','FNS 内置浏览器'],
+    hi:['ब्राउज़र','अलग ब्राउज़र विंडो खोलें','ब्राउज़र नहीं खुल सका।','FNS के अंदर ब्राउज़र'],
+    ja:['ブラウザー','別のブラウザーウィンドウを開く','ブラウザーを開けませんでした。','FNS 内のブラウザー']
   };
   const supported=()=>window.fnsWin?.native===true&&typeof window.fnsWin.openBrowser==='function';
   const local=()=>labels[document.documentElement.lang]||labels.en;
@@ -27,10 +27,8 @@
   }
   function update(){
     if(!button)return;
-    const t=local();button.lastElementChild.textContent=t[0];button.title=t[1];
-    if(['android','windows'].includes(window.fnsWin.platform)){
-      button.title=document.documentElement.lang==='ru'?'Браузер внутри FNS':'Browser inside FNS';
-    }
+    const t=local();button.lastElementChild.textContent=t[0];
+    button.title=['android','windows'].includes(window.fnsWin.platform)?t[3]:t[1];
   }
   if(supported()){
     const menu=document.getElementById('navItems');

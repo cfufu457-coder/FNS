@@ -12,6 +12,7 @@ from pathlib import Path
 import runpy
 
 from playwright.sync_api import expect, sync_playwright
+from atlas_ui import open_extra
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "https://localhost/index.html"
@@ -74,7 +75,7 @@ def indexeddb(browser, html, image):
     if page.locator("#trainNo").is_visible():
         page.locator("#trainNo").click()
     # First-run state is real IndexedDB. Do not write synthetic data outside its test origin.
-    page.locator("#planner-launch-hubBtns").click()
+    open_extra(page, "Calendar")
     expect(page.locator("#fnsPlannerDialog")).to_be_visible()
     no_overflow(page)
     expect(page.locator('[data-planner-day="2026-05-07"]')).to_have_attribute("aria-current","date")
@@ -86,6 +87,19 @@ def indexeddb(browser, html, image):
     expect(page.locator('[data-planner-day="2026-05-08"]')).to_have_attribute("aria-pressed","true")
     app_button(page,"Таймер").click()
     page.locator("#planner-title-input").fill("Проверить время")
+    page.locator("#planner-minutes-input").fill("2")
+    page.locator("#planner-seconds-input").fill("30")
+    app_button(page,"Запустить").click()
+    row = page.locator(".planner-item").filter(has_text="Проверить время")
+    initial_due = row.locator("[data-timer-due]").get_attribute("data-timer-due")
+    row.get_by_role("button", name="Изменить", exact=True).click()
+    expect(page.locator("#planner-minutes-input")).to_have_value("2")
+    page.locator("#planner-title-input").fill("Проверить время ещё раз")
+    page.clock.run_for(2150)
+    app_button(page,"Сохранить").click()
+    expect(row.locator("[data-timer-due]")).to_have_attribute("data-timer-due", initial_due)
+    row.get_by_role("button", name="Изменить", exact=True).click()
+    page.locator("#planner-title-input").fill("Проверить время")
     page.locator("#planner-minutes-input").fill("0")
     page.locator("#planner-seconds-input").fill("6")
     app_button(page,"Запустить").click()
@@ -94,6 +108,11 @@ def indexeddb(browser, html, image):
     page.clock.run_for(6150)
     expect(page.locator("[data-timer-due]")).to_have_text("Время вышло")
     expect(page.locator(".planner-toast")).to_contain_text("Проверить время")
+    app_button(page,"Убрать сообщение").click()
+    row.get_by_role("button", name="Готово", exact=True).click()
+    row.get_by_role("button", name="Вернуть", exact=True).click()
+    expect(row.locator("[data-timer-due]")).to_have_text("Время вышло")
+    expect(page.locator(".planner-toast")).to_have_count(0)
     app_button(page,"Все сроки и будильники").click()
     expect(page.get_by_text("Сверить новую доску", exact=True)).to_be_visible()
     expect(page.locator(".planner-item-name").get_by_text("Проверить время", exact=True)).to_be_visible()
@@ -101,7 +120,7 @@ def indexeddb(browser, html, image):
     page.clock.run_for(2400)
     if page.locator("#trainNo").is_visible():
         page.locator("#trainNo").click()
-    page.locator("#planner-launch-hubBtns").click()
+    open_extra(page, "Calendar")
     app_button(page,"Все сроки и будильники").click()
     expect(page.get_by_text("Сверить новую доску", exact=True)).to_be_visible()
     expect(page.get_by_text("Проверить время", exact=True)).to_be_visible()
@@ -114,12 +133,22 @@ def indexeddb(browser, html, image):
     assert not errors, errors
     assert not seen, seen
     page.close()
-    print("ok: 390px mobile layout, manual deadline, timer countdown + alert, IndexedDB restore and no duplicate alert")
+    print("ok: 390px mobile layout, manual deadline, timer edits without reset, timer countdown + alert, IndexedDB restore and no duplicate alert")
 
 
-def native_order(browser, html, image):
+def native_order(browser, html, image, *, near_limit=False):
     page = browser.new_page(timezone_id="UTC")
-    page.add_init_script("("+MOCK+")("+json.dumps(FIXTURE)+")")
+    fixture = dict(FIXTURE)
+    if near_limit:
+        # Keep a single slot available. A failed write of the last entry
+        # must not turn its own retry into an over-capacity insertion.
+        fixture["planner"] = {"items": [
+            {"id":f"old-{i}", "kind":"deadline", "date":"2026-05-08", "time":None,
+             "dueAt":int(datetime(2026,5,8,9,tzinfo=timezone.utc).timestamp()*1000),
+             "label":str(i), "enabled":False, "done":True, "boardId":None, "noteId":None}
+            for i in range(2047)
+        ]}
+    page.add_init_script("("+MOCK+")("+json.dumps(fixture)+")")
     errors, seen = setup(page, html)
     page.locator('.bcard').click()
     page.locator('.note').click()
@@ -140,10 +169,27 @@ def native_order(browser, html, image):
     expect(page.locator("#planner-announcement")).to_have_text("Сохранение…")
     versions = page.evaluate("window.__testPlanner.log")
     saved = [r for r in versions if r["cmd"] == "save"][-1]
-    alarm = saved["data"]["planner"]["items"][0]
+    alarm = saved["data"]["planner"]["items"][-1]
     assert alarm["boardId"] == "bsyn" and alarm["noteId"] == "nsyn", alarm
     assert alarm["date"] == "2026-05-08" and alarm["time"] is None and alarm["kind"] == "deadline", alarm
     assert alarm["dueAt"] == int(datetime(2026,5,8,9,tzinfo=timezone.utc).timestamp()*1000), alarm
+    assert not any(r["cmd"] == "syncReminders" and r["data"] for r in versions), versions
+    # A failed write leaves one draft in the in-memory workspace. Saving
+    # again from the same form must replace that draft, not reject a duplicate.
+    page.evaluate("""() => {
+      const state=window.__testPlanner;
+      for (const cb of state.pending.values()) cb(false,'Нет места');
+      state.pending.clear();
+    }""")
+    expect(page.locator("#planner-announcement")).to_have_text("Не сохранено. Повтори попытку.")
+    page.locator("#planner-title-input").fill("Заказ")
+    app_button(page,"Сохранить").click()
+    expect(page.locator("#planner-announcement")).to_have_text("Сохранение…")
+    versions = page.evaluate("window.__testPlanner.log")
+    retry = [r for r in versions if r["cmd"] == "save"][-1]
+    assert retry["id"] != saved["id"], (saved, retry)
+    existing = fixture.get("planner", {}).get("items", [])
+    assert retry["data"]["planner"]["items"] == [*existing, {**alarm, "label": "Заказ"}]
     assert not any(r["cmd"] == "syncReminders" and r["data"] for r in versions), versions
     page.evaluate("""() => {
       const state=window.__testPlanner;
@@ -163,7 +209,7 @@ def native_order(browser, html, image):
     assert not errors, errors
     assert not seen, seen
     page.close()
-    print("ok: contextual deadline extraction, review before adding, native sync after ACK, note/calendar Escape and no network")
+    print("ok: contextual deadline extraction, review before adding, retry failed write, native sync after ACK, note/calendar Escape and no network; prior entries:", len(existing))
 
 
 def android_back_and_precision(browser, html):
@@ -171,7 +217,7 @@ def android_back_and_precision(browser, html):
     android_mock = MOCK.replace("window.chrome.webview =", "window.__fnsAndroid =")
     page.add_init_script("("+android_mock+")("+json.dumps(FIXTURE)+")")
     errors, seen = setup(page, html)
-    page.locator("#planner-launch-hubBtns").click()
+    open_extra(page, "Calendar")
     exact = page.locator("#planner-exact-request")
     expect(exact).to_be_visible()
     calls = page.evaluate("window.__testPlanner.log.filter(r=>r.cmd==='openExactAlarmSettings')")
@@ -205,6 +251,7 @@ def main():
         chromium = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"),args=["--no-sandbox"])
         indexeddb(chromium,html,options.screenshot)
         native_order(chromium,html,options.note_screenshot)
+        native_order(chromium,html,None,near_limit=True)
         android_back_and_precision(chromium,html)
         chromium.close()
 

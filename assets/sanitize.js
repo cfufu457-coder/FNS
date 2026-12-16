@@ -165,6 +165,11 @@
     if (ids.size !== items.length) fail();
     return ids;
   }
+  function legacyField(raw, current, previous) {
+    if (!Object.hasOwn(raw, previous)) return raw[current];
+    if (Object.hasOwn(raw, current)) fail();
+    return raw[previous];
+  }
   function links(input, items) {
     const ids = uniqueIds(items), seen = new Set();
     return array(input ?? [], 100000).map(pair => {
@@ -187,7 +192,7 @@
         c: hex.test(str(m.c)) ? m.c : '#fbbf24'
       };
     });
-    const pictures = array(n.imgs ?? (n.img ? [{src: n.img}] : []), 2048);
+    const pictures = array(n.imgs ?? (n.img ? [{src: n.img}] : []), 4096);
     const imgs = pictures.map((photo, index) => {
       const p = object(photo), src = image(p.src);
       if (!src) fail();
@@ -207,9 +212,9 @@
       html: content.html, text: content.text, imgs,
       flag: hex.test(str(n.flag)) ? n.flag : null, bg: hex.test(str(n.bg)) ? n.bg : null,
       tpl: templates.has(n.tpl) ? n.tpl : 'purple',
-      paperLines: (n.paperLines ?? n.paper) !== false, exp: n.exp === true,
+      paperLines: (legacyField(n,'paperLines','paper_lines') ?? n.paper) !== false, exp: n.exp === true,
       created: timestamp(n.created), updated: timestamp(n.updated),
-      marks, markLinks: links(n.markLinks, marks)
+      marks, markLinks: links(legacyField(n,'markLinks','mark_links'), marks)
     };
     if (n.h != null) safe.h = number(n.h, 120, 1, 1000000);
     if (/^linear-gradient\(155deg,\s*#[0-9a-f]{8},\s*#[0-9a-f]{8}\)$/i.test(str(n.tplCustom))) {
@@ -225,8 +230,14 @@
       created: timestamp(b.created), updated: timestamp(b.updated)
     };
     if (b.id != null) result.id = id(b.id);
-    const sketch = window.fnsSketch?.clean(b.sketch);
-    if(sketch?.length)result.sketch=sketch;
+    if (Object.hasOwn(b, 'sketch')) {
+      // A filtered preview is not a faithful copy. Never replace a sketch
+      // with only those strokes this renderer recognises.
+      const source = array(b.sketch, 500);
+      const sketch = window.fnsSketch?.clean(source);
+      if (!sketch || sketch.length !== source.length) fail();
+      if (sketch.length) result.sketch = sketch;
+    }
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
     return result;
   }
@@ -324,7 +335,7 @@
     }
     if (!settings.customFont && settings.fontChoice === 'custom') settings.fontChoice = 'classic';
     for (const key of ['b1','b2','b3','thread']) if (hex.test(str(t[key]))) theme[key] = t[key];
-    const workspace = {boards, boardLinks: links(source.boardLinks, boards), settings, theme};
+    const workspace = {boards, boardLinks: links(legacyField(source,'boardLinks','board_links'), boards), settings, theme};
     if (source.days != null) {
       if (!window.fnsDaily) fail();
       workspace.days = window.fnsDaily.clean(source.days);

@@ -78,3 +78,25 @@ test('bounded recognition cost leaves long notes and imported documents responsi
   assert.ok(got.length <= 24);
   assert.deepEqual(read('x'.repeat(33_000) + 'дедлайн 08.05.26'),[]);
 });
+test('range and moved deadlines suggest only the actual endpoint', () => {
+  for (const text of [
+    'срок с 07.05.26 по 09.05.26',
+    'Срок сдачи с 7 мая по 9 мая включительно',
+    'deadline from May 7, 2026 until May 9, 2026',
+    'due from May 7 to May 9',
+    'дедлайн перенесли с 07.05.26 на 09.05.26',
+    'срок переносится с 07.05.26 на 09.05.26',
+    'deadline rescheduled from May 7 to May 9',
+    'deadline moved from May 7 to May 9',
+    'дедлайн 09.05.26 не отменили',
+    'deadline May 9 not cancelled',
+  ]) assert.deepEqual(read(text), [['2026-05-09', null]], text);
+  assert.deepEqual(read('срок с 7 мая в 10:00 по 9 мая в 17:00'), [['2026-05-09', '17:00']]);
+  for (const text of [
+    'нет дедлайна 03.05', 'срок 07.05.26 отменили', 'заказ от 07.05.26 по 09.05.26',
+    'праздники с 07.05.26 по 09.05.26', 'не дедлайн с 07.05.26 по 09.05.26',
+    'нет дедлайна с 07.05.26 до 09.05.26', 'срок с 07.05.26 по ...',
+    'праздники с 07.05.26 до 09.05.26', 'срок с 07.05.26 по 31.02.26',
+    'meeting moved from May 7 to May 9', 'отмена заказа от 07.05.26',
+  ]) assert.deepEqual(read(text), [], text);
+});

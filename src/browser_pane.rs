@@ -156,9 +156,41 @@ impl Pane {
         let can_split = width >= px(1_060, dpi);
         let split = can_split && preference.unwrap_or(width >= px(1_260, dpi));
         Self {
-            board_width: if split { width * 53 / 100 } else { 0 },
+            board_width: if split {
+                (i64::from(width) * 53 / 100) as i32
+            } else {
+                0
+            },
             can_split,
         }
+    }
+
+    /// A full-width web page may still have the split control. If resizing
+    /// hides that control, move focus even if the board was already hidden.
+    pub fn hides_focus(&self, was_split: bool, on_board: bool, on_split_toggle: bool) -> bool {
+        (was_split && self.board_width == 0 && on_board) || (!self.can_split && on_split_toggle)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Zone {
+    Board,
+    Toolbar,
+    Page,
+}
+
+/// F6/Shift+F6 traverse visible surfaces only. A failed or still-loading
+/// browser still has the native Close button and can never trap focus.
+pub(super) fn next_zone(from: Zone, split: bool, page: bool, reverse: bool) -> Zone {
+    use Zone::*;
+    match (from, reverse) {
+        (Board, true) if page => Page,
+        (Board, _) => Toolbar,
+        (Toolbar, true) if split => Board,
+        (Toolbar, _) if page => Page,
+        (Toolbar, _) if split => Board,
+        (Page, false) if split => Board,
+        _ => Toolbar,
     }
 }
 
@@ -194,6 +226,9 @@ impl Toolbar {
         let gap = p(5);
         let size = p(34);
         let compact = width < p(470);
+        // The entire display can be narrower than the normal minimum at
+        // very high scaling. Keep the Close button off the navigation row.
+        let cramped = width < p(228);
         let button = |x| Slot {
             x,
             y: pad,
@@ -205,6 +240,7 @@ impl Toolbar {
         let reload = button(forward.x + size + gap);
         let close = Slot {
             x: width - pad - p(87),
+            y: if cramped { pad + 2 * (size + gap) } else { pad },
             w: p(87),
             ..back
         };
@@ -228,11 +264,16 @@ impl Toolbar {
         };
         let status = Slot {
             x: pad,
-            y: go.y + size + gap,
-            w: (width - 2 * pad).max(1),
+            y: go.y + size + gap + if cramped { (size - p(20)) / 2 } else { 0 },
+            w: if cramped {
+                close.x - gap - pad
+            } else {
+                width - 2 * pad
+            }
+            .max(1),
             h: p(20),
         };
-        let bottom = status.y + status.h + gap;
+        let bottom = (status.y + status.h).max(close.y + close.h) + gap;
         Self {
             back,
             forward,
@@ -253,7 +294,7 @@ mod tests {
     #[test]
     fn layout_fits_under_fractional_scaling_and_the_workspace_is_never_covered() {
         for dpi in [96, 110, 120, 144, 168, 180, 192, 216, 240, 288, 384] {
-            for width in (px(300, dpi)..=px(2400, dpi)).step_by(7) {
+            for width in (px(150, dpi)..=px(2400, dpi)).step_by(7) {
                 for pref in [None, Some(true), Some(false)] {
                     let pane = Pane::new(width, dpi, pref);
                     let w = width - pane.board_width;
@@ -264,7 +305,7 @@ mod tests {
                     }
                     let bar = Toolbar::new(w, dpi, pane.can_split);
                     assert!(
-                        bar.address.w >= px(145, dpi),
+                        bar.address.w >= px(if w < px(210, dpi) { 89 } else { 145 }, dpi),
                         "{width} {dpi} {pref:?}: {bar:?}"
                     );
                     let mut all = vec![
@@ -301,6 +342,38 @@ mod tests {
         assert_eq!(Pane::new(1170, 96, None).board_width, 0);
         assert!(Pane::new(1440, 96, None).board_width > 0);
         assert_eq!(Pane::new(1440, 96, Some(false)).board_width, 0);
+    }
+
+    #[test]
+    fn resizing_a_full_width_browser_recovers_a_hidden_toggle() {
+        let full = Pane::new(1200, 96, Some(false));
+        let small = Pane::new(940, 96, Some(false));
+        assert!(!full.hides_focus(false, false, true));
+        assert!(small.hides_focus(false, false, true));
+        assert!(small.hides_focus(true, true, false));
+        assert!(!small.hides_focus(true, false, false));
+        assert!(!Pane::new(1400, 96, None).hides_focus(true, true, false));
+    }
+
+    #[test]
+    fn cycling_forward_and_backward_visits_every_visible_surface_once() {
+        use Zone::*;
+        for split in [false, true] {
+            for page in [false, true] {
+                let mut visible = vec![Toolbar];
+                if page {
+                    visible.push(Page);
+                }
+                if split {
+                    visible.push(Board);
+                }
+                for (i, &from) in visible.iter().enumerate() {
+                    let next = next_zone(from, split, page, false);
+                    assert_eq!(next, visible[(i + 1) % visible.len()]);
+                    assert_eq!(next_zone(next, split, page, true), from);
+                }
+            }
+        }
     }
     #[test]
     fn submitted_navigation_waits_for_security_and_is_never_replayed_after_failure() {

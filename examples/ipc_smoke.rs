@@ -3,6 +3,8 @@
 #![allow(dead_code)]
 #[path = "../src/bridge.rs"]
 mod bridge;
+#[path = "../src/desktop_window.rs"]
+mod desktop_window;
 #[path = "../src/exports.rs"]
 mod exports;
 #[path = "../src/storage.rs"]
@@ -37,6 +39,12 @@ fn main() -> Result<(), String> {
                 Action::Opacity(opacity) => {
                     assert!((0.12..=1.0).contains(&opacity));
                     summary = "opacity";
+                }
+                Action::Glass { id, enabled, blur } => {
+                    assert!(blur <= 32);
+                    summary = "glass";
+                    let alpha = std::env::var("FNS_TEST_COMPOSITED").as_deref() == Ok("1");
+                    app.platform_result(id, Ok(desktop_window::glass_status(enabled, alpha)));
                 }
                 Action::CancelClose => summary = "cancel",
                 Action::Close => {

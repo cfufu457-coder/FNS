@@ -192,7 +192,7 @@ pub(super) fn paint(
                 Phase::Ready => (
                     "Браузер FNS",
                     "Введи адрес или запрос и нажми Enter.",
-                    "Ctrl + L   Адрес       Ctrl + W   К доскам",
+                    "Ctrl+L — адрес    F6 — фокус    Ctrl+W — к доскам",
                 ),
                 Phase::Failed => (
                     "Вкладка недоступна",

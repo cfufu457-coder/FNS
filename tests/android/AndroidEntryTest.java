@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -11,6 +12,7 @@ import android.net.Uri;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -90,6 +92,15 @@ public class AndroidEntryTest {
         return web.getLastEvaluatedJavascript();
     }
 
+    private static JSONObject objectReply(ShadowWebView web, long id) throws Exception {
+        String script=reply(web,id,true);
+        String marker="JSON.parse(";
+        int at=script.indexOf(marker);
+        assertTrue(script,at>=0);
+        Object value=new org.json.JSONTokener(script.substring(at+marker.length())).nextValue();
+        return new JSONObject((String)value);
+    }
+
     private static JSONObject board() throws Exception {
         return new JSONObject().put("id","proof_board").put("name","Закрытая тетрадь")
                 .put("notes",new JSONArray().put(new JSONObject().put("id","n1")
@@ -150,6 +161,36 @@ public class AndroidEntryTest {
                 .put("boardLinks",new JSONArray()).put("settings",new JSONObject().put("lang","ru"));
             packet(web,1,"load",null);
             reply(web,1,true);
+
+            WallpaperManager wallpaper=a.getSystemService(WallpaperManager.class);
+            Shadows.shadowOf(wallpaper).setIsWallpaperSupported(true);
+            int show=WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
+            int blur=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            assertEquals(0, a.getWindow().getAttributes().flags & show);
+            JSONObject glass=new JSONObject().put("enabled",true).put("blur",0);
+            packet(web,91,"glass",glass);
+            JSONObject result=objectReply(web,91);
+            assertTrue(result.toString(),result.getBoolean("enabled"));
+            WindowManager.LayoutParams attributes=a.getWindow().getAttributes();
+            assertEquals(show,attributes.flags & show);
+            assertFalse(attributes.areWallpaperTouchEventsEnabled());
+            assertEquals(0,attributes.flags & blur);
+            assertEquals(android.graphics.PixelFormat.TRANSLUCENT,attributes.format);
+            packet(web,92,"glass",glass.put("blur",33));
+            reply(web,92,false);
+            assertEquals(show,a.getWindow().getAttributes().flags & show);
+            packet(web,93,"glass",glass.put("blur",16).put("enabled",false));
+            assertFalse(objectReply(web,93).getBoolean("enabled"));
+            assertEquals(0,a.getWindow().getAttributes().flags & (show | blur));
+            Shadows.shadowOf(wallpaper).setIsWallpaperSupported(false);
+            packet(web,94,"glass",glass.put("enabled",true));
+            assertFalse(objectReply(web,94).getBoolean("supported"));
+            assertEquals(0,a.getWindow().getAttributes().flags & (show | blur));
+            packet(web,95,"glass",glass.put("enabled",false));
+            reply(web,95,true);
+            assertSame(w,webview(a.getWindow().getDecorView()));
+            assertTrue(w.getSettings().getBlockNetworkLoads());
+
             packet(web,2,"save",workspace);
             reply(web,2,true);
             packet(web,3,"load",null);

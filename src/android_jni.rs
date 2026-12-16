@@ -30,6 +30,7 @@ struct Session {
     reminders: Option<u64>,
     speech: Option<u64>,
     browser_photo: Option<u64>,
+    glass: VecDeque<u64>,
 }
 
 impl Drop for Session {
@@ -89,6 +90,7 @@ fn open_session(root: PathBuf) -> Result<jlong, String> {
             reminders: None,
             speech: None,
             browser_photo: None,
+            glass: VecDeque::new(),
         },
     );
     Ok(id)
@@ -123,6 +125,17 @@ fn action(session: &mut Session, next: Action) -> Option<Value> {
         Action::CancelClose => json!({"kind":"cancelClose"}),
         Action::OpenFontCatalog => json!({"kind":"fontCatalog"}),
         Action::OpenBrowser => json!({"kind":"openBrowser"}),
+        Action::Glass { id, enabled, blur } => {
+            if session.glass.len() == 32
+                && let Some(old) = session.glass.pop_front()
+            {
+                session
+                    .app
+                    .platform_result(old, Err("Настройка окна устарела.".into()));
+            }
+            session.glass.push_back(id);
+            json!({"kind":"glass","id":id,"enabled":enabled,"blur":blur})
+        }
         Action::ReadBrowserPhoto { id } => {
             if let Some(old) = session.browser_photo.replace(id) {
                 session.app.platform_result(old, Ok(Value::Null));
@@ -320,6 +333,34 @@ pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeCompleteSpeech(
         s.speech = None;
         s.app
             .platform_result(id as u64, Ok(Value::Bool(spoken != 0)));
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeCompleteGlass(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    id: jlong,
+    supported: jboolean,
+    enabled: jboolean,
+    blur: jboolean,
+) {
+    if let Ok(mut map) = sessions().lock()
+        && let Some(s) = map.get_mut(&handle)
+        && let Ok(id) = u64::try_from(id)
+        && let Some(index) = s.glass.iter().position(|&i| i == id)
+    {
+        s.glass.remove(index);
+        let supported = supported != 0;
+        s.app.platform_result(
+            id,
+            Ok(json!({
+                "supported": supported,
+                "enabled": supported && enabled != 0,
+                "blur": supported && blur != 0,
+            })),
+        );
     }
 }
 

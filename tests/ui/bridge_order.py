@@ -83,6 +83,8 @@ def delayed_ack(browser, api):
     try:
         reply(page, await_packets(page, "load", 1), True, EMPTY)
         page.wait_for_function("started && !document.body.inert")
+        # Deliberately hold the OS alarm reply across both disk writes.
+        reminders = await_packets(page, "syncReminders", 1)
         page.locator("#newBoard").click()
         page.locator("#add").click()
         # Freeze the first write to keep a real edit in flight across close.
@@ -103,6 +105,8 @@ def delayed_ack(browser, api):
         reply(page, first, True, None)
         assert not packets(page, "close")
         reply(page, last, True, None)
+        assert not packets(page, "close"), "alarm sync has not finished"
+        reply(page, reminders, True, {"available": False, "exact": False})
         await_packets(page, "close", 1)
         assert len(packets(page, "save")) == 2
         assert not errors, errors

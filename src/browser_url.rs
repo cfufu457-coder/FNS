@@ -27,7 +27,7 @@ pub(super) fn allowed(uri: &str) -> bool {
         return false;
     }
     let valid_port = |p: &str| {
-        !p.is_empty() && p.bytes().all(|c| c.is_ascii_digit()) && p.parse::<u16>().is_ok()
+        !p.is_empty() && p.bytes().all(|c| c.is_ascii_digit()) && p.parse::<u16>().is_ok_and(|n| n > 0)
     };
     if let Some(ip) = authority.strip_prefix('[') {
         return ip.split_once(']').is_some_and(|(address, rest)| {
@@ -126,7 +126,9 @@ fn resembles_address(token: &str) -> bool {
 
 fn private_reference(token: &str) -> bool {
     let normalized = token.replace(['。', '．', '｡'], ".");
-    let token = normalized.trim_matches(['(', ')', '<', '>', '"', '\'', ',', ';', '.', '!', '?']);
+    let token = normalized.trim_matches([
+        '(', ')', '<', '>', '"', '\'', '«', '»', '“', '”', ',', ';', '.', '!', '?',
+    ]);
     let host = if let Some(after) = token.strip_prefix('[') {
         after.split_once(']').map_or(token, |(ip, _)| ip)
     } else if token.parse::<std::net::Ipv6Addr>().is_ok() {
@@ -173,7 +175,7 @@ pub(super) fn address(raw: &str) -> Option<String> {
     // address-like malformed text, or known local host embedded in a phrase.
     let mut words = raw.split_whitespace();
     let first = words.next()?;
-    if has_scheme || resembles_address(first) || private_reference(first)
+    if raw.contains(['/', '@']) || resembles_address(first) || private_reference(first)
         || words.any(private_reference)
     {
         return None;
@@ -210,6 +212,8 @@ mod tests {
         assert_eq!(address("шахматы").as_deref(),Some("https://duckduckgo.com/?q=%D1%88%D0%B0%D1%85%D0%BC%D0%B0%D1%82%D1%8B"));
         assert_eq!(address("C++ & A=B #? 100%").as_deref(),Some("https://duckduckgo.com/?q=C%2B%2B%20%26%20A%3DB%20%23%3F%20100%25"));
         assert_eq!(address("2026").as_deref(),Some("https://duckduckgo.com/?q=2026"));
+        assert_eq!(address("100% glass").as_deref(),Some("https://duckduckgo.com/?q=100%25%20glass"));
+        assert_eq!(address("FNS 2.3.1").as_deref(),Some("https://duckduckgo.com/?q=FNS%202.3.1"));
         assert_eq!(address("local home ideas").as_deref(),Some("https://duckduckgo.com/?q=local%20home%20ideas"));
     }
     #[test]
@@ -220,6 +224,8 @@ mod tests {
           "127.1", "0177.0.0.1", "0x7f.0.0.1", "0x7f000001", "2130706433", "http://2130706433",
           "http://100.64.5.6", "http://169.254.1.1", "http://10.12.3.4",
           "why 127.0.0.1", "настройка роутера router.local!", "help [::1]:8080", "127。0。0。1",
+          "найти «localhost»", "local router.home.arpa.", "office ROUTER。INTERNAL",
+          "file /home/notes", "contact test@example.org", "folder example.org/path",
           "example..org", "https://", "https://example.org extra", "https:/example.org",
           "example.org:invalid", "http://www.example.org/:stuff\nline", "/home/user/readme",
           "", "   ", "ftp://example.org/anything", "https://user:pass@example.org",
@@ -252,6 +258,7 @@ mod tests {
             "https://%61.example.test",
             "https://safe.test\\@example.test/",
             "https://host.test:99999",
+            "https://host.test:0",
             "https://[::1]x",
             "https://safe.test\u{202e}.example.test",
             "https://safe.test\n.example.test",

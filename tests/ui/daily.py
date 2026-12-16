@@ -13,6 +13,7 @@ import struct
 import zlib
 
 from playwright.sync_api import expect, sync_playwright
+from atlas_ui import open_extra
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = "https://localhost/index.html"
@@ -56,10 +57,7 @@ def fixture():
 
 
 def open_today(page):
-    btn = page.locator("#navToday")
-    if not btn.is_visible():
-        page.locator("#navToggle").click()
-    btn.click()
+    open_extra(page, "Today")
     expect(page.locator("#fnsDailyDialog")).to_be_visible()
 
 
@@ -122,7 +120,7 @@ def run(browser,html,phone_image,week_image):
     expect(page.locator(".daily-cover")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator("#fnsDailyDialog")).not_to_be_visible()
-    page.locator("#planner-launch-hubBtns").click()
+    open_extra(page, "Calendar")
     page.locator('[data-planner-day="2026-07-08"]').click()
     page.locator("#daily-calendar-card-open").click()
     expect(page.locator("#daily-date-input")).to_have_value("2026-07-08")

@@ -6,6 +6,7 @@ use std::{env, path::PathBuf, process::ExitCode};
 
 mod autostart;
 mod bridge;
+mod desktop_window;
 mod exports;
 mod storage;
 use bridge::{Action, App, event};
@@ -17,6 +18,8 @@ use linux as desktop;
 
 #[cfg(target_os = "linux")]
 mod linux_browser;
+#[cfg(target_os = "linux")]
+mod linux_palette;
 
 #[cfg(windows)]
 mod browser_win;
@@ -54,33 +57,13 @@ fn start() -> Result<(), String> {
     desktop::run(App::new(storage)?)
 }
 
-// Only the Linux WebKit host still uses an independent browser process.
-// The child branches before loading or locking the workspace.
-#[cfg(target_os = "linux")]
-fn launch_browser() -> Result<(), String> {
-    use std::process::{Command, Stdio};
-    // Starting the native window is occasional. A reaper thread owns the
-    // child handle so exiting the window does not leak zombie processes.
-    let mut child = Command::new(env::current_exe().map_err(|e| e.to_string())?)
-        .arg("--browser")
-        .stdin(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    std::thread::Builder::new()
-        .name("fns-browser-wait".into())
-        .spawn(move || {
-            let _ = child.wait();
-        })
-        .map_err(|e| e.to_string())?;
-    Ok(())
-}
-
+// The separate Linux browser process branches before loading or locking
+// the workspace. A malformed invocation must not open the board instead.
 #[cfg(target_os = "linux")]
 fn start_linux() -> Result<(), String> {
     let mut args = env::args_os().skip(1);
-    let browser = args.next().is_some_and(|arg| arg == "--browser") && args.next().is_none();
-    if browser {
-        linux_browser::run_browser(None)
+    if args.next().is_some_and(|arg| arg == "--browser") {
+        linux_browser::run_browser(linux_palette::Palette::from_args(args)?)
     } else {
         start()
     }

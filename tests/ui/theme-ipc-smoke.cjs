@@ -28,7 +28,8 @@ function expandedPng() {
 const workspace=fs.mkdtempSync(path.join(os.tmpdir(),'fns-theme-ipc-'));
 try {
   const bg='data:image/png;base64,'+expandedPng().toString('base64');
-  const active=C.normalizeTheme({...C.presets.ocean,name:'Море & «кофе» 😀',background:bg});
+  const active=C.normalizeTheme({...C.presets.ocean,name:'Море & «кофе» 😀',background:bg,
+    glass:{enabled:true,opacity:0,panels:41,blur:19}});
   const state=C.saveProfile({active},'ocean-own','Мой океан',active);
   const design=C.serializeTheme(active);
   const html='<pre>'+design.replace(/[&<>]/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[t]))+'</pre>';

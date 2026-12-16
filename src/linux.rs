@@ -1,12 +1,16 @@
 // GTK 3 and WebKitGTK 4.1 desktop host. Small C ABI bindings keep the build
 // independent of bindgen and the GTK development SDK. All pointers and GTK
 // callbacks are confined to the GTK main thread.
+use crate::desktop_window::{Close, attempt, fit, glass_status};
+use crate::linux_palette::Palette;
 use crate::{Action, App, HTML, ICON};
 use std::cell::{Cell, RefCell};
 use std::ffi::{CStr, CString, OsStr, c_char, c_double, c_int, c_uint, c_ulong, c_void};
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 use std::ptr::{null, null_mut};
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 type Ptr = *mut c_void;
 type Callback = unsafe extern "C" fn();
@@ -18,6 +22,15 @@ struct Rgba {
     green: c_double,
     blue: c_double,
     alpha: c_double,
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct Rectangle {
+    x: c_int,
+    y: c_int,
+    width: c_int,
+    height: c_int,
 }
 
 #[link(name = "libgtk-3.so.0", kind = "dylib", modifiers = "+verbatim")]
@@ -35,6 +48,8 @@ unsafe extern "C" {
     fn gtk_widget_set_opacity(widget: Ptr, opacity: c_double);
     fn gtk_widget_set_app_paintable(widget: Ptr, enabled: c_int);
     fn gtk_widget_get_screen(widget: Ptr) -> Ptr;
+    fn gtk_widget_get_visual(widget: Ptr) -> Ptr;
+    pub(crate) fn gtk_settings_get_for_screen(screen: Ptr) -> Ptr;
     fn gtk_widget_set_visual(widget: Ptr, visual: Ptr);
     fn gtk_widget_show_all(widget: Ptr);
     fn gtk_widget_destroy(widget: Ptr);
@@ -66,6 +81,11 @@ unsafe extern "C" {
 #[link(name = "libgdk-3.so.0", kind = "dylib", modifiers = "+verbatim")]
 unsafe extern "C" {
     fn gdk_screen_get_rgba_visual(screen: Ptr) -> Ptr;
+    fn gdk_screen_is_composited(screen: Ptr) -> c_int;
+    fn gdk_screen_get_display(screen: Ptr) -> Ptr;
+    fn gdk_display_get_primary_monitor(display: Ptr) -> Ptr;
+    fn gdk_display_get_monitor(display: Ptr, index: c_int) -> Ptr;
+    fn gdk_monitor_get_workarea(monitor: Ptr, area: *mut Rectangle);
 }
 #[link(
     name = "libgdk_pixbuf-2.0.so.0",
@@ -101,6 +121,7 @@ unsafe extern "C" {
     ) -> c_ulong;
     fn g_signal_handler_disconnect(object: Ptr, handler: c_ulong);
     fn g_object_ref(object: Ptr) -> Ptr;
+    fn g_object_get(object: Ptr, property: *const c_char, ...);
     fn g_object_ref_sink(object: Ptr) -> Ptr;
     fn g_object_unref(object: Ptr);
 }
@@ -111,6 +132,16 @@ unsafe extern "C" {
     fn g_error_free(p: Ptr);
     fn g_timeout_add(ms: c_uint, cb: unsafe extern "C" fn(Ptr) -> c_int, data: Ptr) -> c_uint;
     fn g_source_remove(id: c_uint) -> c_int;
+    fn g_spawn_async(
+        directory: *const c_char,
+        argv: *const *const c_char,
+        env: *const *const c_char,
+        flags: c_uint,
+        setup: Option<unsafe extern "C" fn(Ptr)>,
+        data: Ptr,
+        pid: *mut c_int,
+        error: *mut Ptr,
+    ) -> c_int;
 }
 #[link(
     name = "libwebkit2gtk-4.1.so.0",
@@ -153,9 +184,10 @@ unsafe extern "C" {
         world: *const c_char,
         source: *const c_char,
         cancellable: Ptr,
-        cb: Option<Callback>,
+        cb: Option<unsafe extern "C" fn(Ptr, Ptr, Ptr)>,
         data: Ptr,
     );
+    fn webkit_web_view_evaluate_javascript_finish(view: Ptr, result: Ptr, error: *mut Ptr) -> Ptr;
     fn webkit_navigation_policy_decision_get_navigation_action(decision: Ptr) -> Ptr;
     fn webkit_navigation_action_get_request(action: Ptr) -> Ptr;
     fn webkit_uri_request_get_uri(req: Ptr) -> *const c_char;
@@ -176,16 +208,150 @@ struct Host {
     app: RefCell<App>,
     window: Ptr,
     view: Ptr,
-    closing: Cell<bool>,
+    closing: Cell<Option<Instant>>,
+    alpha: Cell<bool>,
     alive: Cell<bool>,
+    home_requested: Cell<bool>,
     process_failed: Cell<bool>,
     confirmation_open: Cell<bool>,
+    browser: RefCell<Option<BrowserLaunch>>,
     dialog: Cell<Ptr>,
+}
+
+struct BrowserLaunch {
+    palette: Rc<Cell<Option<Palette>>>,
+    deadline: Instant,
+}
+
+impl BrowserLaunch {
+    fn poll(&self, now: Instant) -> Option<Palette> {
+        self.palette
+            .get()
+            .or_else(|| (now >= self.deadline).then(Palette::default))
+    }
+}
+
+#[test]
+fn delayed_gtk_palette_reply_cannot_affect_a_new_browser_request() {
+    let deadline = Instant::now() + Duration::from_secs(1);
+    let request = BrowserLaunch {
+        palette: Rc::default(),
+        deadline,
+    };
+    let late_callback = request.palette.clone();
+    assert_eq!(request.poll(deadline - Duration::from_millis(1)), None);
+    assert_eq!(request.poll(deadline), Some(Palette::default()));
+    drop(request);
+    let fresh = BrowserLaunch {
+        palette: Rc::default(),
+        deadline,
+    };
+    let palette = Palette::parse(b"#222222#eeeeee#003399").unwrap();
+    late_callback.set(Some(palette));
+    assert_eq!(fresh.poll(deadline - Duration::from_millis(1)), None);
+    fresh.palette.set(Some(palette));
+    assert_eq!(
+        fresh.poll(deadline - Duration::from_millis(1)),
+        Some(palette)
+    );
 }
 struct SaveDialog {
     host: *const Host,
     id: u64,
     bytes: Vec<u8>,
+}
+
+unsafe fn size_for_work_area(window: Ptr, screen: Ptr) {
+    unsafe {
+        let display = gdk_screen_get_display(screen);
+        let mut monitor = gdk_display_get_primary_monitor(display);
+        if monitor.is_null() {
+            monitor = gdk_display_get_monitor(display, 0);
+        }
+        let mut area = Rectangle::default();
+        if !monitor.is_null() {
+            gdk_monitor_get_workarea(monitor, &mut area);
+        }
+        // GDK uses logical pixels already. Leave room for server decorations
+        // and avoid a minimum larger than the usable laptop screen.
+        let w = if area.width > 32 {
+            area.width - 32
+        } else {
+            1440
+        };
+        let h = if area.height > 64 {
+            area.height - 64
+        } else {
+            920
+        };
+        gtk_window_set_default_size(window, fit(1440, w, 96), fit(920, h, 96));
+        gtk_widget_set_size_request(window, fit(900, w, 96), fit(600, h, 96));
+    }
+}
+
+pub(crate) unsafe fn high_contrast(settings: Ptr) -> bool {
+    if settings.is_null() {
+        return false;
+    }
+    let mut name: *mut c_char = null_mut();
+    unsafe {
+        g_object_get(
+            settings,
+            c"gtk-theme-name".as_ptr(),
+            &mut name,
+            null::<c_char>(),
+        );
+        if name.is_null() {
+            return false;
+        }
+        let theme = CStr::from_ptr(name).to_string_lossy().to_ascii_lowercase();
+        g_free(name.cast());
+        theme.contains("highcontrast") || theme.contains("high-contrast")
+    }
+}
+
+unsafe fn apply_surface(window: Ptr, view: Ptr) -> bool {
+    unsafe {
+        let screen = gtk_widget_get_screen(window);
+        let visual = gdk_screen_get_rgba_visual(screen);
+        let clear = !visual.is_null()
+            && gtk_widget_get_visual(window) == visual
+            && gdk_screen_is_composited(screen) != 0
+            && !high_contrast(gtk_settings_get_for_screen(screen));
+        // Keep legacy background sliders functional on composited desktops.
+        // If a compositor stops, never expose black/uninitialised pixels.
+        let color = if clear {
+            Rgba {
+                red: 0.,
+                green: 0.,
+                blue: 0.,
+                alpha: 0.,
+            }
+        } else {
+            gtk_widget_set_opacity(window, 1.);
+            Rgba {
+                red: 22. / 255.,
+                green: 24. / 255.,
+                blue: 30. / 255.,
+                alpha: 1.,
+            }
+        };
+        webkit_web_view_set_background_color(view, &color);
+        clear
+    }
+}
+
+unsafe extern "C" fn composited_changed(_: Ptr, data: Ptr) {
+    let h = unsafe { &*data.cast::<Host>() };
+    if h.alive.get() {
+        let alpha = unsafe { apply_surface(h.window, h.view) };
+        if h.alpha.replace(alpha) != alpha {
+            unsafe { evaluate(h, &crate::event("glassChanged")) };
+        }
+    }
+}
+unsafe extern "C" fn theme_changed(_: Ptr, _: Ptr, data: Ptr) {
+    unsafe { composited_changed(null_mut(), data) };
 }
 
 // The only resource served is the embedded application document. Security is
@@ -230,16 +396,23 @@ unsafe fn evaluate(h: &Host, js: &str) {
     }
 }
 
-unsafe extern "C" fn decide(_: Ptr, decision: Ptr, kind: c_int, _: Ptr) -> c_int {
+unsafe extern "C" fn decide(_: Ptr, decision: Ptr, kind: c_int, data: Ptr) -> c_int {
     unsafe {
         // NAVIGATION_ACTION=0, NEW_WINDOW_ACTION=1, RESPONSE=2
         if kind == 2 {
             return 0;
         }
-        if kind == 0 {
+        // Never allow a reload to discard edits or replace a running bridge.
+        // This document is a single-page app just like the Windows host.
+        let host = &*data.cast::<Host>();
+        if kind == 0 && !host.home_requested.get() {
             let action = webkit_navigation_policy_decision_get_navigation_action(decision);
-            let request = webkit_navigation_action_get_request(action);
-            if equals_home(webkit_uri_request_get_uri(request)) {
+            if !action.is_null()
+                && let request = webkit_navigation_action_get_request(action)
+                && !request.is_null()
+                && equals_home(webkit_uri_request_get_uri(request))
+            {
+                host.home_requested.set(true);
                 return 0;
             }
         }
@@ -276,20 +449,113 @@ unsafe extern "C" fn received(_: Ptr, result: Ptr, data: Ptr) {
     unsafe { handle(h, action) };
 }
 
+// Query only the local workspace view, never the child's website. The
+// callback owns a single Rc, not a pointer into Host. A late reply after
+// timeout or shutdown cannot launch a second child or access a dead window.
+unsafe extern "C" fn palette_reply(view: Ptr, result: Ptr, data: Ptr) {
+    unsafe {
+        let output = Rc::from_raw(data.cast::<Cell<Option<Palette>>>());
+        let value = webkit_web_view_evaluate_javascript_finish(view, result, null_mut());
+        let mut palette = None;
+        if !value.is_null() {
+            if jsc_value_is_string(value) != 0 {
+                let raw = jsc_value_to_string(value);
+                if !raw.is_null() {
+                    palette = Palette::parse(CStr::from_ptr(raw).to_bytes());
+                    g_free(raw.cast());
+                }
+            }
+            g_object_unref(value);
+        }
+        output.set(Some(palette.unwrap_or_default()));
+    }
+}
+
+unsafe fn open_browser(h: &Host) {
+    if h.browser.borrow().is_some() || !unsafe { equals_home(webkit_web_view_get_uri(h.view)) } {
+        return;
+    }
+    let request = BrowserLaunch {
+        deadline: Instant::now() + Duration::from_millis(650),
+        palette: Rc::default(),
+    };
+    let data = Rc::into_raw(request.palette.clone()).cast_mut().cast();
+    h.browser.replace(Some(request));
+    let script = c"window.fnsDesign?.browserPalette?.().join('').slice(0,22)";
+    unsafe {
+        webkit_web_view_evaluate_javascript(
+            h.view,
+            script.as_ptr(),
+            -1,
+            null(),
+            HOME.as_ptr(),
+            null_mut(),
+            Some(palette_reply),
+            data,
+        );
+    }
+}
+
+unsafe fn launch_ready_browser(h: &Host) {
+    if h.closing.get().is_some() || !h.alive.get() {
+        h.browser.replace(None);
+        return;
+    }
+    let ready = h
+        .browser
+        .borrow()
+        .as_ref()
+        .and_then(|req| req.poll(Instant::now()));
+    let Some(palette) = ready else { return };
+    h.browser.replace(None);
+    // GLib reaps the child, closes inherited descriptors, and does not
+    // require Rust std::process's optional glibc 2.39 symbols. No shell,
+    // path search, note data or URLs. Only three fixed RGB values.
+    let colors = palette.argument();
+    let args = [
+        c"/proc/self/exe".as_ptr(),
+        c"--browser".as_ptr(),
+        colors.as_ptr(),
+        null(),
+    ];
+    unsafe {
+        if g_spawn_async(
+            null(),
+            args.as_ptr(),
+            null(),
+            0,
+            None,
+            null_mut(),
+            null_mut(),
+            null_mut(),
+        ) == 0
+        {
+            evaluate(h, "window.alert('Не удалось открыть браузер FNS.');");
+        }
+    }
+}
+
 unsafe fn handle(h: &Host, act: Action) {
     match act {
         Action::None => {}
         Action::Eval(js) => unsafe { evaluate(h, &js) },
         Action::Top(value) => unsafe { gtk_window_set_keep_above(h.window, value.into()) },
         Action::Opacity(value) => {
-            if value.is_finite() {
+            if h.alpha.get() && value.is_finite() {
                 unsafe {
                     gtk_widget_set_opacity(h.window, value.clamp(0.12, 1.0));
                 }
             }
         }
+        Action::Glass { id, enabled, blur } => {
+            // GTK 3 has no portable radius control for desktop effects.
+            let _ = blur;
+            h.app
+                .borrow_mut()
+                .platform_result(id, Ok(glass_status(enabled, h.alpha.get())));
+        }
         Action::Close => unsafe { gtk_widget_destroy(h.window) },
-        Action::CancelClose => h.closing.set(false),
+        Action::CancelClose => h.closing.set(None),
         Action::OpenFontCatalog => unsafe {
             let _ = g_app_info_launch_default_for_uri(
                 c"https://fonts.google.com/".as_ptr(),
@@ -314,11 +580,8 @@ unsafe fn handle(h: &Host, act: Action) {
                 .borrow_mut()
                 .platform_result(id, Ok(serde_json::Value::Bool(false)));
         }
-        Action::OpenBrowser => {
-            if let Err(e) = crate::launch_browser() {
-                eprintln!("Не удалось открыть браузер FNS: {e}");
-            }
-        }
+        Action::OpenBrowser if h.closing.get().is_none() => unsafe { open_browser(h) },
+        Action::OpenBrowser => {}
         Action::ReadBrowserPhoto { id } => {
             h.app
                 .borrow_mut()
@@ -415,11 +678,15 @@ unsafe extern "C" fn delete_event(_: Ptr, _: Ptr, data: Ptr) -> c_int {
     if !h.app.borrow().is_ready() {
         return 0;
     }
-    if !h.closing.replace(true) {
-        unsafe {
-            evaluate(h, &crate::event("close"));
+    let now = Instant::now();
+    match attempt(h.closing.get(), now) {
+        Close::RequestSave => {
+            h.closing.set(Some(now));
+            unsafe { evaluate(h, &crate::event("close")) };
+            return 1;
         }
-        return 1;
+        Close::Wait => return 1,
+        Close::Confirm => {}
     }
     if h.confirmation_open.replace(true) {
         return 1;
@@ -447,6 +714,7 @@ unsafe extern "C" fn delete_event(_: Ptr, _: Ptr, data: Ptr) -> c_int {
     if h.alive.get() && response == -3 {
         0
     } else {
+        h.closing.set(None);
         1
     }
 }
@@ -494,6 +762,7 @@ unsafe extern "C" fn replies(data: Ptr) -> c_int {
             };
             unsafe { handle(h, action) };
         }
+        unsafe { launch_ready_browser(h) };
     }
     1
 }
@@ -511,13 +780,12 @@ use cb;
 pub fn run(app: App) -> Result<(), String> {
     unsafe {
         if gtk_init_check(null_mut(), null_mut()) == 0 {
-            return Err("GTK could not connect to a graphical desktop.".to_string());
+            return Err("Не удалось открыть окно FNS: GTK не нашёл дисплей.".to_owned());
         }
         let window = gtk_window_new(0);
         gtk_window_set_title(window, c"FNS".as_ptr());
-        gtk_window_set_default_size(window, 1440, 920);
-        gtk_widget_set_size_request(window, 900, 600);
         let screen = gtk_widget_get_screen(window);
+        size_for_work_area(window, screen);
         let visual = gdk_screen_get_rgba_visual(screen);
         if !visual.is_null() {
             gtk_widget_set_visual(window, visual);
@@ -551,25 +819,19 @@ pub fn run(app: App) -> Result<(), String> {
         );
         let view = webkit_web_view_new_with_context(context);
         g_object_unref(context);
-        // Keep the content transparent; the original visual layers render the window's background.
-        webkit_web_view_set_background_color(
-            view,
-            &Rgba {
-                red: 0.0,
-                green: 0.0,
-                blue: 0.0,
-                alpha: 0.0,
-            },
-        );
+        let alpha = apply_surface(window, view);
         gtk_container_add(window, view);
         let host = Box::new(Host {
             app: RefCell::new(app),
             window,
             view,
-            closing: Cell::new(false),
+            closing: Cell::new(None),
+            alpha: Cell::new(alpha),
             alive: Cell::new(true),
+            home_requested: Cell::new(false),
             process_failed: Cell::new(false),
             confirmation_open: Cell::new(false),
+            browser: RefCell::new(None),
             dialog: Cell::new(null_mut()),
         });
         let data = (&*host as *const Host).cast_mut().cast();
@@ -591,14 +853,7 @@ pub fn run(app: App) -> Result<(), String> {
             gtk_widget_destroy(window);
             return Err("FNS could not configure its WebKit message channel.".to_string());
         }
-        g_signal_connect_data(
-            view,
-            c"decide-policy".as_ptr(),
-            cb!(decide),
-            null_mut(),
-            None,
-            0,
-        );
+        g_signal_connect_data(view, c"decide-policy".as_ptr(), cb!(decide), data, None, 0);
         g_signal_connect_data(
             view,
             c"permission-request".as_ptr(),
@@ -632,11 +887,40 @@ pub fn run(app: App) -> Result<(), String> {
             0,
         );
         g_signal_connect_data(window, c"destroy".as_ptr(), cb!(destroyed), data, None, 0);
+        // Screen and settings outlive the window; detach both callbacks
+        // before releasing the Box<Host> they reference.
+        let compositor = g_signal_connect_data(
+            screen,
+            c"composited-changed".as_ptr(),
+            cb!(composited_changed),
+            data,
+            None,
+            0,
+        );
+        let settings = gtk_settings_get_for_screen(screen);
+        let theme = if settings.is_null() {
+            0
+        } else {
+            g_signal_connect_data(
+                settings,
+                c"notify::gtk-theme-name".as_ptr(),
+                cb!(theme_changed),
+                data,
+                None,
+                0,
+            )
+        };
         let poll = g_timeout_add(40, replies, data);
         webkit_web_view_load_uri(view, HOME.as_ptr());
         gtk_widget_show_all(window);
         gtk_main();
         g_source_remove(poll);
+        if compositor != 0 {
+            g_signal_handler_disconnect(screen, compositor);
+        }
+        if theme != 0 {
+            g_signal_handler_disconnect(settings, theme);
+        }
         g_signal_handler_disconnect(manager, handler);
         webkit_user_content_manager_unregister_script_message_handler(manager, c"fns".as_ptr());
         g_object_unref(manager);

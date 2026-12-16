@@ -171,7 +171,8 @@
       });}
     }
     document.body.classList.add('fns-nav-ready');
-    document.body.dataset.fnsGlass=String(db.settings.glassTheme===true);
+    // The old frosted panel overlay belongs to Classic, not the theme studio.
+    document.body.dataset.fnsGlass=String(db.settings.glassTheme===true&&!document.documentElement.matches('[data-fns-design],[data-fns-flat]'));
     document.body.dataset.navHideCalendar=String(!permitted('showCalendar'));
     burger.setAttribute('aria-label',L[0]);burger.title=L[0];
     panel.setAttribute('aria-label',L[0]);navHead.textContent=L[0];

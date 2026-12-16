@@ -7,6 +7,7 @@ The release checks do not replace a real Windows launch.
 import argparse
 import hashlib
 from pathlib import Path
+import re
 import struct
 import xml.etree.ElementTree as ET
 
@@ -94,10 +95,27 @@ def verify(path, msvc=False):
         source_len, source = struct.unpack_from('<II', ico, i * 16 + 6 + 8)
         (ident,) = struct.unpack_from('<H', group, i * 14 + 6 + 12)
         require(leaves[3, ident] == ico[source:source + source_len], 'icon mismatch')
-    require('FNS.exe'.encode('utf-16le') in leaves[16, 1], 'version info not present')
+    version = leaves[16, 1]
+    require('FNS.exe'.encode('utf-16le') in version, 'version info not present')
+    metadata = (ROOT / 'Cargo.toml').read_text(encoding='utf-8')
+    match = re.search(r'^version\s*=\s*"(\d+\.\d+\.\d+)"', metadata, re.M)
+    require(match, 'missing package version')
+    expected = match[1] + '.0'
+    require(expected.encode('utf-16le') in version, 'wrong Windows version string')
+    # VS_VERSIONINFO's fixed value starts at a DWORD boundary following
+    # its six-byte header and the NUL-terminated UTF-16 key.
+    key = 'VS_VERSION_INFO\0'.encode('utf-16le')
+    require(version[6:6 + len(key)] == key, 'bad Windows version key')
+    fixed = (6 + len(key) + 3) & ~3
+    signature, _, file_ms, file_ls, product_ms, product_ls = struct.unpack_from('<6I', version, fixed)
+    require(signature == 0xFEEF04BD, 'bad VS_FIXEDFILEINFO signature')
+    for ms, ls in [(file_ms, file_ls), (product_ms, product_ls)]:
+        actual = '.'.join(map(str, (ms >> 16, ms & 0xFFFF, ls >> 16, ls & 0xFFFF)))
+        require(actual == expected, f'Windows resource version {actual} != {expected}')
     manifest = leaves[24, 1]
     require(manifest == (ASSETS / 'windows' / 'FNS.manifest').read_bytes(), 'wrong manifest')
-    ET.fromstring(manifest)
+    identity = ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity')
+    require(identity is not None and identity.get('version') == expected, 'wrong manifest version')
     require(b'asInvoker' in manifest and b'PerMonitorV2' in manifest, 'manifest flags')
     for name, rid in [('LICENSE', 102), ('NOTICE', 103)]:
         expected = (ROOT / 'licenses' / f'Microsoft-WebView2-{name}.txt').read_bytes()

@@ -190,10 +190,16 @@
   async function afterSave(saved, fromLoad = false) {
     if (!Array.isArray(saved)) return;
     durable = saved;
-    // Drop old keys when an alarm is removed or intentionally rescheduled.
-    const activeKeys = new Set(saved.map(i => i.id + '/' + i.dueAt));
-    observed = new Set([...observed].filter(k => activeKeys.has(k)));
-    if (fromLoad) for (const i of durable) if (i.dueAt <= nowStamp()) observed.add(i.id + '/' + i.dueAt);
+    // Marking an item done (or muting it) temporarily removes it from the
+    // alarm list. Keep the delivery receipt until deletion or rescheduling,
+    // otherwise reopening an expired item sends the same alert twice.
+    const keys = new Set(saved.map(i => i.id + '/' + i.dueAt));
+    for (const i of currentItems()) {
+      const key = i.id + '/' + i.dueAt;
+      keys.add(key);
+      if (fromLoad && i.dueAt <= nowStamp()) observed.add(key);
+    }
+    observed = new Set([...observed].filter(k => keys.has(k)));
     tick();
     if (!window.fnsWin?.native || typeof window.fnsWin.syncReminders !== 'function') return;
     // Only the already-durable times and anonymous identifiers reach the OS.
@@ -547,8 +553,14 @@
     date.input.min = MIN_YEAR + '-01-01';
     date.input.max = MAX_YEAR + '-12-31';
     const time = field(t('time') + (kind === 'deadline' ? ' · ' + t('optional') : ''),'planner-time-input','time',form.time);
-    const mins = field(t('minute'),'planner-minutes-input','number','5');
-    const secs = field(t('second'),'planner-seconds-input','number','0');
+    // Editing a running timer is not a request to restart it. Show the
+    // current remaining time, but keep the precise deadline until changed.
+    const left = kind === 'timer' && item && !item.done ? Math.ceil((item.dueAt - nowStamp()) / 1000) : 0;
+    const remaining = left > 0 && left <= 604800 ? left : null;
+    const initial = remaining ?? 300;
+    const mins = field(t('minute'),'planner-minutes-input','number',String(Math.floor(initial / 60)));
+    const secs = field(t('second'),'planner-seconds-input','number',String(initial % 60));
+    const keepDue = () => remaining !== null && Number(mins.input.value) * 60 + Number(secs.input.value) === remaining;
     mins.input.inputMode = secs.input.inputMode = 'numeric';
     mins.input.min = secs.input.min = '0';
     mins.input.max = '10080'; secs.input.max = '59';
@@ -566,7 +578,13 @@
     box.append(enabledLabel);
     if (kind === 'deadline') box.append(tag('p','planner-muted',t('defaultTime')));
     const actions = tag('div','planner-actions');
-    const submit = tag('button','planner-button primary',t(kind === 'timer' ? 'start' : 'save'));
+    const submit = tag('button','planner-button primary',t('save'));
+    if (kind === 'timer') {
+      const updateLabel = () => { submit.textContent = t(keepDue() ? 'save' : 'start'); };
+      mins.input.addEventListener('input',updateLabel);
+      secs.input.addEventListener('input',updateLabel);
+      updateLabel();
+    }
     submit.type = 'submit';
     actions.append(submit,button(t('back'),returnToPrevious,'planner-button subtle'));
     box.append(actions);
@@ -581,22 +599,31 @@
         if (!Number.isInteger(m) || !Number.isInteger(s) || m < 0 || s < 0 || s > 59 || seconds < 1 || seconds > 604800) {
           setStatus(t('badDuration')); return;
         }
-        when = nowStamp() + seconds * 1000;
-        key = dateKey(new Date(when)); timeValue = timeKey(new Date(when));
+        if (keepDue()) {
+          when = old.dueAt;
+          key = old.date; timeValue = old.time;
+        } else {
+          when = nowStamp() + seconds * 1000;
+          key = dateKey(new Date(when)); timeValue = timeKey(new Date(when));
+        }
       } else if (!Number.isFinite(when) || (kind === 'alarm' && !timeValue)) {
         setStatus(t('badDate')); return;
       }
       const alert = enabled.checked;
       const unchangedPast = old && old.dueAt === when && old.enabled;
       if (alert && when <= nowStamp() && !unchangedPast) { setStatus(t('past')); return; }
-      if (!old && currentItems().length >= MAX_ITEMS) { setStatus(t('saturated')); return; }
+      // A failed disk write leaves a retryable draft in db.planner. It
+      // already occupies a slot, so don't count that same entry twice.
+      let id = old?.id ?? editing.id;
+      if (currentItems().length >= MAX_ITEMS && !currentItems().some(i => i.id === id)) {
+        setStatus(t('saturated')); return;
+      }
       const origins = old ?? editing.origins;
       const titleText = labelText(title.input.value) || t(kind);
-      if (!old && kind === 'deadline' && origins?.noteId && currentItems().some(i => i.boardId === origins.boardId &&
+      if (!old && kind === 'deadline' && origins?.noteId && currentItems().some(i => i.id !== id && i.boardId === origins.boardId &&
           i.noteId === origins.noteId && i.kind === kind && i.date === key && i.time === timeValue)) {
         setStatus(t('duplicate')); return;
       }
-      let id = old?.id ?? editing.id;
       if (!id) {
         do {
           const bytes = crypto.getRandomValues(new Uint8Array(12));
@@ -618,8 +645,10 @@
         switchPage(previousPage);
         setStatus(t('added'));
       } catch (err) {
-        submit.disabled = false;
-        setStatus(t('error'));
+        if (form === editing && isOpen()) {
+          submit.disabled = false;
+          setStatus(t('error'));
+        }
         showStorageError(err);
       }
     });

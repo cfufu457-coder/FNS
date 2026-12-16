@@ -4,6 +4,7 @@ const KEY = 'detectiveBoardsV2', IDB_NAME = 'fns-database', IDB_STORE = 'kv';
 const FNS_MAX_BYTES = 64 * 1024 * 1024;
 const FNS_NATIVE = window.fnsWin.native;
 let db = null, idbPromise = null, saveTimer = null, savePending = null;
+let saveCheckpoint = null, reminderPending = null;
 let revision = 0, persisted = 0, started = false, closing = false;
 let snapshotNeeded = false;
 const pendingJobs = new Set();
@@ -57,7 +58,8 @@ async function readWorkspace() {
     if (stored == null) stored = JSON.parse(localStorage.getItem(KEY));
     if (stored == null) {
       const o = JSON.parse(localStorage.getItem('detectiveBoard'));
-      if (o && Array.isArray(o.notes) && o.notes.length) {
+      if (o != null) {
+        if (!Array.isArray(o.notes)) throw new Error('Invalid legacy FNS board');
         stored = {boards: [{...o, id: 'b' + Date.now(), name: o.name || 'Доска №1',
           created: Date.now(), updated: Date.now()}], boardLinks: []};
       }
@@ -106,19 +108,32 @@ function showStorageError(err, loading = false) {
   document.body.append(panel);
 }
 
+function autoSave() {
+  flushDb().catch(e => { if (!closing) showStorageError(e); });
+}
+
 function persistDb() {
   if (!started || !db) return;
   ++revision;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => flushDb().catch(e => { if (!closing) showStorageError(e); }), 160);
+  saveTimer = setTimeout(autoSave, 160);
+  // Fast typing or continuous dragging can indefinitely postpone an
+  // idle-only save. Keep one independent deadline for this batch.
+  if (saveCheckpoint === null) saveCheckpoint = setTimeout(autoSave, 3000);
 }
 
 async function flushDb() {
   clearTimeout(saveTimer);
+  clearTimeout(saveCheckpoint);
+  saveCheckpoint = null;
   if (!started || !db) return;
   // Await a slow write, then persist the latest edit as a distinct revision.
   // Never report a successful close before the final ACK is received.
-  while (persisted < revision) {
+  while (persisted < revision || reminderPending) {
+    if (persisted === revision) {
+      await reminderPending;
+      continue;
+    }
     if (savePending) {
       await savePending;
       continue;
@@ -126,12 +141,17 @@ async function flushDb() {
     const target = revision;
     snapshotEditor();
     const reminders = window.fnsPlanner?.remindersForSave(db);
-    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(async () => {
+    const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(() => {
       document.getElementById('storageIssue')?.remove();
-      // Capture reminders alongside the saved revision. A later uncommitted
-      // edit must never trigger a native notification via this revision's ACK.
-      if (reminders) await window.fnsPlanner.afterSave(reminders).catch(console.warn);
       persisted = target;
+      // Only dispatch alarms from this durable revision. The planner serializes
+      // its own requests. Wait for it before closing, but never let a slow OS
+      // alarm acknowledgement hold up a newer disk write.
+      if (reminders) {
+        const sync = window.fnsPlanner.afterSave(reminders).catch(console.warn);
+        reminderPending = sync;
+        sync.then(() => { if (reminderPending === sync) reminderPending = null; });
+      }
     });
     savePending = flight;
     try {

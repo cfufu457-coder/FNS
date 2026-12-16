@@ -136,11 +136,11 @@
     wrap.classList.toggle('has-sketch',!!list.length);existing.replaceChildren(...list.map(node));drawSelection(list);
   }
   function size(){
-    layer.setAttribute('width',board.style.width||'100%');
-    layer.setAttribute('height',board.style.height||'100%');
-    // svg attributes need numbers, not CSS units.
-    if(Number.isFinite(parseFloat(board.style.width)))layer.setAttribute('width',parseFloat(board.style.width));
-    if(Number.isFinite(parseFloat(board.style.height)))layer.setAttribute('height',parseFloat(board.style.height));
+    // Board transforms change on every pan. Don't resize the SVG unless the canvas grew.
+    for(const k of ['width','height']){
+      const n=parseFloat(board.style[k]),value=Number.isFinite(n)?String(n):'100%';
+      if(layer.getAttribute(k)!==value)layer.setAttribute(k,value);
+    }
   }
   function updateBoard(){
     const b=target();
@@ -157,35 +157,48 @@
     if(key!=='hand')expanded=true;
     active=key;
     if(key!=='select')selected=-1;
-    if(key!=='hand'&&typeof clearBoardModes==='function')clearBoardModes();
+    if(key!=='hand'){
+      exitPinMode();
+      clearBoardModes();
+      board.querySelector('.note.selected')?.classList.remove('selected');
+    }
     status.textContent='';drawSelection();sync();
   }
-  function record(before, after){
+  function record(before, after, selection=-1){
     if(!activeBoard||activeBoard!==target()||before===after)return;
     history.push(before);
     if(history.length>25)history.shift();
     future=[];
-    setDrawings(after);
+    setDrawings(after,selection);
   }
-  function setDrawings(list){
+  function setDrawings(list,selection=-1){
     if(list.length)activeBoard.sketch=list;
     else delete activeBoard.sketch;
-    activeBoard.updated=Date.now();selected=-1;
+    activeBoard.updated=Date.now();selected=selection;
     persistDb();render();sync();window.fnsBoardPreview?.refresh(activeBoard.id);
   }
   function undo(){
+    cancelGesture();
     if(!activeBoard||!history.length)return;
     const prior=history.pop();future.push(strokes());setDrawings(prior);
   }
   function redo(){
+    cancelGesture();
     if(!activeBoard||!future.length)return;
     const next=future.pop();history.push(strokes());setDrawings(next);
   }
   function fit(){
+    cancelGesture();
     const r=bounds(strokes());if(!r)return;
-    const k=Math.max(.01,Math.min(1.45,(wrap.clientWidth-48)/Math.max(1,r.r-r.x),
-      (wrap.clientHeight-150)/Math.max(1,r.b-r.y)));
-    centerOn((r.x+r.r)/2,(r.y+r.b)/2,k);
+    const rect=wrap.getBoundingClientRect(),controls=document.getElementById('zoomer').getBoundingClientRect();
+    // Fit into the visible gap between tools, not underneath the expanded dock.
+    const top=dock.getBoundingClientRect().bottom-rect.top+12;
+    const bottom=Math.min(rect.bottom,controls.height?controls.top:rect.bottom)-rect.top-12;
+    const room=bottom-top>48, h=room?bottom-top:Math.max(1,rect.height-48);
+    const k=Math.max(.01,Math.min(1.45,(rect.width-48)/Math.max(1,r.r-r.x),
+      h/Math.max(1,r.b-r.y)));
+    const offset=room?(top+bottom-rect.height)/2:0;
+    centerOn((r.x+r.r)/2,(r.y+r.b)/2-offset/k,k);
   }
   const clamp=x=>Math.round(Math.max(0,Math.min(MAX_COORD,x)));
   const point=e=>toBoard(e).map(clamp);
@@ -194,17 +207,28 @@
     const u=m?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/m)):0;
     return Math.hypot(p[0]-a[0]-u*dx,p[1]-a[1]-u*dy);
   }
-  function near(s,p){
+  function crosses(a,b,p,q,eps){
+    if(Math.max(a[0],b[0])+eps<Math.min(p[0],q[0])||Math.min(a[0],b[0])-eps>Math.max(p[0],q[0])||
+       Math.max(a[1],b[1])+eps<Math.min(p[1],q[1])||Math.min(a[1],b[1])-eps>Math.max(p[1],q[1]))return false;
+    if(p===q)return distance(a,b,p)<=eps;
+    // Closest point of two segments is either an endpoint or their intersection.
+    const side=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+    return (side(a,b,p)*side(a,b,q)<0&&side(p,q,a)*side(p,q,b)<0)||
+      distance(a,b,p)<=eps||distance(a,b,q)<=eps||distance(p,q,a)<=eps||distance(p,q,b)<=eps;
+  }
+  function near(s,p,q=p){
     const eps=Math.min(75,10/zoom)+s.width/2,[a,z]=[s.points[0],s.points.at(-1)];
     if(s.type==='ellipse'){
       const rx=Math.max(.5,Math.abs(z[0]-a[0])/2),ry=Math.max(.5,Math.abs(z[1]-a[1])/2);
-      const h=Math.abs(p[0]-(a[0]+z[0])/2),v=Math.abs(p[1]-(a[1]+z[1])/2);
-      return Math.hypot(h/(rx+eps),v/(ry+eps))<=1 &&
-       (rx<=eps||ry<=eps||Math.hypot(h/(rx-eps),v/(ry-eps))>=1);
+      const cx=(a[0]+z[0])/2,cy=(a[1]+z[1])/2;
+      const outer=v=>[(v[0]-cx)/(rx+eps),(v[1]-cy)/(ry+eps)];
+      const outsideInner=v=>Math.hypot((v[0]-cx)/(rx-eps),(v[1]-cy)/(ry-eps))>=1;
+      return distance(outer(p),outer(q),[0,0])<=1 &&
+       (rx<=eps||ry<=eps||outsideInner(p)||outsideInner(q));
     }
     const test=s.type==='rect'?[a,[z[0],a[1]],z,[a[0],z[1]],a]:s.points;
-    if(test.length===1)return distance(a,a,p)<=eps;
-    return test.some((x,i)=>i>0&&distance(test[i-1],x,p)<=eps);
+    if(test.length===1)return distance(p,q,a)<=eps;
+    return test.some((x,i)=>i>0&&crosses(test[i-1],x,p,q,eps));
   }
   function at(arr,p){for(let i=arr.length-1;i>=0;i--)if(near(arr[i],p))return i;return -1;}
   function ignore(e){return dock.contains(e.target)||!wrap.contains(e.target)||!activeBoard||active==='hand'||focusNote;}
@@ -213,20 +237,32 @@
     if(ignore(e)||e.button!==0)return;
     take(e);if(pen)return;
     const p=point(e),arr=strokes();
-    if(active!=='erase'&&active!=='select'&&(arr.length>=MAX_STROKES||
-        arr.reduce((n,s)=>n+s.points.length,0)>MAX_POINTS-2)){status.textContent=L('limit');return;}
-    pen={id:e.pointerId,mode:active,old:arr,start:p,list:arr,stroke:null};
+    const room=MAX_POINTS-arr.reduce((n,s)=>n+s.points.length,0);
+    if(kinds.has(active)&&(arr.length>=MAX_STROKES||room<(active==='pen'?1:2))){status.textContent=L('limit');return;}
+    pen={id:e.pointerId,mode:active,old:arr,start:p,last:p,list:arr,stroke:null,limit:Math.min(MAX_STROKE_POINTS,room)};
     if(kinds.has(active)){
       const sample={type:active,color:color.value.toLowerCase(),width:Number(width.value),points:active==='pen'?[p]:[p,p]};
       pen.stroke=sample;preview.replaceChildren(node(sample));
     }
-    if(active==='select'){selected=at(arr,p);pen.index=selected;drawSelection(arr);}
+    if(active==='select'){
+      selected=at(arr,p);pen.index=selected;drawSelection(arr);
+      if(selected>=0)pen.box=bounds([arr[selected]]);
+    }
     if(active==='erase')eraseAt(p);
     try{wrap.setPointerCapture(e.pointerId);}catch(_){}
   }
   function eraseAt(p){
-    const i=at(pen.list,p);if(i<0)return;
-    pen.list=pen.list.filter((_,idx)=>idx!==i);render(pen.list);
+    const prev=pen.last,tap=p===pen.start;
+    if(!tap&&prev[0]===p[0]&&prev[1]===p[1])return;
+    pen.last=p;
+    // A tap erases only the topmost stroke. A swipe also hits thin strokes
+    // crossed between two input events, even at low touch sampling rates.
+    for(let i=pen.list.length-1;i>=0;i--){
+      if(!near(pen.list[i],prev,p))continue;
+      if(pen.list===pen.old)pen.list=pen.old.slice();
+      pen.list.splice(i,1);existing.children[i].remove();
+      if(tap)break;
+    }
   }
   function drag(e){
     if(!pen||e.pointerId!==pen.id)return;
@@ -234,15 +270,19 @@
     if(pen.mode==='erase'){eraseAt(p);return;}
     if(pen.mode==='select'){
       if(pen.index<0)return;
-      const dx=p[0]-pen.start[0],dy=p[1]-pen.start[1];
-      if(!dx&&!dy){pen.list=pen.old;render();return;}
-      const s=pen.old[pen.index], moved={...s,points:s.points.map(([x,y])=>[clamp(x+dx),clamp(y+dy)])};
-      pen.list=pen.old.map((v,i)=>i===pen.index?moved:v);render(pen.list);return;
+      // Clamp one translation, not each point: crossing an edge must not
+      // flatten the drawing. Preview on the existing SVG; copy only on commit.
+      const {x,y,r,b}=pen.box,w=pen.old[pen.index].width;
+      pen.dx=Math.max(-x-w,Math.min(MAX_COORD-r+w,p[0]-pen.start[0]));
+      pen.dy=Math.max(-y-w,Math.min(MAX_COORD-b+w,p[1]-pen.start[1]));
+      const move='translate('+pen.dx+' '+pen.dy+')';
+      existing.children[pen.index].setAttribute('transform',move);
+      highlight.setAttribute('transform',move);return;
     }
     if(pen.mode==='pen'){
       const last=pen.stroke.points.at(-1);
-      const room=MAX_POINTS-pen.old.reduce((n,s)=>n+s.points.length,0);
-      if(pen.stroke.points.length>=Math.min(MAX_STROKE_POINTS,room)||Math.hypot(p[0]-last[0],p[1]-last[1])<Math.max(1,1.5/zoom))return;
+      if(pen.stroke.points.length>=pen.limit){status.textContent=L('limit');return;}
+      if(Math.hypot(p[0]-last[0],p[1]-last[1])<Math.max(1,1.5/zoom))return;
       pen.stroke.points.push(p);
     }else pen.stroke.points[1]=p;
     preview.replaceChildren(node(pen.stroke));
@@ -253,15 +293,28 @@
     const last=pen;pen=null;
     try{if(wrap.hasPointerCapture(last.id))wrap.releasePointerCapture(last.id);}catch(_){}
     preview.replaceChildren();
-    if(abort){render();return;}
+    if(last.mode==='select'&&last.index>=0){
+      existing.children[last.index]?.removeAttribute('transform');highlight.removeAttribute('transform');
+      if(!abort&&(last.dx||last.dy)){
+        const s=last.old[last.index];
+        last.list=last.old.slice();
+        last.list[last.index]={...s,points:s.points.map(([x,y])=>[x+last.dx,y+last.dy])};
+      }
+    }
+    if(abort){if(last.mode==='erase'&&last.list!==last.old)render();return;}
     if(last.stroke)last.list=[...last.old,last.stroke];
-    record(last.old,last.list);
+    record(last.old,last.list,last.index);
   }
-  document.addEventListener('pointerdown',start,{capture:true,passive:false});
+  function cancelGesture(){if(pen)end(null,true);}
+  // The wrap's pinch recognizer runs first and takes over multi-touch input.
+  wrap.addEventListener('pointerdown',start,{capture:true,passive:false});
   document.addEventListener('pointermove',drag,{capture:true,passive:false});
   document.addEventListener('pointerup',e=>end(e,false),{capture:true,passive:false});
   document.addEventListener('pointercancel',e=>end(e,true),{capture:true,passive:false});
-  wrap.addEventListener('lostpointercapture',e=>end(e,true));
+  wrap.addEventListener('lostpointercapture',e=>{if(e.target===wrap)end(e,true);});
+  window.addEventListener('blur',cancelGesture);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelGesture();});
+  linkBtn.addEventListener('click',()=>{if(linkMode&&active!=='hand')setMode('hand');});
   document.addEventListener('dblclick',e=>{if(!ignore(e))take(e);},true);
   function dismiss(){
     if(!activeBoard||focusNote||document.querySelector('dialog[open],#themePanel.show,#cpick.show'))return false;
@@ -279,7 +332,7 @@
     }
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     if((e.key==='Delete'||e.key==='Backspace')&&active==='select'&&selected>=0){
-      e.preventDefault();const arr=strokes();record(arr,arr.filter((_,i)=>i!==selected));return;
+      e.preventDefault();cancelGesture();const arr=strokes();record(arr,arr.filter((_,i)=>i!==selected));return;
     }
     const key={KeyV:'select',KeyH:'hand',KeyP:'pen',KeyL:'line',KeyR:'rect',KeyO:'ellipse',KeyE:'erase'}[e.code];
     if(key){e.preventDefault();setMode(key);}
@@ -288,6 +341,6 @@
   new MutationObserver(updateBoard).observe(board,{attributes:true,attributeFilter:['style'],childList:true});
   new MutationObserver(updateBoard).observe(logo,{characterData:true,childList:true,subtree:true});
   new MutationObserver(labelTools).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  window.fnsSketch=Object.freeze({clean,bounds,current:()=>target()?.sketch||[],boardChanged:updateBoard});
+  window.fnsSketch=Object.freeze({clean,bounds,current:()=>target()?.sketch||[],boardChanged:updateBoard,cancelGesture});
   sync();
 })();

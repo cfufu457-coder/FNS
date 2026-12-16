@@ -81,13 +81,13 @@ public class BrowserActivity extends Activity {
     private View empty;
     private Button note;
     private ProgressBar progress;
-    private Button back, forward, reload;
+    private Button back, forward, reload, vault;
     private WebView web;
     private String committedOrigin, vaultOrigin;
     private boolean browserForeground, pageFailed;
     private long navigationId, vaultNavigationId;
     private Runnable vaultAction;
-    private AlertDialog secretDialog;
+    private AlertDialog secretDialog, noteDialog;
     private final ExecutorService handoffWorker = Executors.newSingleThreadExecutor();
     private final AtomicLong photoGeneration = new AtomicLong();
 
@@ -145,6 +145,10 @@ public class BrowserActivity extends Activity {
                     updatePage(web.getUrl());
                 }
             }
+            // Hold an unfinished quick note in this process only. Neither
+            // the site's WebView nor the OS saved-state bundle receives it.
+            Object draft = getLastNonConfigurationInstance();
+            if (draft instanceof String) quickNote((String) draft);
         } catch (RuntimeException | LinkageError e) {
             closeOnError(R.string.browser_unavailable);
         }
@@ -187,6 +191,7 @@ public class BrowserActivity extends Activity {
                     int available = MeasureSpec.getSize(height) - getPaddingTop() - getPaddingBottom();
                     int usableWidth = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight();
                     header.compact = available < dp(435);
+                    fitControls(usableWidth);
                     controls.setVisibility(available < dp(260) ? GONE : VISIBLE);
                     note.setVisibility(available < dp(usableWidth < dp(560) ? 375 : 260) ? GONE : VISIBLE);
                 }
@@ -204,9 +209,11 @@ public class BrowserActivity extends Activity {
         search.setPadding(dp(12), dp(3), dp(3), dp(3));
         address = new EditText(this);
         address.setId(R.id.browser_address);
+        address.setSaveEnabled(false); // Keep unsubmitted queries out of system state.
         address.setContentDescription(getString(R.string.browser_address));
         address.setSingleLine(true);
-        address.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        address.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         address.setInputType(InputType.TYPE_CLASS_TEXT);
         address.setSelectAllOnFocus(true);
         // Keep the provider name in the landing text and accessibility label.
@@ -293,10 +300,11 @@ public class BrowserActivity extends Activity {
         for (Button action : new Button[]{back, forward, reload}) {
             controls.addView(action, new LinearLayout.LayoutParams(0, dp(48), 1));
         }
-        Button vault = button(R.id.browser_passwords, getString(R.string.browser_vault),
+        vault = button(R.id.browser_passwords, getString(R.string.browser_vault),
                 R.string.browser_vault, this::passwords);
         vault.setBackground(tappable(palette.button, 14));
         vault.setTextColor(palette.buttonInk);
+        vault.setTooltipText(getString(R.string.browser_vault));
         vault.setPadding(dp(10), 0, dp(10), 0);
         labelIcon(vault, R.id.browser_passwords, palette.buttonInk);
         vault.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
@@ -308,13 +316,38 @@ public class BrowserActivity extends Activity {
         surface.requestFocus();
     }
 
+    private boolean fitsLabel(TextView view, String text, int width) {
+        Paint probe = new Paint(view.getPaint());
+        probe.setTextSize(view.getAutoSizeMinTextSize());
+        return probe.measureText(text) <= width - dp(2);
+    }
+
+    // At 240 dp a fixed 132 dp password button used to leave three
+    // 28 dp buttons. Reserve the touch targets first, then fit the label.
+    private void fitControls(int width) {
+        if (vault == null) return;
+        LinearLayout.LayoutParams slot = (LinearLayout.LayoutParams) vault.getLayoutParams();
+        int room = width - controls.getPaddingLeft() - controls.getPaddingRight()
+                - slot.getMarginStart() - 3 * dp(48);
+        int target = Math.max(dp(48), Math.min(dp(132), room));
+        String label = getString(R.string.browser_vault);
+        boolean iconOnly = !fitsLabel(vault, label, target - dp(47));
+        String next = iconOnly ? "" : label;
+        if (target == slot.width && next.contentEquals(vault.getText())) return;
+        slot.width = target;
+        vault.setText(next);
+        vault.setCompoundDrawablePadding(iconOnly ? 0 : dp(7));
+        int pad = iconOnly ? (target - dp(20)) / 2 : dp(10);
+        vault.setPadding(pad, 0, pad, 0);
+    }
+
     /** A two-tab strip on phones becomes a single line next to the address
      * field in landscape or with the keyboard up. Every target stays 48 dp. */
     private final class TabHeader extends FrameLayout {
         private final View search;
         private final TextView active;
         private final Button workspace, close;
-        private boolean compact, singleRow, iconOnly;
+        private boolean compact, singleRow;
 
         TabHeader(View search) {
             super(BrowserActivity.this);
@@ -323,6 +356,7 @@ public class BrowserActivity extends Activity {
                     R.string.browser_switch, BrowserActivity.this::switchToWorkspace);
             workspace.setTextColor(palette.baseInk);
             workspace.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            workspace.setTooltipText(getString(R.string.browser_switch));
             workspace.setPadding(dp(7), 0, dp(2), 0);
             workspace.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
             labelIcon(workspace, R.id.browser_workspace, palette.baseMuted);
@@ -330,6 +364,7 @@ public class BrowserActivity extends Activity {
             active = new TextView(getContext());
             active.setId(R.id.browser_tab);
             active.setText(R.string.browser_tab);
+            active.setContentDescription(getString(R.string.browser_tab));
             active.setSingleLine(true);
             active.setHorizontallyScrolling(false);
             active.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -355,17 +390,31 @@ public class BrowserActivity extends Activity {
             int w = MeasureSpec.getSize(width), hit = dp(48);
             singleRow = compact || w >= dp(720);
             boolean narrow = singleRow && w < dp(470);
-            if (narrow != iconOnly) {
-                iconOnly = narrow;
-                workspace.setText(narrow ? "" : getString(R.string.browser_workspace));
-                workspace.setPadding(narrow ? dp(14) : dp(7), 0, dp(2), 0);
-            }
             int side = singleRow ? dp(6) : dp(12);
             int tab = narrow ? hit : Math.min(dp(124), Math.round((w - 2 * side) * .405f));
+            String label = getString(R.string.browser_workspace);
+            if (!fitsLabel(workspace, label, tab - dp(36))) label = getString(R.string.app_name);
+            if (narrow || !fitsLabel(workspace, label, tab - dp(36))) label = "";
+            if (!label.contentEquals(workspace.getText())) workspace.setText(label);
+            workspace.setPadding(label.isEmpty() ? (tab - dp(20))/2 : dp(7), 0, dp(2), 0);
             size(workspace, tab, hit);
             size(close, hit, hit);
             active.setVisibility(singleRow ? GONE : VISIBLE);
-            if (!singleRow) size(active, w - 2 * side - tab - dp(6), hit);
+            if (!singleRow) {
+                int available = w - 2 * side - tab - dp(6);
+                String title = getString(R.string.browser_tab);
+                boolean textOnly = !fitsLabel(active, title, available - dp(88));
+                if (textOnly && !fitsLabel(active, title, available - dp(61))) {
+                    textOnly = false;
+                    title = "";
+                }
+                if (!title.contentEquals(active.getText())) active.setText(title);
+                if (textOnly && active.getCompoundDrawablesRelative()[0] != null)
+                    active.setCompoundDrawablesRelative(null, null, null, null);
+                else if (!textOnly && active.getCompoundDrawablesRelative()[0] == null)
+                    labelIcon(active, R.id.browser_tab, palette.panelFocus);
+                size(active, available, hit);
+            }
             int tint = singleRow ? palette.baseMuted : palette.panelMuted;
             if (close.getCurrentTextColor() != tint) close.setTextColor(tint);
             int field = w - 2 * side - (singleRow ? tab + hit + dp(8) : 0);
@@ -424,14 +473,20 @@ public class BrowserActivity extends Activity {
                 int room = MeasureSpec.getSize(height);
                 boolean shortPage = room < dp(410);
                 boolean wide = MeasureSpec.getSize(width) >= dp(560);
-                logo.setVisibility(room < dp(315) ? GONE : VISIBLE);
+                boolean largeText = getResources().getConfiguration().fontScale >= 1.5f;
+                logo.setVisibility(room < dp(largeText ? 560 : 315) ? GONE : VISIBLE);
                 logo.getLayoutParams().height = dp(shortPage ? 89 : 130);
                 privacy.setVisibility(room < dp(175) ? GONE : VISIBLE);
-                // In landscape, leave the bottom corner to the floating action.
-                // Large accessibility text can still scroll without being covered.
-                int side = shortPage && wide ? dp(144) : dp(24);
-                intro.setPadding(side, shortPage ? 0 : dp(20), side,
-                        shortPage && wide ? dp(10) : dp(84));
+                // Reserve the action in the viewport, not at the end of the
+                // document. Even a partially scrolled paragraph stays legible.
+                boolean action = note != null && note.getVisibility() == VISIBLE;
+                boolean beside = action && shortPage && wide;
+                int clear = action && !beside ? Math.max(dp(76), dp(44) + note.getLineHeight()) : 0;
+                setPadding(0, 0, 0, clear);
+                int side = beside ? Math.max(dp(144), dp(22) + note.getCompoundPaddingLeft()
+                        + note.getCompoundPaddingRight()
+                        + (int) Math.ceil(note.getPaint().measureText(note.getText().toString()))) : dp(24);
+                intro.setPaddingRelative(Math.min(side, dp(144)), shortPage ? 0 : dp(20), side, dp(8));
                 super.onMeasure(width, height);
             }
         };
@@ -664,6 +719,7 @@ public class BrowserActivity extends Activity {
     private void initWebView() {
         web = new WebView(this);
         web.setId(R.id.browser_content);
+        web.setSaveFromParentEnabled(false); // Only transfer bounded navigation history below.
         web.setVisibility(View.INVISIBLE);
         web.setBackgroundColor(Color.WHITE);
         WebView.setWebContentsDebuggingEnabled(false);
@@ -1001,8 +1057,10 @@ public class BrowserActivity extends Activity {
         displaySecret(dialog);
     }
 
-    private void quickNote() {
-        if (isFinishing() || isDestroyed()) return;
+    private void quickNote() { quickNote(""); }
+
+    private void quickNote(String initial) {
+        if (isFinishing() || isDestroyed() || noteDialog != null && noteDialog.isShowing()) return;
         LinearLayout panel = new LinearLayout(this);
         panel.setPadding(dp(19), dp(6), dp(19), 0);
         EditText text = new EditText(this);
@@ -1010,7 +1068,8 @@ public class BrowserActivity extends Activity {
         text.setHint(R.string.browser_quick_note_hint);
         text.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        text.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        text.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        text.setSaveEnabled(false);
         text.setGravity(Gravity.TOP | Gravity.START);
         text.setFilters(new InputFilter[] { new InputFilter.LengthFilter(BrowserNotes.MAX_CHARS) });
         text.setBackground(round(palette.panel, 14, palette.border));
@@ -1020,6 +1079,8 @@ public class BrowserActivity extends Activity {
         text.setTextSize(16);
         text.setMinLines(3);
         text.setMaxLines(6);
+        text.setText(initial);
+        text.setSelection(text.length());
         panel.addView(text, new LinearLayout.LayoutParams(-1, -2));
         AlertDialog.Builder builder = palette.lightSystemBars
                 ? new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
@@ -1028,6 +1089,8 @@ public class BrowserActivity extends Activity {
                 .setMessage(R.string.browser_quick_note_description).setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.browser_quick_note_save, null).create();
+        noteDialog = dialog;
+        dialog.setOnDismissListener(ignored -> { if (noteDialog == dialog) noteDialog = null; });
         dialog.setOnShowListener(ignored -> {
             Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             Button cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
@@ -1089,13 +1152,36 @@ public class BrowserActivity extends Activity {
         empty.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
         web.requestFocus();
+        beginNavigation();
         web.loadUrl(valid);
         updatePage(valid);
+    }
+
+    private void beginNavigation() {
+        ++navigationId;
+        pageFailed = false;
+        committedOrigin = null;
+        dismissSecret();
+    }
+
+    private void failPage(int message) {
+        pageFailed = true;
+        committedOrigin = null;
+        dismissSecret();
+        progress.setVisibility(View.INVISIBLE);
+        security.setTextColor(palette.warning);
+        security.setText(message);
     }
 
     private void updatePage(String url) {
         if (security == null) return;
         String valid = BrowserAddress.fromNavigation(url);
+        back.setEnabled(web != null && web.canGoBack());
+        forward.setEnabled(web != null && web.canGoForward());
+        reload.setEnabled(valid != null);
+        // History can be updated after a load error. Keep the warning
+        // visible until a new page starts, but let back/retry work.
+        if (pageFailed) return;
         if (valid == null) {
             security.setTextColor(palette.baseMuted);
             security.setText(R.string.browser_page_idle);
@@ -1105,9 +1191,6 @@ public class BrowserActivity extends Activity {
             security.setText(getString(R.string.browser_https, site.getAuthority()));
             if (!address.hasFocus()) address.setText(valid);
         }
-        back.setEnabled(web != null && web.canGoBack());
-        forward.setEnabled(web != null && web.canGoForward());
-        reload.setEnabled(valid != null);
     }
 
     private final class WebClient extends WebViewClient {
@@ -1138,12 +1221,12 @@ public class BrowserActivity extends Activity {
         }
 
         @Override public void onPageStarted(WebView w, String url, android.graphics.Bitmap icon) {
-            ++navigationId;
-            pageFailed = false;
-            committedOrigin = null;
-            dismissSecret();
-            if (BrowserAddress.fromNavigation(url) == null) w.stopLoading();
-            else updatePage(url);
+            if (w != web) return;
+            beginNavigation();
+            if (BrowserAddress.fromNavigation(url) == null) {
+                w.stopLoading();
+                failPage(R.string.browser_bad_address);
+            } else updatePage(url);
         }
 
         @Override public void onPageCommitVisible(WebView w, String url) {
@@ -1151,30 +1234,20 @@ public class BrowserActivity extends Activity {
         }
 
         @Override public void onPageFinished(WebView w, String url) {
-            if (!pageFailed) updatePage(url);
+            if (w == web && !pageFailed) updatePage(url);
         }
 
-        @Override public void doUpdateVisitedHistory(WebView w, String url, boolean refresh) { updatePage(url); }
+        @Override public void doUpdateVisitedHistory(WebView w, String url, boolean refresh) {
+            if (w == web) updatePage(url);
+        }
 
         @Override public void onReceivedError(WebView w, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) {
-                pageFailed = true;
-                committedOrigin = null;
-                dismissSecret();
-                security.setTextColor(palette.warning);
-                security.setText(R.string.browser_load_error);
-            }
+            if (w == web && request.isForMainFrame() && !pageFailed) failPage(R.string.browser_load_error);
         }
 
         @Override public void onReceivedSslError(WebView w, SslErrorHandler error, SslError detail) {
             error.cancel();
-            if (web != null && java.util.Objects.equals(detail.getUrl(), web.getUrl())) {
-                pageFailed = true;
-                committedOrigin = null;
-                dismissSecret();
-            }
-            security.setTextColor(palette.warning);
-            security.setText(R.string.browser_cert_error);
+            if (w == web) failPage(R.string.browser_cert_error);
         }
 
         @Override public void onReceivedClientCertRequest(WebView w, ClientCertRequest request) {
@@ -1198,7 +1271,8 @@ public class BrowserActivity extends Activity {
 
     private final class ChromeControls extends WebChromeClient {
         @Override public void onProgressChanged(WebView view, int value) {
-            progress.setVisibility(value >= 100 ? View.INVISIBLE : View.VISIBLE);
+            if (view != web) return;
+            progress.setVisibility(pageFailed || value >= 100 ? View.INVISIBLE : View.VISIBLE);
             progress.setProgress(value);
         }
 
@@ -1233,11 +1307,36 @@ public class BrowserActivity extends Activity {
         else switchToWorkspace();
     }
 
+    @Override public Object onRetainNonConfigurationInstance() {
+        if (noteDialog == null || !noteDialog.isShowing()) return null;
+        EditText text = noteDialog.findViewById(R.id.browser_quick_note_text);
+        // A disabled editor is already being written. Do not duplicate it.
+        return text != null && text.isEnabled() ? text.getText().toString() : null;
+    }
+
+    // Activity state travels through a limited, shared Binder buffer. Discard
+    // oversized history rather than risk losing the workspace on backgrounding.
+    static boolean fitsHistory(Bundle history) {
+        android.os.Parcel parcel = android.os.Parcel.obtain();
+        try {
+            parcel.writeBundle(history);
+            return !parcel.hasFileDescriptors() && parcel.dataSize() <= 160 * 1024;
+        } finally {
+            parcel.recycle();
+        }
+    }
+
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (web != null && BrowserAddress.fromNavigation(web.getUrl()) != null) {
+        if (web == null) return;
+        try {
+            if (BrowserAddress.fromNavigation(web.getUrl()) == null) return;
             Bundle history = new Bundle();
-            if (web.saveState(history) != null) out.putBundle("browserHistory", history);
+            if (web.saveState(history) != null && fitsHistory(history)) {
+                out.putBundle("browserHistory", history);
+            }
+        } catch (RuntimeException unavailable) {
+            // A stopped provider must not prevent the Activity from pausing.
         }
     }
 
@@ -1263,6 +1362,7 @@ public class BrowserActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (noteDialog != null) { noteDialog.dismiss(); noteDialog = null; }
         vaultAction = null;
         vaultOrigin = null;
         dismissSecret();

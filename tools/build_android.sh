@@ -4,20 +4,22 @@ set -euo pipefail
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJ"
 : "${ANDROID_HOME:?Set ANDROID_HOME to an Android SDK that includes platform and build-tools 35}"
-: "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to an official Android NDK r28 or newer}"
 BT="$ANDROID_HOME/build-tools/35.0.0"
 SDK="$ANDROID_HOME/platforms/android-35/android.jar"
-NDK="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/${FNS_NDK_HOST:-linux-x86_64}/bin"
 JAVA="${FNS_JAVAC:-javac}"
 OUT="${FNS_ANDROID_OUT:-$PROJ/target/android-apk}"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PROJ/target}"
 mkdir -p "$OUT" "$CARGO_TARGET_DIR"
 OUT="$(cd "$OUT" && pwd)"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
-for cmd in aapt2 d8 zipalign apksigner; do test -x "$BT/$cmd"; done
+test -x "$BT/aapt2"
 test -f "$SDK"
-test -x "$NDK/aarch64-linux-android24-clang"
-test -x "$NDK/x86_64-linux-android24-clang"
+if [[ "${FNS_ANDROID_JAVA_ONLY:-}" != 1 ]]; then
+  : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to an official Android NDK r28 or newer}"
+  NDK="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/${FNS_NDK_HOST:-linux-x86_64}/bin"
+  for cmd in d8 zipalign apksigner; do test -x "$BT/$cmd"; done
+  for cmd in aarch64-linux-android24-clang x86_64-linux-android24-clang llvm-ar; do test -x "$NDK/$cmd"; done
+fi
 
 WORK="$(mktemp -d "$OUT/.build.XXXXXXXX")"
 trap 'rm -rf -- "$WORK"' EXIT
@@ -28,7 +30,13 @@ cp -a "$PROJ/licenses" "$WORK/assetroot/"
 MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
-if [[ "${FNS_ANDROID_STUDIO_PREVIEW:-}" == 1 ]]; then
+if [[ "${FNS_ANDROID_GLASS_PREVIEW:-}" == 1 ]]; then
+  # Install separately from all earlier previews. This is not a migration.
+  sed 's/android:label="@string\/app_name"/android:label="FNS 3.1"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  MANIFEST="$WORK/AndroidManifest.xml"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.glasspreview --custom-package org.fnsvault.fns)
+  NAME="FNS-Glass-Preview"
+elif [[ "${FNS_ANDROID_STUDIO_PREVIEW:-}" == 1 ]]; then
   # Separate only when the previous Preview signer is unavailable. An
   # ordinary update must use the previous package and its original key.
   sed 's/android:label="@string\/app_name"/android:label="FNS 3.0"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
@@ -50,17 +58,18 @@ fi
   -o "$WORK/resources.apk" "$WORK/resources.zip"
 mapfile -d '' -t javafiles < <(find "$SRC/java" "$WORK/gen" -name '*.java' -print0)
 "$JAVA" -encoding UTF-8 -source 8 -target 8 -classpath "$SDK" -d "$WORK/classes" "${javafiles[@]}"
-mapfile -d '' -t classfiles < <(find "$WORK/classes" -name '*.class' -print0)
-"$BT/d8" --release --min-api 24 --lib "$SDK" --output "$WORK/dex" "${classfiles[@]}"
-cp "$WORK/dex/classes.dex" "$WORK/apkroot/"
 if [[ "${FNS_ANDROID_JAVA_ONLY:-}" == 1 ]]; then
   # JVM/Robolectric tests run the same classes with a host JNI build.
   mkdir -p "$OUT/java-test"
-  cp -a "$WORK/classes" "$OUT/java-test/"
+  if [[ -d "$OUT/java-test/classes" ]]; then mv "$OUT/java-test/classes" "$WORK/previous-classes"; fi
+  mv "$WORK/classes" "$OUT/java-test/"
   cp "$WORK/resources.apk" "$OUT/java-test/resources.apk"
   printf '%s\n' "$OUT/java-test"
   exit 0
 fi
+mapfile -d '' -t classfiles < <(find "$WORK/classes" -name '*.class' -print0)
+"$BT/d8" --release --min-api 24 --lib "$SDK" --output "$WORK/dex" "${classfiles[@]}"
+cp "$WORK/dex/classes.dex" "$WORK/apkroot/"
 
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/aarch64-linux-android24-clang"
 export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK/x86_64-linux-android24-clang"

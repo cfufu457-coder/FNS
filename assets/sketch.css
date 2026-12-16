@@ -8,7 +8,7 @@
  position:absolute;z-index:8;inset:9px auto auto 10px;display:grid;align-items:start;gap:6px;max-width:calc(100% - 20px);
  padding:0;pointer-events:none;color:var(--des-text,#f5f6f9);font:600 12px/1.3 Montserrat,system-ui,sans-serif
 }
-body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools [hidden],#fnsSketchTools[hidden]{display:none}
+body.inhub #fnsSketchTools,body.focus-note #fnsSketchTools,#fnsSketchTools .sketch-tool-row[hidden],#fnsSketchTools[hidden]{display:none}
 #fnsSketchTools button,#fnsSketchTools .sketch-tool-row{
  pointer-events:auto;border:1px solid var(--des-border,#3b4150);border-radius:11px;
  background:var(--des-panel,#1c2028);color:var(--des-text,#f5f6f9)

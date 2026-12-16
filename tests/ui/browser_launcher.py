@@ -19,7 +19,8 @@ init="""() => {
   if (!window.chrome) window.chrome=chrome;
 }"""
 with sync_playwright() as pw:
-    with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+    engine=pw.webkit if os.getenv('FNS_WEBKIT') else pw.chromium
+    with engine.launch(executable_path=os.getenv('FNS_WEBKIT') or os.getenv('CHROMIUM')) as browser:
         native=browser.new_page(viewport={'width':1024,'height':750})
         misses=[]
         def serve(route):
@@ -37,11 +38,23 @@ with sync_playwright() as pw:
         assert native.evaluate("()=>window.fnsBrowser.open('https://discarded.invalid')") is True
         payload=native.evaluate("()=>window.__messages.filter(r=>r.cmd==='openBrowser')")
         assert len(payload)==2 and all(set(x)=={'id','cmd'} for x in payload) and not misses,payload
+        # Exercise the actual gallery button in the 3.x layout. It must
+        # share the launcher lock and never send the current board or URL.
+        native.wait_for_function("()=>!document.querySelector('#fnsOpenBrowser').disabled")
+        native.locator("#atlasBrowser").click(timeout=5000)
+        assert not native.evaluate("()=>window.fnsBrowser.open()")
+        payload=native.evaluate("()=>window.__messages.filter(r=>r.cmd==='openBrowser')")
+        assert len(payload)==3 and all(set(x)=={'id','cmd'} for x in payload) and not misses,payload
+        for code,expected in [('ru','Браузер внутри FNS'),('fr','Navigateur intégré à FNS'),
+                              ('de','Browser in FNS'),('en','Browser inside FNS')]:
+            native.evaluate("code=>{document.documentElement.lang=code}",code)
+            assert native.locator("#fnsOpenBrowser").get_attribute("title")==expected
         preview=browser.new_page()
         preview.route('**/*',serve)
         preview.goto(web)
         preview.wait_for_function("()=>!!window.fnsBrowser")
         assert not preview.evaluate("()=>window.fnsBrowser.supported()")
         assert preview.locator('#fnsOpenBrowser').count()==0
+        assert not preview.locator('#atlasBrowser').is_visible()
         assert preview.evaluate('()=>window.fnsBrowser.open()') is False
 print('PASS: keyboard/button launcher sends command only; no URL, data or network in the notes renderer')

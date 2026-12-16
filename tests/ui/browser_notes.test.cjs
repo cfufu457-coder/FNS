@@ -194,3 +194,19 @@ test('records appended while first write is pending drain in the next pass',asyn
   assert.equal(h.notes().length,2);
   assert.deepEqual(h.notes().map(n=>n.text),['Первая','Вторая']);
 });
+
+test('deferred inbox paints once when a transition ends, without another native read',async()=>{
+  const h=host(),timers=[];
+  h.root.setTimeout=fn=>timers.push(fn);
+  h.root.transitioning=true;
+  h.setQueue([{id:A,text:'Новая заметка'}]);
+  assert.equal(await h.drain(),true);
+  assert.deepEqual(h.acks,[[A]]);
+  assert.deepEqual(h.renders,[]);
+  assert.equal(timers.length,1);
+  h.root.transitioning=false;
+  timers.shift()();
+  assert.deepEqual(h.renders,['hub']);
+  assert.equal(h.reads,1);
+  assert.equal(timers.length,0);
+});

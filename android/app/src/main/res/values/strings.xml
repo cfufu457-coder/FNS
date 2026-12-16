@@ -56,7 +56,8 @@
         <item name="android:statusBarColor">#16181e</item>
         <item name="android:navigationBarColor">#16181e</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <!-- Material dark already uses light icons. windowLightNavigationBar
+             itself is absent on API 24–26; the browser handles its own icons. -->
         <item name="android:windowActionModeOverlay">true</item>
     </style>
     <string name="browser_quick_note">Note</string>

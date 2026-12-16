@@ -87,9 +87,16 @@
   const markerPattern = () => /(?:дедлайн(?:а|ом|у|ы)?|deadline|due(?:\s+(?:date|on|by))?|срок(?:ом)?\s+(?:сдачи|исполнения|выполнения|доставки|оплаты|подачи)|крайний\s+срок|срок|не\s+(?:позже|позднее)|к\s+сроку|(?:сдать|закончить|завершить|отправить|подать|оплатить|выслать|сделать|вернуть|прислать)\s+(?:не\s+позднее\s+|до\s+|к\s+)?|(?:submit|deliver|finish|send|pay)\s+by|(?:заказ|договор|сч[её]т|заявк[аи]|издан|создан|выдан|получен|начало|покупк[аи]|оплат[аы])(?:[ \t]+(?:№\s*[\w-]+|дата))?[ \t]*(?:от|дата|оформлен[ао]?)?|date\s+of\s+order|(?:order(?:ed)?|issued|created|received|purchased)(?:\s+(?:on|date))?|от(?=\s*\d))/giu;
   const nonDeadline = /^(?:заказ|договор|сч[её]т|заявк|издан|создан|выдан|получен|начало|покупк|оплат[аы]|date\s+of|order|issued|created|received|purchased|от$)/iu;
   const isWord = ch => !!ch && /[\p{L}\p{N}_]/u.test(ch);
-  const negation = /(?:^|[^\p{L}])(?:не|без|no|not|without)[ \t]+$/iu;
-  const removed = /(?:отмен[её]н|убран|ошиб|неактуаль|cancel|reschedul|перен[её]с|вместо|замен[её]н)/iu;
+  const negation = /(?:^|[^\p{L}])(?:не|без|нет|no|not|without)[ \t]+$/iu;
+  const removed = /(?:отмен(?:[её]н|ил|я)|убран|ошиб|неактуаль|cancel|reschedul|перен[её]с|вместо|замен[её]н)/iu;
+  const cancelled = s => {
+    const m = removed.exec(s);
+    return m && !negation.test(s.slice(0,m.index));
+  };
   const movedTo = /(?:перен[её]с[а-яё]*[ \t]+на|rescheduled[ \t]+(?:to|for))[ \t]*$/iu;
+  const movedFrom = /(?:^|[^\p{L}])(?:(?:перен[её]с[а-яё]*|перенос(?:ят|ится|им|или))[ \t]+с|(?:moved|rescheduled)[ \t]+from)[ \t]*$/iu;
+  const rangeFrom = /(?:^|[^\p{L}])(?:с|from)[ \t]*$/iu;
+  const rangeJoin = /^(?:до|по|through|until|to)(?![\p{L}])/iu;
   const hardBreak = /[;\n\r!?]|\.(?=\s|$)/u;
   const timeAfter = /^[ \t]*(?:[,·–—][ \t]*)?(?:(?:в|к|до|at|by)[ \t]*)?([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/iu;
   function nearestDate(y, m, d, ref) {
@@ -124,7 +131,7 @@
       const cue = match[0].trim();
       const leading = prefix.slice(0, match.index);
       const tail = prefix.slice(match.index + match[0].length);
-      if (!cue || tail.length > 38 || removed.test(tail)) continue;
+      if (!cue || tail.length > 38 || cancelled(tail)) continue;
       // Weak phrases such as «срок» need a date nearby, not across a clause.
       if (tail.replace(/[\s:,.«»()[\]–—-]+/g, ' ').trim().split(/\s+/u).length > 4) continue;
       best = {cue, start:match.index, positive:!nonDeadline.test(cue) && !negation.test(leading)};
@@ -136,7 +143,7 @@
     const ref = new Date(relativeTo);
     const text = input.slice(0, 32768).replace(/[\u00a0\u202f]/g, ' ');
     const found = [], seen = new Set();
-    let activeCueIndex = -2;
+    let activeCueIndex = -2, rangeEndIndex = -1, rangeIsDeadline = false;
     const matches = [];
     for (const match of text.matchAll(datePattern())) {
       const i = match.index, end = i + match[0].length;
@@ -157,18 +164,33 @@
       const postTime = timeAfter.exec(suffix.replace(/^T(?=\d)/u, ' '));
       let time = postTime ? `${pad(Number(postTime[1]))}:${postTime[2]}` : null;
       if (postTime) suffix = suffix.slice(postTime[0].length);
-      let cue = beforeMarker(prefix);
+      const moved = movedFrom.exec(prefix);
+      let cue = beforeMarker(moved ? prefix.slice(0, moved.index) : prefix);
+      if (!cue && k === rangeEndIndex) cue = {cue:prefix.trim(),start:0,positive:rangeIsDeadline};
       if (!cue && activeCueIndex === k - 1 && movedTo.test(prefix)) cue = {cue:prefix.trim(),start:0,positive:true};
       if (!cue && /^(?:до|к|by)[ \t]*$/iu.test(prefix.trim())) cue = {cue:prefix.trim(), start:0, positive:true};
       const postfix = /^[ \t]*(?:[–—:=()-][ \t]*)?(дедлайн(?:а)?|deadline|срок\s+сдачи|крайний\s+срок)(?![\p{L}\p{N}])/iu.exec(suffix);
       // In "date1 deadline date2" the marker belongs to date2.
       const markerBelongsToNext = postfix && nextStart < text.length &&
         !text.slice(end + (postTime?.[0].length ?? 0) + postfix[0].length, nextStart).trim();
+      // Bind the endpoint to a real deadline cue, not any two dates in a
+      // note. In particular «с ... по ...» and moved appointments have no
+      // marker of their own at the second date. Don't bridge other clauses.
+      if (rangeFrom.test(prefix)) {
+        const after = suffix.trimStart();
+        const join = rangeJoin.exec(after) || (moved && /^на(?![\p{L}])/iu.exec(after));
+        if (join) {
+          if (nextStart < text.length && nextStart - end <= 64 &&
+              text.slice(end + (postTime?.[0].length ?? 0), nextStart).trim() === join[0]) {
+            rangeEndIndex = k + 1;
+            rangeIsDeadline = cue?.positive === true;
+          }
+          continue;
+        }
+      }
       if (cue?.positive === false || (!cue && (!postfix || markerBelongsToNext))) continue;
       if (cue?.positive) activeCueIndex = k;
-      // The first endpoint of a "from … until …" range is not its deadline.
-      if (((/\bfrom[ \t]*$/iu.test(prefix) || /(?:^|[^\p{L}])с[ \t]*$/iu.test(prefix)) &&
-          /^[ \t]*(?:до|по|through|until|to)(?![\p{L}])/iu.test(suffix)) || removed.test(suffix)) continue;
+      if (moved || cancelled(suffix)) continue;
       if (!time) {
         const preTime = /(?:до|к|в|by|at)[ \t]+([01]?\d|2[0-3]):([0-5]\d)[ \t]*$/iu.exec(prefix);
         if (preTime) time = `${pad(Number(preTime[1]))}:${preTime[2]}`;

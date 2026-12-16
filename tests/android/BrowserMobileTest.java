@@ -59,6 +59,141 @@ public class BrowserMobileTest {
         frame.recycle();
     }
 
+    @Test public void historyDoesNotClearLoadErrors() {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            layout(a,360,800);
+            WebView web=a.findViewById(R.id.browser_content);
+            android.webkit.WebViewClient client=Shadows.shadowOf(web).getWebViewClient();
+            String url="https://example.org/";
+            web.loadUrl(url);
+            client.onPageStarted(web,url,null);
+            client.onReceivedError(web, new android.webkit.WebResourceRequest(){
+                @Override public android.net.Uri getUrl(){return android.net.Uri.parse(url);}
+                @Override public boolean isForMainFrame(){return true;}
+                @Override public boolean isRedirect(){return false;}
+                @Override public boolean hasGesture(){return false;}
+                @Override public String getMethod(){return "GET";}
+                @Override public java.util.Map<String,String> getRequestHeaders(){
+                    return java.util.Collections.emptyMap();
+                }
+            }, null);
+            TextView status=a.findViewById(R.id.browser_security);
+            assertEquals(a.getString(R.string.browser_load_error),status.getText());
+            client.doUpdateVisitedHistory(web,url,false);
+            client.onPageFinished(web,url);
+            assertEquals("History callback must not restore a positive identity after a failed load",
+                    a.getString(R.string.browser_load_error),status.getText());
+            client.onPageStarted(web,url,null);
+            client.onPageCommitVisible(web,url);
+            assertTrue(status.getText().toString().contains("example.org"));
+        }
+    }
+
+    @Test public void queuedQuickNoteDialogIsUniqueAndReleasedWithItsHost() {
+        AlertDialog first;
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            layout(a,320,480);
+            View note = a.findViewById(R.id.browser_quick_note);
+            note.performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            first=ShadowAlertDialog.getLatestAlertDialog();
+            ((EditText)first.findViewById(R.id.browser_quick_note_text)).setText("Черновик");
+            note.performClick();
+            assertSame("Do not stack two drafts on rapid taps",first,ShadowAlertDialog.getLatestAlertDialog());
+        }
+        assertFalse("Destroy must close the dialog",first.isShowing());
+    }
+
+    @Test public void systemStateExcludesUnsubmittedQueriesAndOversizedHistory() {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser host=controller.get();
+            assertFalse(host.findViewById(R.id.browser_address).isSaveEnabled());
+            assertFalse(host.findViewById(R.id.browser_content).isSaveFromParentEnabled());
+            android.os.Bundle history=new android.os.Bundle();
+            history.putByteArray("navigation",new byte[16*1024]);
+            assertTrue(BrowserActivity.fitsHistory(history));
+            history.putByteArray("navigation",new byte[170*1024]);
+            assertFalse(BrowserActivity.fitsHistory(history));
+        }
+    }
+
+    @Test public void anUnsubmittedQuickDraftSurvivesActivityRecreationInMemory() throws Exception {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser before=controller.get();
+            layout(before,320,480);
+            before.findViewById(R.id.browser_quick_note).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            AlertDialog editor=ShadowAlertDialog.getLatestAlertDialog();
+            EditText input=editor.findViewById(R.id.browser_quick_note_text);
+            input.setText("Незаконченная мысль");
+            assertFalse(input.isSaveEnabled());
+            controller.recreate();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            AlertDialog restored=ShadowAlertDialog.getLatestAlertDialog();
+            assertFalse(editor.isShowing());
+            assertTrue(restored.isShowing());
+            EditText next=restored.findViewById(R.id.browser_quick_note_text);
+            assertEquals("Незаконченная мысль",next.getText().toString());
+            assertEquals("[]",BrowserNotes.read(controller.get()));
+        }
+    }
+
+    private static android.widget.ScrollView landing(View root) {
+        if (root instanceof android.widget.ScrollView) return (android.widget.ScrollView)root;
+        if (root instanceof WebView || !(root instanceof ViewGroup)) return null;
+        ViewGroup group=(ViewGroup)root;
+        for(int i=0;i<group.getChildCount();i++) {
+            android.widget.ScrollView match=landing(group.getChildAt(i));
+            if (match!=null) return match;
+        }
+        return null;
+    }
+
+    @Test public void bottomControlsRemainUsableInNarrowSplitScreen() throws Exception {
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            for(int width:new int[]{240,260,280,300,320,360,320,280}) {
+                View root=layout(a,width,600);
+                shot(root,"split-"+width);
+                for(int id:new int[]{R.id.browser_workspace,R.id.browser_close,R.id.browser_go,
+                        R.id.browser_back,R.id.browser_forward,R.id.browser_reload,R.id.browser_passwords}) {
+                    View v=a.findViewById(id);
+                    assertTrue(v.getContentDescription()+" at "+width+" dp only "+v.getWidth(),
+                            v.getWidth()>=48 && v.getHeight()>=48);
+                    assertTrue(v.isShown());
+                }
+            }
+        }
+    }
+
+    @Test public void extraLargeSystemFontFitsTwiceAfterRotation() throws Exception {
+        org.robolectric.RuntimeEnvironment.setQualifiers("en-rUS-w320dp-h640dp-mdpi");
+        org.robolectric.RuntimeEnvironment.setFontScale(2f);
+        try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
+            Browser a=controller.get();
+            for(int[] size:new int[][]{{320,640},{640,320},{320,640}}) {
+                View root=layout(a,size[0],size[1]);
+                shot(root,"browser-xl-"+size[0]);
+                if (size[0]==320) {
+                    android.widget.ScrollView scroll=landing(root);
+                    assertNotNull(scroll);
+                    View note=a.findViewById(R.id.browser_quick_note);
+                    assertTrue("Landing text should not hide behind the floating action",
+                            scroll.getBottom()-scroll.getPaddingBottom()<=note.getTop());
+                }
+                for(int id:new int[]{R.id.browser_workspace,R.id.browser_tab,R.id.browser_passwords}) {
+                    TextView label=a.findViewById(id);
+                    if (!label.isShown()) continue;
+                    int available=label.getWidth()-label.getCompoundPaddingLeft()-label.getCompoundPaddingRight();
+                    assertTrue(label.getText()+" clipped at 2x",
+                            label.getPaint().measureText(label.getText().toString())<=available+1);
+                }
+            }
+        } finally { org.robolectric.RuntimeEnvironment.setFontScale(1.0f); }
+    }
+
     @Test public void fitsSmallAndTallPhones() throws Exception {
         try(ActivityController<Browser> controller=Robolectric.buildActivity(Browser.class).setup()) {
             Browser a=controller.get();

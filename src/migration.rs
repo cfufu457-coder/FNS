@@ -451,37 +451,96 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
     validate_graph(data, boards, "boardLinks")?;
     let mut total = 0;
     for board in boards {
-        typed(board, &["name"], Value::is_string)?;
-        typed(board, &["x", "y"], geometry)?;
-        typed(board, &["created", "updated"], Value::is_number)?;
-        let notes = rows(board, "notes", true, MAX_NOTES)?;
-        total += notes.len();
+        total += validate_board(board)?;
         if total > MAX_TOTAL {
             return Err("Превышено общее число заметок".into());
         }
-        // Every board is directly opened by the renderer as a graph.
-        rows(board, "links", true, MAX_LINKS)?;
-        validate_graph(board, notes, "links")?;
-        for note in notes {
-            typed(
-                note,
-                &["html", "text", "flag", "bg", "tpl", "tplCustom", "img"],
-                Value::is_string,
-            )?;
-            typed(note, &["x", "y", "w", "h", "rot"], geometry)?;
-            typed(note, &["created", "updated"], Value::is_number)?;
-            typed(note, &["paperLines", "exp", "paper"], Value::is_boolean)?;
-            for image in rows(note, "imgs", false, 4096)? {
-                object(image)?;
-                typed(image, &["id", "src", "align"], Value::is_string)?;
-                typed(image, &["w", "x", "y"], geometry)?;
-            }
-            let marks = rows(note, "marks", false, MAX_MARKS)?;
-            validate_graph(note, marks, "markLinks")?;
-            for mark in marks {
-                typed(mark, &["fx", "fy"], geometry)?;
-                typed(mark, &["c"], Value::is_string)?;
-            }
+    }
+    Ok(())
+}
+
+// A single board goes through the same checks as a full workspace. Otherwise
+// an apparently successful export can leave its owner with an unusable copy.
+pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
+    if content["app"].as_str() != Some("FNS")
+        || content.as_object().is_none_or(|fields| fields.len() != 2)
+    {
+        return Err("Не удалось подготовить доску.".into());
+    }
+    let board = &content["board"];
+    object(board)?;
+    validate_board(board)?;
+    Ok(())
+}
+
+fn validate_board(board: &Value) -> Checked<usize> {
+    validate_sketch(board)?;
+    typed(board, &["name"], Value::is_string)?;
+    typed(board, &["x", "y"], geometry)?;
+    typed(board, &["created", "updated"], Value::is_number)?;
+    let notes = rows(board, "notes", true, MAX_NOTES)?;
+    // Every board is directly opened by the renderer as a graph.
+    rows(board, "links", true, MAX_LINKS)?;
+    validate_graph(board, notes, "links")?;
+    for note in notes {
+        typed(
+            note,
+            &["html", "text", "flag", "bg", "tpl", "tplCustom", "img"],
+            Value::is_string,
+        )?;
+        typed(note, &["x", "y", "w", "h", "rot"], geometry)?;
+        typed(note, &["created", "updated"], Value::is_number)?;
+        typed(note, &["paperLines", "exp", "paper"], Value::is_boolean)?;
+        for image in rows(note, "imgs", false, 4096)? {
+            object(image)?;
+            typed(image, &["id", "src", "align"], Value::is_string)?;
+            typed(image, &["w", "x", "y"], geometry)?;
+        }
+        let marks = rows(note, "marks", false, MAX_MARKS)?;
+        validate_graph(note, marks, "markLinks")?;
+        for mark in marks {
+            typed(mark, &["fx", "fy"], geometry)?;
+            typed(mark, &["c"], Value::is_string)?;
+        }
+    }
+    Ok(notes.len())
+}
+
+// Keep in sync with assets/sketch.js. The renderer can ignore an invalid
+// stroke while drawing a preview; it must never commit a partial import.
+fn validate_sketch(board: &Value) -> Checked<()> {
+    const MAX_STROKES: usize = 500;
+    const MAX_POINTS: usize = 30_000;
+    const MAX_STROKE_POINTS: usize = 1600;
+    let int = |v: &Value, low, high| {
+        v.as_f64()
+            .is_some_and(|n| n.fract() == 0.0 && (low..=high).contains(&n))
+    };
+    let mut total = 0;
+    for stroke in rows(board, "sketch", false, MAX_STROKES)? {
+        object(stroke)?;
+        let points = rows(stroke, "points", true, MAX_STROKE_POINTS)?;
+        total += points.len();
+        let correct_count = match stroke["type"].as_str() {
+            Some("pen") => !points.is_empty(),
+            Some("line" | "rect" | "ellipse") => points.len() == 2,
+            _ => false,
+        };
+        if !correct_count
+            || total > MAX_POINTS
+            || !int(&stroke["width"], 1.0, 32.0)
+            || !stroke["color"].as_str().is_some_and(|color| {
+                color.len() == 7
+                    && color.starts_with('#')
+                    && color[1..].bytes().all(|c| c.is_ascii_hexdigit())
+            })
+            || !points.iter().all(|point| {
+                point
+                    .as_array()
+                    .is_some_and(|pair| pair.len() == 2 && pair.iter().all(|n| int(n, 0.0, LIMIT)))
+            })
+        {
+            return Err("Повреждён рисунок на доске. Проверь файл FNS.".into());
         }
     }
     Ok(())
