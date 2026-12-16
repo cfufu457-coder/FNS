@@ -88,8 +88,12 @@ def check_launch(page, legacy):
         expect(vis("html")).to_have_attribute("lang", lang)
         labels.add(vis("#newBoard").inner_text())
     assert len(labels) >= 7, labels
-    for setting in ["trainToggle", "transToggle", "cutsceneToggle"]:
-        vis("#" + setting).uncheck()
+    if legacy:
+        vis("#trainToggle").uncheck()
+        vis("#cutsceneToggle").uncheck()
+    else:
+        expect(vis("#trainToggle, #trainTxt, #cutsceneToggle, #lbCutscene")).to_have_count(0)
+    vis("#transToggle").uncheck()
     vis("#onTopToggle").check()
     vis("#shapesToggle").uncheck()
     vis("#blobsToggle").uncheck()
@@ -107,9 +111,9 @@ def check_launch(page, legacy):
     panel = vis("#themePanel").bounding_box()
     if not legacy:
         assert panel["height"] + panel["y"] <= 600.5, panel
-        vis("#cutsceneToggle").check()
-        vis("#cutsceneToggle").uncheck()
-        expect(vis("#cutsceneToggle")).to_be_in_viewport()
+        vis("#blurToggle").uncheck()
+        vis("#blurToggle").check()
+        expect(vis("#blurToggle")).to_be_in_viewport()
     else:
         print("legacy settings bottom at 600px:", round(panel["height"] + panel["y"]))
     page.mouse.click(15, 15)

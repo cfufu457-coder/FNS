@@ -10,6 +10,40 @@ pub(crate) fn glass_status(enabled: bool, supported: bool) -> Value {
     json!({"supported":supported, "enabled":enabled && supported, "blur":false})
 }
 
+/// DWM honours alpha for the whole top-level HWND, including native GDI
+/// children that do not preserve it. Never apply glass or an inactive-window
+/// fade to the browser. The theme request itself survives opening a pane.
+#[cfg(any(windows, test))]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct WindowsSurface {
+    pub glass: bool,
+    pub opacity: f64,
+}
+
+#[cfg(any(windows, test))]
+impl WindowsSurface {
+    pub const OPAQUE: Self = Self {
+        glass: false,
+        opacity: 1.0,
+    };
+
+    pub fn plan(glass: bool, opacity: f64, browser_open: bool, can_compose: bool) -> Self {
+        if browser_open || !can_compose {
+            Self::OPAQUE
+        } else if glass {
+            Self {
+                glass: true,
+                ..Self::OPAQUE
+            }
+        } else {
+            Self {
+                glass: false,
+                opacity,
+            }
+        }
+    }
+}
+
 /// Fit both the initial frame and its minimum size inside this monitor's
 /// available workspace, even at 150–300% zoom or with a side taskbar.
 pub(crate) fn fit(desired: i32, available: i32, dpi: i32) -> i32 {
@@ -81,6 +115,37 @@ pub(crate) fn browser_command(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_browser_never_inherits_dwm_glass_or_inactive_fade() {
+        for glass in [false, true] {
+            for opacity in [0.18, 0.35, 1.0] {
+                for supported in [false, true] {
+                    let plan = WindowsSurface::plan(glass, opacity, true, supported);
+                    assert_eq!(plan, WindowsSurface::OPAQUE);
+                }
+                assert_eq!(
+                    WindowsSurface::plan(glass, opacity, false, false),
+                    WindowsSurface::OPAQUE
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn windows_glass_is_opt_in_and_resumes_only_if_still_requested() {
+        let board = |glass| WindowsSurface::plan(glass, 1.0, false, true);
+        assert_eq!(board(false), WindowsSurface::OPAQUE);
+        let clear = board(true);
+        assert!(clear.glass);
+        assert_eq!(WindowsSurface::plan(true, 0.35, false, true), clear);
+        assert_eq!(WindowsSurface::plan(false, 0.35, false, true).opacity, 0.35);
+        for latest in [false, true] {
+            let browser = WindowsSurface::plan(latest, 0.35, true, true);
+            assert_eq!(browser, WindowsSurface::OPAQUE);
+            assert_eq!(board(latest).glass, latest);
+        }
+    }
 
     #[test]
     fn browser_shortcuts_work_in_both_layouts_without_capturing_altgr() {

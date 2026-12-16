@@ -262,7 +262,6 @@ async function importBoards(file) {
   Object.assign(db, combined);
   if (restore) {
     transToggle.checked = transEnabled();
-    trainToggle.checked = db.settings.askTrain !== false;
     applyTheme(); syncSwatches(); applyThread(); applyAppearance(); applyLang();
     if (db.settings.lang) langPick.classList.remove('show');
     window.fnsFont?.refresh();

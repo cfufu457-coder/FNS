@@ -172,6 +172,11 @@ fn current() -> Option<Rc<Browser>> {
         .filter(|b| b.alive.get())
 }
 
+/// Includes the native landing page, failed renderer and minimized panes.
+pub fn is_open() -> bool {
+    current().is_some()
+}
+
 fn focus_is_in_pane(hwnd: HWND) -> bool {
     unsafe {
         let focused = GetFocus();
@@ -415,6 +420,17 @@ impl Browser {
         // All hooks are installed before any user navigation. Fail closed if
         // the installed runtime lacks a needed policy interface.
         unsafe {
+            // This controller displays websites, not the workspace. An
+            // unstyled page expects white behind transparent content.
+            engine
+                .controller
+                .cast::<ICoreWebView2Controller2>()?
+                .SetDefaultBackgroundColor(COREWEBVIEW2_COLOR {
+                    A: 255,
+                    R: 255,
+                    G: 255,
+                    B: 255,
+                })?;
             let settings = engine.view.Settings()?;
             settings.SetIsWebMessageEnabled(false)?;
             settings.SetAreHostObjectsAllowed(false)?;
@@ -1412,7 +1428,9 @@ mod tests {
             )
             .unwrap();
             for _ in 0..2 {
+                assert!(!is_open());
                 let b = attach(parent).unwrap();
+                assert!(is_open());
                 assert_eq!(GetParent(b.hwnd).unwrap(), parent);
                 assert!(IsChild(parent, b.hwnd).as_bool());
                 assert!(IsChild(b.hwnd, b.parts.address).as_bool());
@@ -1438,6 +1456,7 @@ mod tests {
                     ..client
                 };
                 assert!(!resize(&mut narrow, true).unwrap());
+                assert!(is_open());
                 assert!(!can_focus_board(tag));
                 assert_eq!(
                     b.command_id(BrowserCommand::Cycle { reverse: true }, Zone::Toolbar),
@@ -1463,6 +1482,7 @@ mod tests {
                 );
                 assert!(matches_pane(msg.wParam));
                 shutdown();
+                assert!(!is_open());
                 assert!(!matches_pane(msg.wParam));
                 assert!(!IsWindow(Some(b.hwnd)).as_bool());
                 assert!(IsWindow(Some(parent)).as_bool());

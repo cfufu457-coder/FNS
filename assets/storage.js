@@ -1,9 +1,11 @@
 /* One durable transaction at a time. Never use browser storage when mounted
    inside either desktop host. A failed read is NOT a fresh workspace. */
 const KEY = 'detectiveBoardsV2', IDB_NAME = 'fns-database', IDB_STORE = 'kv';
+const IDB_STAMP = 'db:stamp';
 const FNS_MAX_BYTES = 64 * 1024 * 1024;
 const FNS_NATIVE = window.fnsWin.native;
 let db = null, idbPromise = null, saveTimer = null, savePending = null;
+let previewStamp, previewConflict = null;
 let saveCheckpoint = null, reminderPending = null;
 let revision = 0, persisted = 0, started = false, closing = false;
 let snapshotNeeded = false;
@@ -26,21 +28,55 @@ function idb() {
   });
   return idbPromise;
 }
-async function idbGet(key) {
+async function idbGet(key, opening = false) {
   const d = await idb();
   return new Promise((resolve, reject) => {
-    const rq = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
-    rq.onsuccess = () => resolve(rq.result);
-    rq.onerror = () => reject(rq.error);
+    // Both reads must see the same snapshot. A diagnostic read must not
+    // adopt another tab's stamp without also loading its workspace.
+    const tx = d.transaction(IDB_STORE, 'readonly'), store = tx.objectStore(IDB_STORE);
+    const rq = store.get(key), stamp = opening && store.get(IDB_STAMP);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB'));
+    tx.oncomplete = () => {
+      if (opening) {
+        // Earlier versions stored a plain workspace without a stamp.
+        if (stamp.result !== undefined && (!stamp.result || typeof stamp.result !== 'string' || rq.result == null)) {
+          reject(new Error('Invalid FNS workspace revision'));
+          return;
+        }
+        previewStamp = stamp.result;
+      }
+      resolve(rq.result);
+    };
   });
 }
 async function idbSet(key, value) {
+  if (previewConflict) throw previewConflict;
   const d = await idb();
   return new Promise((resolve, reject) => {
-    const tx = d.transaction(IDB_STORE, 'readwrite');
-    tx.oncomplete = () => resolve();
-    tx.onabort = tx.onerror = () => reject(tx.error || new Error('IndexedDB'));
-    tx.objectStore(IDB_STORE).put(value, key);
+    // The check and BOTH puts belong to one serialized read/write transaction.
+    // A separate token avoids re-reading every image and note on autosave.
+    const next = freshId('r');
+    const tx = d.transaction(IDB_STORE, 'readwrite'), store = tx.objectStore(IDB_STORE);
+    let failure;
+    tx.oncomplete = () => { previewStamp = next; resolve(); };
+    tx.onabort = () => reject(failure || tx.error || new Error('IndexedDB'));
+    const stamp = store.get(IDB_STAMP);
+    stamp.onsuccess = () => {
+      if (stamp.result !== previewStamp) {
+        // Retrying the same snapshot cannot reconcile two independent edits.
+        // Keep this tab's live data available for a manual backup instead.
+        previewConflict = failure = new Error(issueLabel('conflict'));
+        tx.abort();
+        return;
+      }
+      try {
+        store.put(value, key);
+        store.put(next, IDB_STAMP);
+      } catch (e) {
+        failure = e;
+        tx.abort();
+      }
+    };
   });
 }
 async function readWorkspace() {
@@ -54,7 +90,7 @@ async function readWorkspace() {
         ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)))) {
       throw new Error('FNS desktop bridge unavailable');
     }
-    stored = await idbGet('db');
+    stored = await idbGet('db', true);
     if (stored == null) stored = JSON.parse(localStorage.getItem(KEY));
     if (stored == null) {
       const o = JSON.parse(localStorage.getItem('detectiveBoard'));
@@ -76,7 +112,18 @@ function snapshotEditor() {
 }
 
 function issueLabel(key) {
+  if (key === 'write' && previewConflict) key = 'conflict';
   const copy = {
+    conflict: [
+      'Другая вкладка уже сохранила изменения. Правки здесь не сохранены. Скачай копию этой вкладки и проверь файл перед перезагрузкой.',
+      'Іншая ўкладка ўжо захавала змены. Тут змены не захаваны. Спампуйце копію гэтай укладкі і праверце файл перад перазагрузкай.',
+      'Another tab saved changes. Your edits here are unsaved. Download a copy of this tab and check the file before reloading.',
+      'Ein anderer Tab hat Änderungen gespeichert. Deine Änderungen hier sind nicht gespeichert. Lade eine Kopie dieses Tabs herunter und prüfe sie vor dem Neuladen.',
+      'Un autre onglet a enregistré des changements. Vos modifications ici ne sont pas enregistrées. Téléchargez une copie de cet onglet et vérifiez le fichier avant de recharger.',
+      '其他标签页已保存更改。此页的修改尚未保存。请先下载此页的备份并确认文件，再重新加载。',
+      'दूसरे टैब ने बदलाव सहेजे हैं। यहाँ के बदलाव नहीं सहेजे गए हैं। रीलोड करने से पहले इस टैब की कॉपी डाउनलोड करके फ़ाइल जाँच लें।',
+      '別のタブで変更が保存されました。このタブの編集は未保存です。再読み込みの前に、このタブのコピーをダウンロードして確認してください。'
+    ],
     read: ['Ошибка загрузки. Данные не перезаписаны.', 'Памылка загрузкі. Даныя не перазапісаны.', 'Could not load. Existing data was not overwritten.', 'Laden fehlgeschlagen. Daten unverändert.', 'Chargement impossible. Données inchangées.', '载入失败。原数据未被覆盖。', 'लोड नहीं हुआ। पुराना डेटा सुरक्षित है।', '読み込めません。元のデータは変更されていません。'],
     write: ['Изменения не сохранены. Повтори попытку перед закрытием.', 'Змены не захаваны. Паўтарыце спробу.', 'Unsaved changes. Retry before closing.', 'Änderungen nicht gespeichert. Bitte erneut versuchen.', 'Modifications non enregistrées. Réessayez avant de fermer.', '更改未保存。关闭前请重试。', 'बदलाव सहेजे नहीं गए। फिर कोशिश करें।', '保存できませんでした。閉じる前に再試行してください。'],
     retry: ['Повторить', 'Паўтарыць', 'Retry', 'Erneut versuchen', 'Réessayer', '重试', 'फिर से', '再試行'],
@@ -89,14 +136,32 @@ function issueLabel(key) {
 
 function showStorageError(err, loading = false) {
   const current = document.getElementById('storageIssue');
+  const conflict = !loading && previewConflict;
+  const modal = conflict && (document.activeElement?.closest('dialog[open]') || document.querySelector('dialog[open]'));
+  if (modal?.id === 'fnsQuickNote') document.getElementById('quickStatus').textContent = '';
+  if (conflict && current?.dataset.conflict === lang() && current.parentNode === (modal || document.body)) return;
   if (current) current.remove();
   const panel = document.createElement('div');
   panel.id = 'storageIssue';
   panel.setAttribute('role', 'alert');
   panel.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:110000;background:#251048;color:#fff;border:1px solid #c084fc;border-radius:16px;padding:14px 18px;font:600 14px Montserrat,system-ui;max-width:90vw;overflow-wrap:anywhere;box-shadow:0 12px 40px #0008;';
-  const detail = String(err?.message || '').slice(0, 320);
+  const detail = conflict ? '' : String(err?.message || '').slice(0, 320);
   panel.textContent = issueLabel(loading ? 'read' : 'write') + (detail ? ' ' + detail : '');
-  if (!loading) {
+  if (conflict) {
+    panel.dataset.conflict = lang();
+    panel.style.width = 'min(540px, 90vw)';
+    panel.style.maxHeight = '80vh';
+    panel.style.overflow = 'auto';
+    const backup = document.createElement('button');
+    backup.className = 'btn';
+    backup.type = 'button';
+    backup.textContent = transferLabel('save');
+    backup.style.cssText = 'display:block;margin-top:8px;max-width:100%;height:auto;white-space:normal;';
+    backup.addEventListener('click', () => {
+      progress(exportWorkspace()).catch(e => alert(e instanceof RangeError ? e.message : issueLabel('exporting')));
+    });
+    panel.append(backup);
+  } else if (!loading) {
     const retry = document.createElement('button');
     retry.className = 'btn';
     retry.type = 'button';
@@ -105,15 +170,36 @@ function showStorageError(err, loading = false) {
     retry.addEventListener('click', () => flushDb().catch(e => showStorageError(e)));
     panel.append(retry);
   }
-  document.body.append(panel);
+  if (modal) {
+    // A modal makes the rest of the document inert, including a fixed alert.
+    // Keep recovery clickable inside it, then return it to the main page.
+    const floating = panel.style.cssText;
+    panel.style.cssText += ';position:static;transform:none;width:100%;max-width:100%;margin-top:8px;';
+    modal.append(panel);
+    modal.addEventListener('close', () => {
+      const active = document.getElementById('storageIssue');
+      if (!active || active === panel) {
+        panel.style.cssText = floating;
+        document.body.append(panel);
+      }
+    }, {once:true});
+  } else document.body.append(panel);
 }
 
 function autoSave() {
   flushDb().catch(e => { if (!closing) showStorageError(e); });
 }
 
+function warnPreviewUnload(event) {
+  // A tab can be closed before the 160 ms save has even started.
+  if (persisted === revision) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
+
 function persistDb() {
   if (!started || !db) return;
+  if (!FNS_NATIVE && persisted === revision) window.addEventListener('beforeunload', warnPreviewUnload);
   ++revision;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autoSave, 160);
@@ -144,6 +230,7 @@ async function flushDb() {
     const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(() => {
       document.getElementById('storageIssue')?.remove();
       persisted = target;
+      if (!FNS_NATIVE && persisted === revision) window.removeEventListener('beforeunload', warnPreviewUnload);
       // Only dispatch alarms from this durable revision. The planner serializes
       // its own requests. Wait for it before closing, but never let a slow OS
       // alarm acknowledgement hold up a newer disk write.

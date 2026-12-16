@@ -65,7 +65,8 @@ def check(page):
 
     full = {"app": "FNS", "format": "fns-workspace", "version": 1,
             "boards": [{"id": "b", "name": "План", "notes": [], "links": [], "sketch": SKETCH}],
-            "boardLinks": [], "settings": {"lang": "en", "appOpacity": 99, "bgOpacity": 60},
+            "boardLinks": [], "settings": {"lang": "en", "appOpacity": 99, "bgOpacity": 60,
+                                          "askTrain": True, "cutsceneOn": False},
             "theme": {"thread": "#334455", "b1": "#789012", "b2": "#abcdef"}}
     assert not transfer(page, json.dumps(full).encode(), edit=True)
     state = page.evaluate("() => db")
@@ -91,6 +92,12 @@ def check(page):
     page.wait_for_function("() => started")
     saved = page.evaluate("() => db")
     assert len(saved["boards"]) == 6 and saved["boards"][0]["sketch"] == SKETCH
+    # Studio no longer offers automatic startup prompts, but older clients
+    # must still get both settings back from a re-exported workspace.
+    exported = page.evaluate("() => makeWorkspace().settings")
+    assert exported["askTrain"] is True and exported["cutsceneOn"] is False
+    assert page.locator("#trainToggle, #cutsceneToggle, #trainAsk.show").count() == 0
+    assert page.evaluate("!window.fnsDismissCutscene")
     assert [b["name"] for b in saved["boards"][1:4]] == [
         "Привет 🌙 utf-8-sig", "Привет 🌙 utf-16-le", "Привет 🌙 utf-16-be"]
     first, second = saved["boards"][-2:]

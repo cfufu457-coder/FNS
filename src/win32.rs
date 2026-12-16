@@ -1,6 +1,6 @@
 //! Windows x64 desktop host. COM objects and window state stay on the single
 //! apartment thread. No WebView callback opens a nested modal message pump.
-use crate::desktop_window::{Close, attempt, fit, glass_status};
+use crate::desktop_window::{Close, WindowsSurface, attempt, fit, glass_status};
 use crate::{Action, App, HTML, browser_win, data_root, event, loader};
 use std::{
     cell::{Cell, RefCell},
@@ -59,7 +59,9 @@ struct Host {
     view: ICoreWebView2,
     actions: RefCell<VecDeque<Action>>,
     closing: Cell<Option<Instant>>,
-    alpha: Cell<bool>,
+    glass_requested: Cell<bool>,
+    opacity_requested: Cell<f64>,
+    surface: Cell<WindowsSurface>,
     dialog: Cell<bool>,
     alive: Cell<bool>,
 }
@@ -131,7 +133,7 @@ impl Host {
             if let Ok(s) = settings.cast::<ICoreWebView2Settings6>() {
                 s.SetIsSwipeNavigationEnabled(false)?;
             }
-            self.alpha.set(apply_surface(self.hwnd, &self.control));
+            self.refresh_surface();
             let mut token = 0;
             browser_win::install_board_cycle(&self.control, &mut token)?;
             // Serve only the embedded application document. The reserved
@@ -322,6 +324,7 @@ impl Host {
                 Err(_) => {
                     // A broken child must not strand the user without a board.
                     browser_win::shutdown();
+                    self.refresh_surface();
                     GetClientRect(self.hwnd, &mut rect)?;
                     visible
                 }
@@ -334,7 +337,10 @@ impl Host {
     }
 
     fn dismiss_browser(&self) {
-        browser_win::shutdown();
+        if browser_win::is_open() {
+            browser_win::shutdown();
+            self.refresh_surface();
+        }
         unsafe {
             let visible = !IsIconic(self.hwnd).as_bool();
             let _ = self.resize(visible);
@@ -346,12 +352,32 @@ impl Host {
         }
     }
 
-    fn refresh_surface(&self) {
-        let alpha = apply_surface(self.hwnd, &self.control);
-        if !alpha {
-            window_opacity(self.hwnd, 1.);
+    // Keep requests separate from applied state: a failed/hidden browser is
+    // still a GDI child, and a theme can change while the split pane is open.
+    fn sync_surface(&self, force: bool) -> bool {
+        let browser = browser_win::is_open();
+        let supported = can_compose();
+        let mut next = WindowsSurface::plan(
+            self.glass_requested.get(),
+            self.opacity_requested.get(),
+            browser,
+            supported,
+        );
+        let old = self.surface.get();
+        if force || old != next {
+            let restored = window_opacity(self.hwnd, next.opacity);
+            if force || restored || old.glass != next.glass {
+                next.glass = apply_surface(self.hwnd, &self.control, next.glass);
+            }
+            self.surface.set(next);
         }
-        if self.alpha.replace(alpha) != alpha {
+        !browser && supported && (!self.glass_requested.get() || next.glass)
+    }
+
+    fn refresh_surface(&self) {
+        let before = self.surface.get().glass;
+        self.sync_surface(true);
+        if before != self.surface.get().glass {
             let _ = script(&self.view, &event("glassChanged"));
         }
     }
@@ -381,17 +407,18 @@ impl Host {
                     );
                 },
                 Some(Action::Opacity(value)) => {
-                    if self.alpha.get() && window_opacity(self.hwnd, value) {
-                        self.refresh_surface();
-                    }
+                    self.opacity_requested.set(value);
+                    self.sync_surface(false);
                 }
                 Some(Action::Glass { id, enabled, blur }) => {
                     // This is per-pixel transparency. On Windows 8 and later,
                     // DwmEnableBlurBehindWindow does not provide a blur radius.
                     let _ = blur;
+                    self.glass_requested.set(enabled);
+                    let supported = self.sync_surface(false);
                     self.app
                         .borrow_mut()
-                        .platform_result(id, Ok(glass_status(enabled, self.alpha.get())));
+                        .platform_result(id, Ok(glass_status(enabled, supported)));
                 }
                 Some(Action::CancelClose) => self.closing.set(None),
                 Some(Action::OpenFontCatalog) => unsafe {
@@ -426,9 +453,13 @@ impl Host {
                 }
                 Some(Action::OpenBrowser) => {
                     if self.closing.get().is_none() {
-                        match browser_win::open(self.hwnd) {
+                        let opened = browser_win::open(self.hwnd);
+                        // Suspend alpha before the first GDI paint. A failed
+                        // reopen may also have removed the previous pane.
+                        self.refresh_surface();
+                        let _ = self.resize(unsafe { !IsIconic(self.hwnd).as_bool() });
+                        match opened {
                             Ok(()) => {
-                                let _ = self.resize(unsafe { !IsIconic(self.hwnd).as_bool() });
                                 browser_win::focus_address();
                                 // Ask only the trusted FNS document, never a remote site.
                                 let paint = browser_win::palette_sink();
@@ -606,19 +637,13 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
     Some(PathBuf::from(OsString::from_wide(&buffer[..end])))
 }
 
-fn apply_surface(hwnd: HWND, controller: &ICoreWebView2Controller) -> bool {
-    // Both layers have to support alpha. A runtime without the optional
-    // controller interface, high contrast, or a failed DWM call must not
-    // prevent the board from opening. No acrylic tint or desktop capture.
+fn can_compose() -> bool {
     unsafe {
-        let Ok(control) = controller.cast::<ICoreWebView2Controller2>() else {
-            return false;
-        };
         let mut contrast = HIGHCONTRASTW {
             cbSize: size_of::<HIGHCONTRASTW>() as u32,
             ..Default::default()
         };
-        let can_compose = SystemParametersInfoW(
+        SystemParametersInfoW(
             SPI_GETHIGHCONTRAST,
             contrast.cbSize,
             Some((&mut contrast as *mut HIGHCONTRASTW).cast()),
@@ -626,14 +651,25 @@ fn apply_surface(hwnd: HWND, controller: &ICoreWebView2Controller) -> bool {
         )
         .is_ok()
             && !contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
-            && DwmIsCompositionEnabled().is_ok_and(|v| v.as_bool());
+            && DwmIsCompositionEnabled().is_ok_and(|v| v.as_bool())
+    }
+}
+
+fn apply_surface(hwnd: HWND, controller: &ICoreWebView2Controller, glass: bool) -> bool {
+    // DWM may honour undefined alpha from GDI child controls even *outside*
+    // a blur region. Opt out on the parent while the browser is attached.
+    unsafe {
         let composition = |enabled: bool| DWM_BLURBEHIND {
             dwFlags: DWM_BB_ENABLE,
             fEnable: enabled.into(),
             ..Default::default()
         };
+        let Ok(control) = controller.cast::<ICoreWebView2Controller2>() else {
+            let _ = DwmEnableBlurBehindWindow(hwnd, &composition(false));
+            return false;
+        };
         let mut actual = COREWEBVIEW2_COLOR::default();
-        if can_compose
+        if glass
             && DwmEnableBlurBehindWindow(hwnd, &composition(true)).is_ok()
             && control
                 .SetDefaultBackgroundColor(COREWEBVIEW2_COLOR::default())
@@ -868,7 +904,9 @@ fn desktop(app: App) -> Result<(), String> {
         view,
         actions: RefCell::new(VecDeque::new()),
         closing: Cell::new(None),
-        alpha: Cell::new(false),
+        glass_requested: Cell::new(false),
+        opacity_requested: Cell::new(1.0),
+        surface: Cell::new(WindowsSurface::OPAQUE),
         dialog: Cell::new(false),
         alive: Cell::new(true),
     });
