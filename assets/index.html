@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IoBgTopQiNjbfQVzBle+sN3Qxep+CF7c2ZHcIVxtd7o=' 'sha256-yENcu5Lo9A+8rDfFLWr+fInOONTMrmXbLF1NTTU6nhA=' 'sha256-fBdDZIah2hwZvCFCxK6iVpWgtwFrfYHUj0glst2LRPw=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IoBgTopQiNjbfQVzBle+sN3Qxep+CF7c2ZHcIVxtd7o=' 'sha256-yENcu5Lo9A+8rDfFLWr+fInOONTMrmXbLF1NTTU6nhA=' 'sha256-izUD4DKavj+Rm4nqmgqKQez9OOtFMM6mN/D20BmQfsU=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -1511,7 +1511,7 @@ body.fns-phone #toolbar:not(.fm-searching) #search{inset:0 auto auto 0;width:1px
 .fns-phone #navPanel button[aria-current=page]{background:#b596ff28;border-color:#bb9cff7d}
 .fns-phone #navPanel button:active{background:#c59fff33}
 .fns-phone #fnsNavigator:not(.fm-board) #mobileActions,.fns-phone .fm-board #fmHubActions,
-.fns-phone.fns-notes #fmHubActions,.fns-phone #navPanel #quickNoteNav,
+.fns-phone.fns-notes #fmHubActions,
 .fns-phone .fm-board #navPanel #themeBtn,.fns-phone .fm-board #quickNoteHub,
 .fns-phone .fm-board .fm-tab:not(#navToggle){display:none!important}
 .fns-phone #fnsNavigator.fm-board{
@@ -2520,7 +2520,7 @@ body.atlas :is(#hubBtns,#atlasBlank,#toolbar,#nfTop) .btn{
  font-weight:600;min-height:42px;padding:9px 14px;max-width:100%;
  font-family:var(--at-font);width:auto!important
 }
-html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel,#atlasExtras)
+html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel)
  :is(.btn,.atlas-button,.nfb,#navItems button,#atlasBoardItems button):hover{
  background:var(--at-hover);color:var(--at-ink);box-shadow:none
 }
@@ -2529,8 +2529,8 @@ html body.atlas :is(#hub,#toolbar,#themePanel,#fmBlank) :is(#newBoard,#add,.btn.
  font-weight:700;box-shadow:none
 }
 body.atlas :is(#hub,#toolbar) :is(#newBoard,#add):hover{filter:brightness(1.055)}
-/* On phones, the optional tools stay in the compact Extras menu. */
-body.atlas.fns-phone #fnsNavigator :is(#navNotes,#navToday,#navCalendar,#quickNoteNav,#fmNotes,#fmToday),
+/* Optional tools live only in the navigation tray. */
+body.atlas.fns-phone #fnsNavigator :is(#fmNotes,#fmToday),
 body.atlas #navItems :is(#navNotes,#navToday,#navCalendar,#quickNoteNav),
 body.atlas :is(#quickNoteBoard,#quickNoteHub,#planner-launch-hubBtns,#planner-launch-toolbar,#helpBtnHub,#helpBtn),
 body.atlas #hubSub{display:none!important}
@@ -3071,16 +3071,23 @@ html:not([data-fns-design]) body.atlas :is(#themePanel .segb.on,.switch input:ch
 html:not([data-fns-design]) body.atlas :is(#themePanel input,#themePanel select){accent-color:var(--at-sun)}
 body.atlas #themePanel #setT{min-height:32px;display:flex;align-items:center;gap:4px;padding-right:42px}
 body.atlas #atlasSettingsClose{position:absolute;right:11px;top:11px}
-body.atlas #themePanel :is(#atlasExtras,#atlasSettings){
+body.atlas #themePanel #atlasSettings{
  border-radius:var(--at-radius);border:1px solid var(--at-border);padding:3px 12px;color:var(--at-ink)
 }
-body.atlas #themePanel :is(#atlasExtras,#atlasSettings)>summary{
+body.atlas #themePanel #atlasSettings>summary{
  cursor:pointer;min-height:39px;align-content:center;font-size:13px;font-weight:600;line-height:1.45;color:var(--at-ink)
 }
-body.atlas #atlasExtraActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:9px}
-body.atlas #atlasExtraActions .atlas-button{
- border-color:var(--at-border);background:var(--at-raised);justify-content:flex-start;
- padding-inline:10px;font-size:12px;overflow-wrap:anywhere;--fns-icon-size:17px
+body.atlas.fns-phone #navExtras{
+ border-top:1px solid var(--at-border);padding-top:8px;min-width:0
+}
+body.atlas.fns-phone #navExtrasTitle{
+ margin:0 0 5px;padding-inline:5px;color:var(--at-sub);font:650 12px/1.35 var(--at-font)
+}
+body.atlas.fns-phone #navExtraActions{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px
+}
+body.atlas.fns-phone #navExtraActions>button{
+ width:100%;min-height:44px;text-align:start;justify-content:flex-start;overflow-wrap:anywhere
 }
 body.atlas #fnsThemeLaunch{min-height:44px;background:var(--at-soft);color:var(--at-sun);border-color:var(--at-border)}
 html:not([data-fns-design]) body.atlas #fnsThemeDialog{
@@ -13952,16 +13959,6 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     actions.append(hubLinkBtn,importer,create);
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
-    const trayExtras=el('section','navExtras');
-    const trayHeading=useText(el('div','navExtrasTitle'),6);
-    trayHeading.setAttribute('role','heading');
-    trayHeading.setAttribute('aria-level','3');
-    trayExtras.setAttribute('aria-labelledby',trayHeading.id);
-    const trayActions=el('div','navExtraActions');
-    // Move the existing dispatchers instead of creating parallel controls.
-    for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
-    trayExtras.append(trayHeading,trayActions);
-    by('navPin').before(trayExtras);
     menu.append(navList);
     // The full navigation already contains Boards, Browser and Settings.
     // Avoid a second persistent column of the same actions.
@@ -14004,44 +14001,29 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(mobileBlank)mobileBlank.prepend(art());
   }
 
-  // Existing optional content remains accessible without crowding the canvas.
-  const extras=el('details','atlasExtras');
-  extras.append(useText(el('summary'),6));
-  const shortcuts=el('div','atlasExtraActions');
-  extras.append(shortcuts);
-  const legacy=[];
-  for(const [id,key,kind] of [['navNotes','note','notes'],['navToday','today','today'],['navCalendar','calendar','calendar']]){
-    const source=by(id);
-    const target=button('atlas'+id,key,6,()=>{
-      themePanel.classList.remove('show');window.fnsNavigator.open(kind);
-    });
-    legacy.push(()=>{
-      target.hidden=source.hidden;
-      target.textContent=source.lastElementChild?.textContent||source.textContent;
-      label(target,target.textContent);
-    });
-    watch(source,()=>legacy.forEach(fn=>fn()),{attributes:true,attributeFilter:['hidden']});
-    shortcuts.append(target);
-  }
-  const quick=button('atlasQuick','note',17,()=>{
-    closeTheme(true);
-    window.fnsShortcuts?.openQuickNote(phone?by('quickNoteHub'):document.activeElement);
-  });
-  shortcuts.append(quick);
+  const trayExtras=el('section','navExtras');
+  const trayHeading=useText(el('div','navExtrasTitle'),6);
+  trayHeading.setAttribute('role','heading');
+  trayHeading.setAttribute('aria-level','3');
+  trayExtras.setAttribute('aria-labelledby',trayHeading.id);
+  const trayActions=el('div','navExtraActions');
+  // Move the existing dispatchers instead of creating parallel controls.
+  for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
+  trayExtras.append(trayHeading,trayActions);
+  by('navPin').before(trayExtras);
   const moreSettings=el('details','atlasSettings');
   moreSettings.append(useText(el('summary'),16));
   const navPrefs=by('navPrefs');
   if(navPrefs)moreSettings.append(navPrefs);
   const themeLaunch=by('fnsThemeLaunch');
   if(themeLaunch)by('setT').after(themeLaunch);
-  (themeLaunch||by('setT')).after(extras,moreSettings);
+  (themeLaunch||by('setT')).after(moreSettings);
   const deskClose=button('atlasSettingsClose','close',15,()=>closeTheme(true),true);
   if(!phone)themePanel.prepend(deskClose);
 
   function localize(){
     if(!started||!db)return;
     for(const update of localized)update();
-    for(const update of legacy)update();
     filter.placeholder=word(1);label(filter,word(1));
     const mobileLink=by('atlasMobileLink');
     if(mobileLink)label(mobileLink,T('linkBoards'));

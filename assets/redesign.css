@@ -49,7 +49,7 @@ body.atlas :is(#hubBtns,#atlasBlank,#toolbar,#nfTop) .btn{
  font-weight:600;min-height:42px;padding:9px 14px;max-width:100%;
  font-family:var(--at-font);width:auto!important
 }
-html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel,#atlasExtras)
+html:not([data-fns-design]) body.atlas :is(#hub,#toolbar,#navPanel,#nfTools,#themePanel)
  :is(.btn,.atlas-button,.nfb,#navItems button,#atlasBoardItems button):hover{
  background:var(--at-hover);color:var(--at-ink);box-shadow:none
 }
@@ -58,8 +58,8 @@ html body.atlas :is(#hub,#toolbar,#themePanel,#fmBlank) :is(#newBoard,#add,.btn.
  font-weight:700;box-shadow:none
 }
 body.atlas :is(#hub,#toolbar) :is(#newBoard,#add):hover{filter:brightness(1.055)}
-/* On phones, the optional tools stay in the compact Extras menu. */
-body.atlas.fns-phone #fnsNavigator :is(#navNotes,#navToday,#navCalendar,#quickNoteNav,#fmNotes,#fmToday),
+/* Optional tools live only in the navigation tray. */
+body.atlas.fns-phone #fnsNavigator :is(#fmNotes,#fmToday),
 body.atlas #navItems :is(#navNotes,#navToday,#navCalendar,#quickNoteNav),
 body.atlas :is(#quickNoteBoard,#quickNoteHub,#planner-launch-hubBtns,#planner-launch-toolbar,#helpBtnHub,#helpBtn),
 body.atlas #hubSub{display:none!important}
@@ -600,16 +600,23 @@ html:not([data-fns-design]) body.atlas :is(#themePanel .segb.on,.switch input:ch
 html:not([data-fns-design]) body.atlas :is(#themePanel input,#themePanel select){accent-color:var(--at-sun)}
 body.atlas #themePanel #setT{min-height:32px;display:flex;align-items:center;gap:4px;padding-right:42px}
 body.atlas #atlasSettingsClose{position:absolute;right:11px;top:11px}
-body.atlas #themePanel :is(#atlasExtras,#atlasSettings){
+body.atlas #themePanel #atlasSettings{
  border-radius:var(--at-radius);border:1px solid var(--at-border);padding:3px 12px;color:var(--at-ink)
 }
-body.atlas #themePanel :is(#atlasExtras,#atlasSettings)>summary{
+body.atlas #themePanel #atlasSettings>summary{
  cursor:pointer;min-height:39px;align-content:center;font-size:13px;font-weight:600;line-height:1.45;color:var(--at-ink)
 }
-body.atlas #atlasExtraActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:9px}
-body.atlas #atlasExtraActions .atlas-button{
- border-color:var(--at-border);background:var(--at-raised);justify-content:flex-start;
- padding-inline:10px;font-size:12px;overflow-wrap:anywhere;--fns-icon-size:17px
+body.atlas.fns-phone #navExtras{
+ border-top:1px solid var(--at-border);padding-top:8px;min-width:0
+}
+body.atlas.fns-phone #navExtrasTitle{
+ margin:0 0 5px;padding-inline:5px;color:var(--at-sub);font:650 12px/1.35 var(--at-font)
+}
+body.atlas.fns-phone #navExtraActions{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:4px
+}
+body.atlas.fns-phone #navExtraActions>button{
+ width:100%;min-height:44px;text-align:start;justify-content:flex-start;overflow-wrap:anywhere
 }
 body.atlas #fnsThemeLaunch{min-height:44px;background:var(--at-soft);color:var(--at-sun);border-color:var(--at-border)}
 html:not([data-fns-design]) body.atlas #fnsThemeDialog{

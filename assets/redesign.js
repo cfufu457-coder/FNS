@@ -81,16 +81,6 @@
     actions.append(hubLinkBtn,importer,create);
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
-    const trayExtras=el('section','navExtras');
-    const trayHeading=useText(el('div','navExtrasTitle'),6);
-    trayHeading.setAttribute('role','heading');
-    trayHeading.setAttribute('aria-level','3');
-    trayExtras.setAttribute('aria-labelledby',trayHeading.id);
-    const trayActions=el('div','navExtraActions');
-    // Move the existing dispatchers instead of creating parallel controls.
-    for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
-    trayExtras.append(trayHeading,trayActions);
-    by('navPin').before(trayExtras);
     menu.append(navList);
     // The full navigation already contains Boards, Browser and Settings.
     // Avoid a second persistent column of the same actions.
@@ -133,44 +123,29 @@
     if(mobileBlank)mobileBlank.prepend(art());
   }
 
-  // Existing optional content remains accessible without crowding the canvas.
-  const extras=el('details','atlasExtras');
-  extras.append(useText(el('summary'),6));
-  const shortcuts=el('div','atlasExtraActions');
-  extras.append(shortcuts);
-  const legacy=[];
-  for(const [id,key,kind] of [['navNotes','note','notes'],['navToday','today','today'],['navCalendar','calendar','calendar']]){
-    const source=by(id);
-    const target=button('atlas'+id,key,6,()=>{
-      themePanel.classList.remove('show');window.fnsNavigator.open(kind);
-    });
-    legacy.push(()=>{
-      target.hidden=source.hidden;
-      target.textContent=source.lastElementChild?.textContent||source.textContent;
-      label(target,target.textContent);
-    });
-    watch(source,()=>legacy.forEach(fn=>fn()),{attributes:true,attributeFilter:['hidden']});
-    shortcuts.append(target);
-  }
-  const quick=button('atlasQuick','note',17,()=>{
-    closeTheme(true);
-    window.fnsShortcuts?.openQuickNote(phone?by('quickNoteHub'):document.activeElement);
-  });
-  shortcuts.append(quick);
+  const trayExtras=el('section','navExtras');
+  const trayHeading=useText(el('div','navExtrasTitle'),6);
+  trayHeading.setAttribute('role','heading');
+  trayHeading.setAttribute('aria-level','3');
+  trayExtras.setAttribute('aria-labelledby',trayHeading.id);
+  const trayActions=el('div','navExtraActions');
+  // Move the existing dispatchers instead of creating parallel controls.
+  for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
+  trayExtras.append(trayHeading,trayActions);
+  by('navPin').before(trayExtras);
   const moreSettings=el('details','atlasSettings');
   moreSettings.append(useText(el('summary'),16));
   const navPrefs=by('navPrefs');
   if(navPrefs)moreSettings.append(navPrefs);
   const themeLaunch=by('fnsThemeLaunch');
   if(themeLaunch)by('setT').after(themeLaunch);
-  (themeLaunch||by('setT')).after(extras,moreSettings);
+  (themeLaunch||by('setT')).after(moreSettings);
   const deskClose=button('atlasSettingsClose','close',15,()=>closeTheme(true),true);
   if(!phone)themePanel.prepend(deskClose);
 
   function localize(){
     if(!started||!db)return;
     for(const update of localized)update();
-    for(const update of legacy)update();
     filter.placeholder=word(1);label(filter,word(1));
     const mobileLink=by('atlasMobileLink');
     if(mobileLink)label(mobileLink,T('linkBoards'));

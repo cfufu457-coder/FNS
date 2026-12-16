@@ -126,20 +126,16 @@ def desktop(browser,html):
 def touchscreen(browser,html):
     context,p,errors=page_in(browser,html,True)
     l=p.locator
-    l("#themeBtnHub").tap()
-    if not l("#atlasExtras").evaluate("(el) => el.open"):
-        l("#atlasExtras > summary").tap()
-    l("#atlasQuick").tap()
+    l("#navToggle").tap()
+    l("#navExtraActions #quickNoteNav").tap()
     expect(l("#fnsQuickNote")).to_be_visible()
     rect=l("#fnsQuickNote").bounding_box()
     assert rect['x']>=0 and rect['width']<=393.5
     l("#quickText").fill("Первая строка\nВторая строка")
     assert p.evaluate("window.__fnsBackNative()")
     expect(l("#fnsQuickNote")).to_be_hidden()
-    l("#themeBtnHub").tap()
-    if not l("#atlasExtras").evaluate("(el) => el.open"):
-        l("#atlasExtras > summary").tap()
-    l("#atlasQuick").tap()
+    l("#navToggle").tap()
+    l("#navExtraActions #quickNoteNav").tap()
     expect(l("#quickText")).to_have_value("Первая строка\nВторая строка")
     l("#quickDestination").select_option("archive")
     l("#quickSave").tap()

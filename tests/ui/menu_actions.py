@@ -196,8 +196,8 @@ def desktop(browser, html, size, motion):
         choose_keyboard(page, "navSettings")
         expect(v("#themePanel")).to_be_visible()
         expect(v("#atlasSettingsClose")).to_be_focused()
-        # The compatibility entry remains behind Settings, not duplicated in the popup.
-        expect(v("#themePanel #atlasExtras")).to_be_visible()
+        # Extras are navigation actions, not duplicate Settings entries.
+        expect(v("#themePanel #atlasExtras, #themePanel #atlasExtraActions")).to_have_count(0)
         advanced = v("#atlasSettings > summary")
         advanced.click()
         for name in ("Notes", "Today", "Calendar"):
@@ -256,16 +256,12 @@ def touch(browser, html, platform):
             v("#navToggle").tap()
             expect(v("#navPanel")).to_be_visible()
             if platform == "android":
-                # Android retains its existing touch layout and Settings route.
-                expect(v("#navExtras")).to_have_count(0)
-                v("#navSettings").tap()
-                expect(v("#themePanel")).to_be_visible()
-                if not v("#atlasExtras").evaluate("el=>el.open"):
-                    v("#atlasExtras > summary").tap()
-                v("#atlasQuick").tap()
+                for id in ["navNotes", "navToday", "navCalendar", "quickNoteNav"]:
+                    expect(v("#navExtraActions #" + id)).to_be_visible()
+                    assert v("#navExtraActions #" + id).bounding_box()["height"] >= 44
             else:
                 menu_inventory(page)
-                v("#navExtras #quickNoteNav").tap()
+            v("#navExtras #quickNoteNav").tap()
         open_touch_quick()
         hidden(page)
         expect(v("#fnsQuickNote")).to_be_visible()

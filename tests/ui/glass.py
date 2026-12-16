@@ -183,9 +183,7 @@ def run(browser,platform,width,engine):
         loc("#navToggle").click()
         expect(loc("#navPanel")).to_be_visible()
         assert loc("#navPanel").bounding_box()["height"]>100
-        loc("#navSettings").click()
-        loc("#atlasExtras summary").click()
-        loc("#atlasnavNotes").click()
+        loc("#navExtraActions #navNotes").click()
         expect(loc("#fnsNotes")).to_be_visible()
         assert_clear(page,["#fnsNotes",".fns-note-preview"])
         loc("#navToggle").click()

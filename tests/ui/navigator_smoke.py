@@ -64,15 +64,18 @@ def run(browser,html,platform):
     else:
         loc("#navToggle").focus()
         page.keyboard.press("Enter")
-    if android:
-        expect(loc("#navNotes")).to_be_hidden()
-    else:
-        expect(loc("#navExtraActions #navNotes")).to_be_visible()
+    expect(loc("#navExtraActions #navNotes")).to_be_visible()
     loc("#navSettings").click()
     expect(loc("#themePanel")).to_be_visible()
-    loc("#atlasExtras > summary").click()
-    expect(loc("#atlasnavNotes")).to_be_visible()
-    loc("#atlasnavNotes").click()
+    expect(loc("#themePanel #atlasExtras")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(loc("#themePanel")).to_be_hidden()
+    if not loc("#navPanel").is_visible():
+        if android:
+            loc("#navToggle").tap()
+        else:
+            loc("#navToggle").press("Enter")
+    loc("#navExtraActions #navNotes").click()
     expect(loc(".fns-note-preview")).to_have_count(100)
     expect(loc("#notesMore")).to_be_visible()
     loc("#notesMore").click()

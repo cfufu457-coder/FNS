@@ -190,7 +190,7 @@ body.fns-phone #toolbar:not(.fm-searching) #search{inset:0 auto auto 0;width:1px
 .fns-phone #navPanel button[aria-current=page]{background:#b596ff28;border-color:#bb9cff7d}
 .fns-phone #navPanel button:active{background:#c59fff33}
 .fns-phone #fnsNavigator:not(.fm-board) #mobileActions,.fns-phone .fm-board #fmHubActions,
-.fns-phone.fns-notes #fmHubActions,.fns-phone #navPanel #quickNoteNav,
+.fns-phone.fns-notes #fmHubActions,
 .fns-phone .fm-board #navPanel #themeBtn,.fns-phone .fm-board #quickNoteHub,
 .fns-phone .fm-board .fm-tab:not(#navToggle){display:none!important}
 .fns-phone #fnsNavigator.fm-board{

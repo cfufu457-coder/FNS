@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from atlas_ui import open_settings
+from atlas_ui import open_tray
 from smoke import APP, route_offline
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -220,10 +220,8 @@ def modal_and_unload(browser, html, errors):
     b = tab(ctx)
     b.set_viewport_size({"width": 320, "height": 650})
     # No alert or focus theft on opening a modal in a clean tab.
-    open_settings(b)
-    if not b.locator("#atlasExtras").evaluate("(el) => el.open"):
-        b.locator("#atlasExtras > summary").click()
-    b.locator("#atlasQuick").click()
+    open_tray(b)
+    b.locator("#navExtraActions #quickNoteNav").click()
     expect(b.locator("#quickText")).to_be_focused()
     saved(b)
     assert b.evaluate("dispatchEvent(new Event('beforeunload', {cancelable:true}))")

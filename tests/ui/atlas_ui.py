@@ -17,13 +17,5 @@ def open_settings(page):
 
 
 def open_extra(page, section):
-    action = page.locator("#navExtraActions #nav" + section)
-    if action.count():
-        open_tray(page)
-        action.click()
-        return
-    open_settings(page)
-    extras = page.locator("#atlasExtras")
-    if not extras.evaluate("e => e.open"):
-        extras.locator("summary").click()
-    page.locator("#atlasnav" + section).click()
+    open_tray(page)
+    page.locator("#navExtraActions #nav" + section).click()
