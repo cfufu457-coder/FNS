@@ -1,0 +1,96 @@
+--- a/tools/build_android.sh
++++ b/tools/build_android.sh
+@@ -30,7 +30,15 @@
+ MANIFEST="$SRC/AndroidManifest.xml"
+ NAME="FNS"
+ LINK=()
+-if [[ "${FNS_ANDROID_PUBLIC_GLASS_PREVIEW:-}" == 1 ]]; then
++if [[ "${FNS_ANDROID_PUBLIC_331_PREVIEW:-}" == 1 ]]; then
++  # The 3.3 preview uses a new package to preserve earlier local data.
++  sed -e 's/android:label="@string\/app_name"/android:label="FNS 3.3.1 Preview"/' \
++      -e 's/android:versionCode="30100" android:versionName="3.1.0"/android:versionCode="30301" android:versionName="3.3.1"/' \
++      "$MANIFEST" > "$WORK/AndroidManifest.xml"
++  MANIFEST="$WORK/AndroidManifest.xml"
++  LINK+=(--rename-manifest-package org.fnsvault.fns.public331preview --custom-package org.fnsvault.fns)
++  NAME="FNS-3.3.1-Android-Preview"
++elif [[ "${FNS_ANDROID_PUBLIC_GLASS_PREVIEW:-}" == 1 ]]; then
+   # The public preview has its own signing identity and data directory.
+   sed 's/android:label="@string\/app_name"/android:label="FNS 3.1 Public"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+   MANIFEST="$WORK/AndroidManifest.xml"
+@@ -92,7 +100,12 @@
+   cp "$CARGO_TARGET_DIR/$target/release/libfns_native.so" "$WORK/apkroot/lib/$abi/"
+ done
+ cp "$WORK/resources.apk" "$WORK/unaligned.apk"
+-(cd "$WORK/apkroot" && zip -q -0 -r "$WORK/unaligned.apk" classes.dex lib)
++ZIP_ARGS=(-q -0 -r)
++if [[ -n "${SOURCE_DATE_EPOCH:-}" ]]; then
++  find "$WORK/apkroot" -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
++  ZIP_ARGS+=(-X)
++fi
++(cd "$WORK/apkroot" && zip "${ZIP_ARGS[@]}" "$WORK/unaligned.apk" classes.dex lib)
+ "$BT/zipalign" -f -P 16 4 "$WORK/unaligned.apk" "$WORK/aligned.apk"
+ if [[ -n "${FNS_SIGNING_KEY:-}" ]]; then
+   : "${FNS_SIGNING_ALIAS:?Provide FNS_SIGNING_ALIAS}"
+--- a/tools/verify_android.py
++++ b/tools/verify_android.py
+@@ -40,6 +40,7 @@
+     flavor.add_argument("--studio-preview", action="store_true")
+     flavor.add_argument("--glass-preview", action="store_true")
+     flavor.add_argument("--public-glass-preview", action="store_true")
++    flavor.add_argument("--public-331-preview", action="store_true")
+     args = parser.parse_args()
+     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
+     tools = sdk / "build-tools/35.0.0"
+@@ -50,8 +51,13 @@
+     if args.public_glass_preview:
+         suffix = ".publicglasspreview"
+         assert "application-label:'FNS 3.1 Public'" in badging
++    code, version = 30100, "3.1.0"
++    if args.public_331_preview:
++        suffix = ".public331preview"
++        code, version = 30301, "3.3.1"
++        assert "application-label:'FNS 3.3.1 Preview'" in badging
+     pkg = "org.fnsvault.fns" + suffix
+-    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='30100'.*versionName='3\.1\.0'", badging)
++    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='{code}'.*versionName='{re.escape(version)}'", badging)
+     if args.preview:
+         assert "application-label:'FNS Preview'" in badging
+     if args.studio_preview:
+--- a/tests/android/verify_apk.py
++++ b/tests/android/verify_apk.py
+@@ -98,6 +98,6 @@
+     cli.add_argument('build_tools', type=Path)
+     cli.add_argument('--html', type=Path)
+     cli.add_argument('--abi', action='append', default=[])
+-    cli.add_argument('--package', default=PKG, choices=(PKG, PKG+'.preview', PKG+'.studiopreview', PKG+'.glasspreview', PKG+'.publicglasspreview'))
++    cli.add_argument('--package', default=PKG, choices=(PKG, PKG+'.preview', PKG+'.studiopreview', PKG+'.glasspreview', PKG+'.publicglasspreview', PKG+'.public331preview'))
+     args = cli.parse_args()
+     verify(args.apk, args.build_tools, args.html, tuple(args.abi), args.package)
+--- a/tests/android/robo_fns.sh
++++ b/tests/android/robo_fns.sh
+@@ -17,7 +17,7 @@
+ package=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$p" |
+     sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
+ case "$package" in
+-    org.fnsvault.fns|org.fnsvault.fns.preview|org.fnsvault.fns.studiopreview|org.fnsvault.fns.glasspreview|org.fnsvault.fns.publicglasspreview) ;;
++    org.fnsvault.fns|org.fnsvault.fns.preview|org.fnsvault.fns.studiopreview|org.fnsvault.fns.glasspreview|org.fnsvault.fns.publicglasspreview|org.fnsvault.fns.public331preview) ;;
+     *) echo "Unexpected Android package: $package" >&2; exit 1 ;;
+ esac
+ if [[ -n "${FNS_TEST_PACKAGE:-}" && "$FNS_TEST_PACKAGE" != "$package" ]]; then
+--- a/tests/android/README.md
++++ b/tests/android/README.md
+@@ -20,6 +20,14 @@
+ `FNS_TEST_PACKAGE=org.fnsvault.fns.publicglasspreview`, and verify with
+ `python3 tools/verify_android.py FNS-Public-Glass-Preview.apk --public-glass-preview`.
+ Do not uninstall older builds before transferring data with a workspace backup.
++
++The FNS 3.3.1 public preview is installed alongside every previous FNS.
++Use `FNS_ANDROID_PUBLIC_331_PREVIEW=1` to build it and pass
++`--package org.fnsvault.fns.public331preview` to `verify_apk.py`.
++Verify the version, manifest and JNI hooks with
++`python3 tools/verify_android.py FNS-3.3.1-Android-Preview.apk --public-331-preview`.
++This preview is not an update to old app IDs. Export your old workspace
++to a backup, keep the old app installed, and import the file if desired.
+ 
+ For host Activity and real JNI persistence checks, use API 35 Robolectric
+ 4.14.1 and JUnit 4.13.2. Set `FNS_ROBO_DEPS` to an offline dependency
