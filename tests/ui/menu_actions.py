@@ -43,6 +43,23 @@ def hidden(page):
 
 def menu_inventory(page, language=0):
     v = page.locator
+    name = ("Дополнения", "Extras")[language]
+    expect(v("#navPanel").get_by_role("region", name=name, exact=True)).to_have_count(1)
+    expect(v("#navExtrasTitle")).to_have_text(name)
+    assert v("#navExtrasTitle").evaluate("""e => {
+        const {width,height}=e.getBoundingClientRect();
+        return width<=1 && height<=1;
+    }"""), "the group name is accessible, not a visual row"
+    slot, sizes = v("#navExtraActions").evaluate("""e => {
+        const {x,width}=e.getBoundingClientRect();
+        // Compare in one layout snapshot while the drawer may be sliding in.
+        return [{x,width}, [...e.querySelectorAll(':scope > button')].map(n => {
+            const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height];
+        })];
+    }""")
+    assert len(sizes) == 4 and slot, (sizes, slot)
+    assert all(abs(x-slot['x']) <= 1 and abs(w-slot['width']) <= 1 for x,y,w,h in sizes), (sizes, slot)
+    assert all(a[1]+a[3] <= b[1]+1 for a,b in zip(sizes,sizes[1:])), sizes
     for parent, items in (("#navItems", PRIMARY), ("#navExtras #navExtraActions", EXTRAS)):
         group = v(f"#navPanel {parent}")
         expect(group).to_have_count(1)
@@ -79,7 +96,8 @@ def desktop(browser, html, size, motion):
         assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches") == (motion == "reduce")
         hidden(page)
         expect(v("#themeBtnHub")).to_be_hidden()
-        expect(v("#atlasBrowser")).to_be_visible()
+        expect(v("#atlasBrowser")).to_be_hidden()
+        expect(page.get_by_role("button", name="Браузер", exact=True)).to_have_count(0)
         gallery = v(".bcard").first.bounding_box()
         focus = v("#newBoard")
         focus.focus()
@@ -105,7 +123,7 @@ def desktop(browser, html, size, motion):
         menu_inventory(page)
         box = v("#navPanel").bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= size[0], (size, box)
-        assert box["y"] >= 0 and box["y"] + box["height"] <= size[1], (size, box)
+        assert box["y"] >= 0 and 0 <= size[1] - box["y"] - box["height"] <= 18, (size, box)
         assert v(".bcard").first.bounding_box() == gallery, "hover must not resize the workspace"
         page.mouse.move(size[0] - 25, 350)
         hidden(page)
@@ -229,6 +247,11 @@ def touch(browser, html, platform):
     v = page.locator
     try:
         hidden(page)
+        if platform == "android":
+            expect(v("#fmBrowser")).to_be_visible()
+            v("#fmBrowser").tap()
+            assert page.evaluate("qaRequests.filter(q=>q.cmd==='openBrowser').map(q=>q.data??null)") == [None]
+
         def open_touch_quick():
             v("#navToggle").tap()
             expect(v("#navPanel")).to_be_visible()

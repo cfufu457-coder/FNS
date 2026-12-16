@@ -102,9 +102,8 @@ body.atlas:not(.fns-phone) #toolbar :is(#themeBtn,#shareBtn,#fnsDocBoard,#wipe:n
  padding:0;width:42px!important;display:grid;place-items:center
 }
 body.atlas:not(.fns-phone) #hubTop #themeBtnHub{background:transparent;border-color:transparent;color:var(--at-sub)}
-body.atlas:not(.fns-phone) #atlasBrowser{
- color:var(--at-ink);background:var(--at-raised);border-color:var(--at-border);min-height:38px
-}
+/* The gallery browser entry lives in the side tray; don't show it twice. */
+body.atlas:not(.fns-phone) #hubTop #atlasBrowser{display:none}
 body.atlas:not(.fns-phone) #atlasRow{
  display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;
  grid-template-areas:'title count panel panel' 'field field field modes';
@@ -260,9 +259,9 @@ body.atlas:not(.fns-phone) :is(#fnsNavigator,#nfTplPanel,#nfTop) button:focus-vi
  outline:2px solid var(--at-sun);outline-offset:1px
 }
 body.atlas:not(.fns-phone) #navPanel{
- position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:9px;
+ position:absolute;inset:62px auto 8px 8px;display:flex;flex-direction:column;gap:9px;
  padding:12px;width:min(var(--at-nav-panel),calc(100vw - 16px));max-width:none;
- max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
+ max-height:none;margin:0;
  overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;
  border:1px solid var(--at-border);border-radius:var(--at-radius);
  background:var(--at-panel);color:var(--at-ink);box-shadow:0 12px 44px #05080f60
@@ -287,12 +286,13 @@ body.atlas #atlasNavBoards{border-top:1px solid var(--at-border);padding-top:8px
 body.atlas:not(.fns-phone) #navExtras{
  min-width:0;padding:10px 0 3px;border-top:1px solid var(--at-border)
 }
+/* Preserve the group's accessible name without a visible section caption. */
 body.atlas:not(.fns-phone) #navExtrasTitle{
- margin:0 0 8px;padding:0 2px;color:var(--at-ink);
- font:650 calc(12px * var(--des-scale,1))/1.4 var(--at-font);text-transform:none;letter-spacing:0
+ position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;
+ clip-path:inset(50%);white-space:nowrap
 }
 body.atlas:not(.fns-phone) #navExtraActions{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0
+ display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0
 }
 body.atlas:not(.fns-phone) #navExtraActions>button{
  display:flex;align-items:center;justify-content:flex-start;gap:7px;
@@ -744,6 +744,15 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
  body.atlas.fns-phone #hub.fm-empty #fmBlank{padding:10px}
  body.atlas.fns-phone #hub.fm-empty #fmBlank h3{margin:0}
  body.atlas:not(.fns-phone) #atlasRow{gap:7px 10px;padding-block:10px}
+}
+/* Short desktop panes still expose each command with room to scroll.
+   Keep the larger hit areas on touch-capable computers. */
+@media(max-height:520px) and (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)){
+ body.atlas:not(.fns-phone) #navPanel{padding:9px;gap:7px}
+ body.atlas:not(.fns-phone) #navPanel>[role=heading]{padding-block:3px}
+ body.atlas:not(.fns-phone) #navExtras{padding-block:7px 0}
+ body.atlas:not(.fns-phone) #navExtraActions{gap:4px}
+ body.atlas:not(.fns-phone) :is(#navItems,#navExtraActions)>button{min-height:36px;padding-block:5px}
 }
 @media(prefers-reduced-motion:reduce){
  body.atlas :is(.bcard,.atlas-button,.btn,.zbtn,.nfb,#navPanel,#fmOptions){transition:none!important;animation:none!important}
