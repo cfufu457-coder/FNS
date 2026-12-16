@@ -98,6 +98,6 @@ if __name__ == '__main__':
     cli.add_argument('build_tools', type=Path)
     cli.add_argument('--html', type=Path)
     cli.add_argument('--abi', action='append', default=[])
-    cli.add_argument('--package', default=PKG, choices=(PKG, PKG+'.preview', PKG+'.studiopreview', PKG+'.glasspreview'))
+    cli.add_argument('--package', default=PKG, choices=(PKG, PKG+'.preview', PKG+'.studiopreview', PKG+'.glasspreview', PKG+'.publicglasspreview'))
     args = cli.parse_args()
     verify(args.apk, args.build_tools, args.html, tuple(args.abi), args.package)

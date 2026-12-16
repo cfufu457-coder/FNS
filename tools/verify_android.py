@@ -39,6 +39,7 @@ def main():
     flavor.add_argument("--preview", action="store_true")
     flavor.add_argument("--studio-preview", action="store_true")
     flavor.add_argument("--glass-preview", action="store_true")
+    flavor.add_argument("--public-glass-preview", action="store_true")
     args = parser.parse_args()
     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
     tools = sdk / "build-tools/35.0.0"
@@ -46,6 +47,9 @@ def main():
 
     badging = run([tools / "aapt2", "dump", "badging", args.apk])
     suffix = ".glasspreview" if args.glass_preview else ".studiopreview" if args.studio_preview else ".preview" if args.preview else ""
+    if args.public_glass_preview:
+        suffix = ".publicglasspreview"
+        assert "application-label:'FNS 3.1 Public'" in badging
     pkg = "org.fnsvault.fns" + suffix
     assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='30100'.*versionName='3\.1\.0'", badging)
     if args.preview:

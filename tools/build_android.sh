@@ -30,7 +30,13 @@ cp -a "$PROJ/licenses" "$WORK/assetroot/"
 MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
-if [[ "${FNS_ANDROID_GLASS_PREVIEW:-}" == 1 ]]; then
+if [[ "${FNS_ANDROID_PUBLIC_GLASS_PREVIEW:-}" == 1 ]]; then
+  # The public preview has its own signing identity and data directory.
+  sed 's/android:label="@string\/app_name"/android:label="FNS 3.1 Public"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  MANIFEST="$WORK/AndroidManifest.xml"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.publicglasspreview --custom-package org.fnsvault.fns)
+  NAME="FNS-Public-Glass-Preview"
+elif [[ "${FNS_ANDROID_GLASS_PREVIEW:-}" == 1 ]]; then
   # Install separately from all earlier previews. This is not a migration.
   sed 's/android:label="@string\/app_name"/android:label="FNS 3.1"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
   MANIFEST="$WORK/AndroidManifest.xml"

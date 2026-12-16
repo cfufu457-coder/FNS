@@ -15,6 +15,12 @@ in the next step. This package does not replace an earlier preview or read
 its data. Check the version and JNI hooks with
 `python3 tools/verify_android.py FNS-Glass-Preview.apk --glass-preview`.
 
+The public 3.1 build uses a different signing key and a separate app ID.
+Use `FNS_ANDROID_PUBLIC_GLASS_PREVIEW=1` instead of the flag above, set
+`FNS_TEST_PACKAGE=org.fnsvault.fns.publicglasspreview`, and verify with
+`python3 tools/verify_android.py FNS-Public-Glass-Preview.apk --public-glass-preview`.
+Do not uninstall older builds before transferring data with a workspace backup.
+
 For host Activity and real JNI persistence checks, use API 35 Robolectric
 4.14.1 and JUnit 4.13.2. Set `FNS_ROBO_DEPS` to an offline dependency
 directory including `android-all-instrumented-15-robolectric-12650502-i7.jar`
