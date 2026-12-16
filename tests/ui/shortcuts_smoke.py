@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,json
 from playwright.sync_api import sync_playwright,expect
+from atlas_ui import open_settings
 
 HOME="https://localhost/index.html"
 STATE={"boards":[{"id":"archive","name":"Архив","notes":[],"links":[],"x":40,"y":30}],
@@ -72,7 +73,7 @@ def desktop(browser,html):
     expect(l("#fnsQuickNote")).to_be_hidden()
     l("#nfBack").click()
     l("#home").click()
-    l("#themeBtnHub").click()
+    open_settings(p)
     expect(l("#themePanel")).to_be_visible()
     l("#shortcut-quickNote").click()
     p.keyboard.press("Control+Alt+t")
@@ -89,7 +90,7 @@ def desktop(browser,html):
     p.keyboard.press("Control+Shift+4")
     expect(l("#fnsQuickNote")).to_be_visible()
     p.keyboard.press("Escape")
-    l("#themeBtnHub").click()
+    open_settings(p)
     l("#shortcut-quickNote").click()
     p.keyboard.press("Control+Alt+Shift+q")
     expect(l("#shortcut-quickNote")).to_have_text("Ctrl + Alt + Shift + Q")
@@ -98,7 +99,7 @@ def desktop(browser,html):
     p.keyboard.press("Escape")
     p.keyboard.press("Control+Alt+Shift+q")
     expect(l("#fnsQuickNote")).to_be_hidden()
-    l("#themeBtnHub").click()
+    open_settings(p)
     l("#shortcutReset").click()
     expect(l("#shortcut-quickNote")).to_have_text("Ctrl + Alt + N")
     p.keyboard.press("Escape")

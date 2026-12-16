@@ -36,7 +36,11 @@
       button=document.createElement('button');button.id='fnsOpenBrowser';button.type='button';
       const glyph=document.createElement('span');glyph.className='nav-icon';window.fnsIcons.set(glyph,'browser');glyph.setAttribute('aria-hidden','true');
       button.append(glyph,document.createElement('span'));
-      button.addEventListener('click',e=>{e.stopPropagation();open();});
+      button.addEventListener('click',e=>{
+        e.stopPropagation();
+        window.fnsNavigator?.collapse(true);
+        void open();
+      });
       menu.insertBefore(button,document.getElementById('navSettings'));
       update();
       new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

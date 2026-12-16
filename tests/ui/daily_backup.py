@@ -14,6 +14,7 @@ import runpy
 from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
+from atlas_ui import open_settings
 from cross_device import Device, tap
 from smoke import APP, route_offline
 
@@ -56,7 +57,7 @@ def open_app(browser, html, host):
 
 def backup(page, host):
     if not page.locator("#themePanel").is_visible():
-        tap(page,"#themeBtnHub")
+        open_settings(page)
     export = page.locator("#workspaceExport")
     export.scroll_into_view_if_needed()
     tap(page,"#workspaceExport")
@@ -66,7 +67,7 @@ def backup(page, host):
 
 def restore(page, data):
     if not page.locator("#themePanel").is_visible():
-        tap(page,"#themeBtnHub")
+        open_settings(page)
     page.locator("#workspaceImport").scroll_into_view_if_needed()
     with page.expect_file_chooser() as picker:
         tap(page,"#workspaceImport")

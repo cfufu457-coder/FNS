@@ -97,7 +97,12 @@
   let busy=false,pending=null,draft='',savedTarget=null,completed=null,from=null,toastTimer=null;
   const hubButton=btn('quickNoteHub',e=>open(e.currentTarget),'btn blue');
   const boardButton=btn('quickNoteBoard',e=>open(e.currentTarget),'btn blue');
-  const navButton=btn('quickNoteNav',e=>{e.stopPropagation();open(e.currentTarget);});
+  const navButton=btn('quickNoteNav',e=>{
+    e.stopPropagation();
+    window.fnsNavigator?.collapse(true);
+    const origin=e.currentTarget;
+    open(origin.getClientRects().length?origin:document.getElementById('navToggle'));
+  });
   document.getElementById('newBoard')?.after(hubButton);
   (document.getElementById('mobileActions')||document.getElementById('toolbar'))?.append(boardButton);
   document.getElementById('navItems')?.append(navButton);

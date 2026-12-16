@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BitpJXA7pOdxZEQWtQ477WkUYmC2+mGQ37ijLPQI+04=' 'sha256-V3fSEsaEhsK3Hh3kh7fpvj+kke+gJN/T/SRi/e6IAbw=' 'sha256-i3WZ/725P3d0EcInoAQOZt027JUFkUi9AdF7YgAQvuU=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BitpJXA7pOdxZEQWtQ477WkUYmC2+mGQ37ijLPQI+04=' 'sha256-V3fSEsaEhsK3Hh3kh7fpvj+kke+gJN/T/SRi/e6IAbw=' 'sha256-3+30YM5ZsuzEoNgV31JIHMhMqwd+IKzO9+vJvOCSLmM=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -2022,6 +2022,20 @@ html[data-fns-clear] body.atlas :is(#fmFind,#atlasField)::before{
  filter:drop-shadow(0 1px 2px var(--dt-halo))
 }
 
+#fnsWallpaperLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fnsWallpaperLayer[hidden],html:not([data-fns-wallpaper]) #fnsWallpaperLayer{display:none}
+#fnsWallpaperLayer>*{display:block;width:100%;height:100%;object-fit:cover}
+#fnsWallpaperLayer::after{content:"";position:absolute;inset:0;background:#10131a60;pointer-events:none}
+html[data-fns-wallpaper] body.atlas :is(#hub,#fnsNotes){background:color-mix(in srgb,var(--at-base) 52%,transparent)}
+html[data-fns-wallpaper] :is(#bg,.blob,#blurOverlay){visibility:hidden}
+#fnsWallpaperControls{display:grid;gap:7px;padding:8px 0}
+#fnsWallpaperControls>div{display:flex;flex-wrap:wrap;gap:6px}
+#themePanel #fnsWallpaperControls .btn{width:auto;min-width:0;flex:0 1 auto;padding:7px 10px}
+#fnsWallpaperControls :is(h5,p){margin:0;color:var(--at-sub,#adb6ca);line-height:1.4}
+#fnsWallpaperControls h5{font-size:.77rem;letter-spacing:.07em;color:var(--at-ink,#f5f6f9)}
+#fnsWallpaperControls p{font-size:.72rem}
+#fnsWallpaperStatus:empty{display:none}
+
 /* FNS Line. Keep semantic button text and CSS hitboxes independent of imagery. */
 [data-fns-icon]:not([data-fm-icon])::before,
 .doc-img .img-drag::before,.doc-img .img-bar button[data-act]::before,
@@ -2248,6 +2262,7 @@ body.atlas{
   --at-sun:var(--des-accent,#ffd27e);--at-on:var(--des-on,#271d0b);
   --at-radius:var(--des-r,13px);--at-font:var(--des-font,Montserrat,system-ui,sans-serif);
   --at-gap:var(--des-gap,18px);--at-pad:clamp(22px,4.2vw,72px);--at-nav:0px;
+  --at-nav-edge:46px;--at-nav-panel:296px;
   --at-faint:color-mix(in srgb,var(--at-ink) 6%,transparent);
   --at-hover:color-mix(in srgb,var(--at-ink) 10%,var(--at-raised));
   --at-soft:color-mix(in srgb,var(--at-sun) 14%,transparent);
@@ -2277,7 +2292,8 @@ body.atlas :is(.atlas-button,#atlasField,#atlasBoardItems button){
 }
 body.atlas .atlas-button:empty{--fns-icon-gap:0px;width:42px;padding:0;flex-shrink:0}
 body.atlas :is(.atlas-button,#atlasField,#atlasModes,#atlasPanel,#atlasTotal,#atlasNoMatches,#atlasNavBoards,.bcard,#atlasBlank)[hidden],
-body.atlas #hub #hubBtns button[hidden],body.atlas #hub #hubTop button[hidden]{display:none!important}
+body.atlas #hub #hubBtns button[hidden],body.atlas #hub #hubTop button[hidden],
+body.atlas #toolbar #themeBtn[hidden]{display:none!important}
 body.atlas :is(button,input,summary,.bopen):focus-visible{outline:2px solid var(--at-sun);outline-offset:2px}
 html:not([data-fns-design]) body.atlas :is(.btn,.btn.blue,.btn.pink,#nfBack,.nfb,.zbtn){
  background:var(--at-raised);border:1px solid var(--at-border);color:var(--at-ink);
@@ -2297,9 +2313,9 @@ html body.atlas :is(#hub,#toolbar,#themePanel,#fmBlank) :is(#newBoard,#add,.btn.
  font-weight:700;box-shadow:none
 }
 body.atlas :is(#hub,#toolbar) :is(#newBoard,#add):hover{filter:brightness(1.055)}
-/* Secondary utilities live in Settings > Extras, with existing actions and
-   on-disk records remaining available, not in the primary navigation. */
-body.atlas #fnsNavigator :is(#navNotes,#navToday,#navCalendar,#quickNoteNav,#quickNoteHub,#fmNotes,#fmToday),
+/* On phones, the optional tools stay in the compact Extras menu. */
+body.atlas.fns-phone #fnsNavigator :is(#navNotes,#navToday,#navCalendar,#quickNoteNav,#fmNotes,#fmToday),
+body.atlas #navItems :is(#navNotes,#navToday,#navCalendar,#quickNoteNav),
 body.atlas :is(#quickNoteBoard,#quickNoteHub,#planner-launch-hubBtns,#planner-launch-toolbar,#helpBtnHub,#helpBtn),
 body.atlas #hubSub{display:none!important}
 body.atlas #hubTitle{
@@ -2325,7 +2341,7 @@ body.atlas #hubHint{display:none}
 body.atlas #hub.fm-map #hubHint{font-size:12px;line-height:1.5;color:var(--at-sub)}
 body.atlas #hubScroll{scrollbar-color:var(--at-border) transparent;min-height:0}
 body.atlas #atlasNoMatches{color:var(--at-sub);font-size:14px;text-align:center;padding:20px}
-body.atlas.fns-nav-pinned{--at-nav:234px}
+body.atlas.fns-nav-pinned{--at-nav:calc(var(--at-nav-panel) + 18px)}
 body.atlas:not(.fns-phone) #hub{left:var(--at-nav)}
 body.atlas:not(.fns-phone) #hubTop{
  display:flex;align-items:center;gap:10px;flex-shrink:0;text-align:start;padding:12px var(--at-pad);
@@ -2471,8 +2487,21 @@ body.atlas:not(.fns-phone).fns-nav-pinned #fnsNavigator{
 body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){
  position:absolute;inset:6px auto 0 0;width:8px;display:none
 }
+/* The wide rail is sampled by pointer coordinates, not hit-testing, so
+   navigating the left edge does not intercept a drag or text selection. */
+body.atlas:not(.fns-phone) #navRail{width:var(--at-nav-edge);pointer-events:none}
 @media(any-hover:hover) and (any-pointer:fine){
  body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){display:block}
+ /* Keep clickable gallery content outside the trigger on narrow desktop. */
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned){
+  --at-nav-gutter:max(var(--at-pad), var(--at-nav-edge) + 4px)
+ }
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned) :is(#atlasRow,#hub:not(.fm-map) #hubCards,#fnsNotes){
+  padding-inline-start:var(--at-nav-gutter)
+ }
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned) #fnsNotesTitle{
+  margin-inline-start:max(0px,64px - var(--at-nav-gutter))
+ }
 }
 body.atlas:not(.fns-phone) :is(#navToggle,#atlasPaperToggle){
  border-radius:var(--at-radius);background:transparent;border-color:transparent;
@@ -2486,13 +2515,15 @@ body.atlas:not(.fns-phone) :is(#fnsNavigator,#nfTplPanel,#nfTop) button:focus-vi
  outline:2px solid var(--at-sun);outline-offset:1px
 }
 body.atlas:not(.fns-phone) #navPanel{
- position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:8px;
- padding:13px;width:222px;max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
- overflow:auto;overscroll-behavior:contain;border:1px solid var(--at-border);border-radius:var(--at-radius);
- background:var(--at-panel);box-shadow:0 12px 44px #05080f60;
+ position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:9px;
+ padding:12px;width:min(var(--at-nav-panel),calc(100vw - 16px));max-width:none;
+ max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
+ overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;
+ border:1px solid var(--at-border);border-radius:var(--at-radius);
+ background:var(--at-panel);color:var(--at-ink);box-shadow:0 12px 44px #05080f60
 }
 body.atlas:not(.fns-phone) #navPanel>*{flex-shrink:0}
-body.atlas.fns-nav-pinned #navPanel{border:0;box-shadow:none;background:transparent}
+body.atlas.fns-nav-pinned #navPanel{box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
  body.atlas:not(.fns-phone):not(.fns-nav-pinned) #navPanel,
  body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTplPanel{
@@ -2507,6 +2538,35 @@ body.atlas #navItems button{color:var(--at-ink);background:none;border-color:tra
 body.atlas #navItems button[aria-current=page]{background:var(--at-soft);border-color:transparent;color:var(--at-sun)}
 body.atlas #navPin{color:var(--at-sub);background:var(--at-raised);border-color:var(--at-border);min-height:37px;flex:none;margin:0}
 body.atlas #atlasNavBoards{border-top:1px solid var(--at-border);padding-top:8px;margin-top:8px}
+/* Desktop Extras: the same commands as the former Settings shortcuts. */
+body.atlas:not(.fns-phone) #navExtras{
+ min-width:0;padding:10px 0 3px;border-top:1px solid var(--at-border)
+}
+body.atlas:not(.fns-phone) #navExtrasTitle{
+ margin:0 0 8px;padding:0 2px;color:var(--at-ink);
+ font:650 calc(12px * var(--des-scale,1))/1.4 var(--at-font);text-transform:none;letter-spacing:0
+}
+body.atlas:not(.fns-phone) #navExtraActions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0
+}
+body.atlas:not(.fns-phone) #navExtraActions>button{
+ display:flex;align-items:center;justify-content:flex-start;gap:7px;
+ min-width:0;min-height:42px;padding:7px 9px;border:1px solid var(--at-border);
+ border-radius:var(--at-radius);background:var(--at-raised);color:var(--at-ink);cursor:pointer;
+ font:600 calc(12px * var(--des-scale,1))/1.3 var(--at-font);
+ text-align:start;white-space:normal;overflow-wrap:anywhere;--fns-icon-size:16px;--fns-icon-gap:0px
+}
+body.atlas:not(.fns-phone) #navExtraActions>button .nav-icon{line-height:1;flex:none}
+body.atlas:not(.fns-phone) #navExtraActions>button .nav-icon::before{vertical-align:middle}
+body.atlas:not(.fns-phone) #navPanel :is(#navItems,#navExtraActions,#atlasBoardItems)>button:is(:hover,:focus-visible){
+ background:var(--at-hover);border-color:var(--at-border)
+}
+body.atlas:not(.fns-phone) #navExtraActions>button[aria-current=page]{
+ color:var(--at-sun);background:var(--at-soft);border-color:var(--at-sun)
+}
+body.atlas:not(.fns-phone) #navPin[aria-pressed=true]{
+ color:var(--at-sun);background:var(--at-soft);border-color:var(--at-sun)
+}
 body.atlas #atlasBoardItems button{
  display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;
  font-size:12.5px;min-height:38px;padding-inline:9px;--fns-icon-size:17px
@@ -3046,13 +3106,6 @@ body.atlas.fns-phone #fmOptions #fmRename{background:var(--at-sun);color:var(--a
 
 <div id="themePanel" role="region" aria-labelledby="setT">
   <h4 id="setT" data-fns-icon="settings"></h4>
-  <div class="tp-sec" id="secBg"></div>
-  <div class="tp-row"><span id="lb1"></span><button type="button" class="swatch" id="sw1"></button></div>
-  <div class="tp-row"><span id="lb2"></span><button type="button" class="swatch" id="sw2"></button></div>
-  <div class="tp-row"><span id="lb3"></span><button type="button" class="swatch" id="sw3"></button></div>
-  <div class="tp-row"><span id="lbThread"></span><button type="button" class="swatch" id="swThread"></button></div>
-  <button type="button" class="btn blue" id="themeReset"></button>
-  <div class="tp-sep"></div>
   <div class="tp-row"><span id="lbLang"></span>
     <div class="seg" id="langSeg">
       <button type="button" class="segb" data-lang="ru">RU</button>
@@ -4192,7 +4245,7 @@ const board=document.getElementById('board'),svg=document.getElementById('lines'
 
 /* ===== стабильные ширины кнопок ===== */
 const LANGS=['ru','be','en','de','fr','zh','hi','ja'];
-const STAB=[['home','home'],['add','addNote'],['link','linkModeB'],['wipe','wipe'],['shareBtn','share'],['themeBtn','settings'],['themeBtnHub','settings'],['newBoard','newBoard'],['linkBoards','linkBoards'],['importBtn','importBtn'],['cpOk','ok'],['cpCancel','cancel'],['trainYes','trainYes'],['trainNo','trainNo'],['themeReset','resetC']];
+const STAB=[['home','home'],['add','addNote'],['link','linkModeB'],['wipe','wipe'],['shareBtn','share'],['themeBtn','settings'],['themeBtnHub','settings'],['newBoard','newBoard'],['linkBoards','linkBoards'],['importBtn','importBtn'],['cpOk','ok'],['cpCancel','cancel'],['trainYes','trainYes'],['trainNo','trainNo']];
 function stabilizeButtons(){
   const c=document.createElement('canvas').getContext('2d');
   c.font='600 14px Montserrat, system-ui, sans-serif';
@@ -4257,7 +4310,6 @@ guide.addEventListener('click',e=>{if(e.target===guide)closeGuide();});
 /* тема */
 const DEF_THEME={b1:'#7c3aed',b2:'#db2777',b3:'#2563eb'},DEF_THREAD='#c9707f';
 const b1El=document.querySelector('.b1'),b2El=document.querySelector('.b2'),b3El=document.querySelector('.b3'),bgGrad=document.getElementById('bgGrad');
-const sw1=document.getElementById('sw1'),sw2=document.getElementById('sw2'),sw3=document.getElementById('sw3'),swThread=document.getElementById('swThread');
 const themePanel=document.getElementById('themePanel'),transToggle=document.getElementById('transToggle');
 const shapesToggle=document.getElementById('shapesToggle'),blobsToggle=document.getElementById('blobsToggle'),bgOp=document.getElementById('bgOp'),appOp=document.getElementById('appOp'),onTopToggle=document.getElementById('onTopToggle'),blurToggle=document.getElementById('blurToggle');
 let winFocused=true;
@@ -4313,7 +4365,6 @@ if(FNS_NATIVE){
 function applyTheme(){const t=db.theme||{};const c1=t.b1||DEF_THEME.b1,c2=t.b2||DEF_THEME.b2,c3=t.b3||DEF_THEME.b3;b1El.style.background=c1;b2El.style.background=c2;b3El.style.background=c3;const rs=document.documentElement.style;rs.setProperty('--c1',c1);rs.setProperty('--c2',c2);rs.setProperty('--c3',c3);}
 function threadColor(){return window.fnsDesign?.thread()||(db.theme&&db.theme.thread)||DEF_THREAD;}
 function applyThread(){const c=threadColor();document.documentElement.style.setProperty('--threadGlow',c+'55');if(state.id){drawLinks();board.querySelectorAll('.note').forEach(el=>el.__dml&&el.__dml());}if(hub.style.display!=='none')drawHubLinks();}
-function syncSwatches(){const t=db.theme||{};sw1.style.background=t.b1||DEF_THEME.b1;sw2.style.background=t.b2||DEF_THEME.b2;sw3.style.background=t.b3||DEF_THEME.b3;swThread.style.background=threadColor();}
 
 /* пикер цвета */
 const cpick=document.getElementById('cpick'),cpPanel=document.getElementById('cpPanel'),cpH=document.getElementById('cpH'),cpS=document.getElementById('cpS'),cpL=document.getElementById('cpL'),cpPrev=document.getElementById('cpPrev'),cpPresets=document.getElementById('cpPresets');
@@ -4327,8 +4378,6 @@ document.getElementById('cpOk').addEventListener('click',closePicker);
 document.getElementById('cpCancel').addEventListener('click',closePicker);
 cpick.addEventListener('click',e=>{if(e.target===cpick)closePicker();});
 cpPanel.addEventListener('click',e=>e.stopPropagation());
-function bindSwatch(btn,key){btn.addEventListener('click',e=>{e.stopPropagation();const cur=key==='thread'?threadColor():((db.theme||{})[key]||DEF_THEME[key]);openPicker(cur,hex=>{db.theme=db.theme||{};db.theme[key]=hex;btn.style.background=hex;if(key==='thread')applyThread();else applyTheme();persistDb();});});}
-bindSwatch(sw1,'b1');bindSwatch(sw2,'b2');bindSwatch(sw3,'b3');bindSwatch(swThread,'thread');
 function transEnabled(){return db.settings.transition!==false;}
 transToggle.addEventListener('change',()=>{db.settings.transition=transToggle.checked;persistDb();});
 let themeOpener=null;
@@ -4348,7 +4397,6 @@ function closeTheme(restoreFocus=false){
 }
 function toggleTheme(opener=document.activeElement){
   if(themePanel.classList.contains('show')){closeTheme(true);return;}
-  syncSwatches();
   themePanel.classList.add('show');
   if(document.body.classList.contains('fns-phone'))return;
   themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
@@ -4359,7 +4407,6 @@ document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagati
 document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme(e.currentTarget);});
 themePanel.addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('click',()=>closeTheme());
-document.getElementById('themeReset').addEventListener('click',()=>{db.theme={};persistDb();applyTheme();applyThread();syncSwatches();});
 
 let linkMode=false,linkFrom=null,drag=null,topZ=1,savedRange=null,pendingEditor=null,lastTextColor='#f472b6',lastMarkColor='#fbbf24',transitioning=false;
 const MAXPREVIEW=800,tmpDiv=document.createElement('div');
@@ -4397,12 +4444,6 @@ function applyLang(){
   searchInput.placeholder=T('searchPh');searchInput.setAttribute('aria-label',T('searchPh'));
   hint.textContent=linkMode?T('hintLink'):T('hint');
   document.getElementById('setT').textContent=T('setT');
-  document.getElementById('secBg').textContent=T('secColors');
-  document.getElementById('lb1').textContent=T('blob1');
-  document.getElementById('lb2').textContent=T('blob2');
-  document.getElementById('lb3').textContent=T('blob3');
-  document.getElementById('lbThread').textContent=T('threadC');
-  document.getElementById('themeReset').textContent=T('resetC');
   document.getElementById('transTxt').textContent=T('transT');
   document.getElementById('secApp').textContent=T('secApp');
   document.getElementById('lbShapes').textContent=T('shapesT');
@@ -4931,7 +4972,7 @@ async function importBoards(file) {
   Object.assign(db, combined);
   if (restore) {
     transToggle.checked = transEnabled();
-    applyTheme(); syncSwatches(); applyThread(); applyAppearance(); applyLang();
+    applyTheme(); applyThread(); applyAppearance(); applyLang();
     if (db.settings.lang) langPick.classList.remove('show');
     window.fnsFont?.refresh();
     window.fnsNavigator?.sync();
@@ -5808,7 +5849,7 @@ async function boot(){
   transToggle.checked=transEnabled();
   document.body.classList.add('inhub');
   hub.style.display='flex';
-  applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
+  applyTheme();applyThread();applyAppearance();applyLang();applyView();
   window.fnsFont?.refresh();
   window.fnsDesign?.refresh();
   stabilizeButtons();
@@ -7226,7 +7267,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     return true;
   });
   Object.defineProperty(window,'fnsPlanner',{value:Object.freeze({
-    clean:core.clean,refresh,boot,afterSave,remindersForSave,isOpen,jumpTo
+    clean:core.clean,refresh,boot,afterSave,remindersForSave,isOpen,jumpTo,
+    openCalendar:trigger=>open('calendar',trigger)
   })});
 })();
 
@@ -7979,7 +8021,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const navItems=make('div','navItems');
   const targets={};
   for(const [key,icon] of [['boards','grid'],['notes','notes'],['today','today'],['calendar','calendar'],['settings','settings']]){
-    const target=btn('nav'+key[0].toUpperCase()+key.slice(1),e=>{e.stopPropagation();open(key);});
+    const target=btn('nav'+key[0].toUpperCase()+key.slice(1),e=>{e.stopPropagation();open(key,e.currentTarget);});
     const glyph=make('span',null,'nav-icon'), label=make('span');
     window.fnsIcons.set(glyph,icon);glyph.setAttribute('aria-hidden','true');target.append(glyph,label);
     targets[key]={target,label};navItems.append(target);
@@ -8059,11 +8101,16 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
   // The edge is only a shortcut. Buttons remain available for keyboard,
   // touch and pen; hovering must never steal a selection from the editor.
-  function sidePanel(edge,toggle,sheet,first,isPinned=()=>false){
-    const areas=[toggle,edge,sheet];
+  function sidePanel(edge,toggle,sheet,first,isPinned=()=>false,passiveEdge=false){
+    const areas=passiveEdge?[toggle,sheet]:[toggle,edge,sheet];
     const inside=node=>node instanceof Node&&areas.some(area=>area.contains(node));
-    const underPointer=()=>areas.some(area=>area.matches(':hover'));
-    let closeTimer,mode=null,pointer='';
+    const underPointer=()=>overEdge||areas.some(area=>area.matches(':hover'));
+    let closeTimer,mode=null,pointer='',overEdge=false;
+    const mayHover=e=>e.pointerType==='mouse'&&!e.buttons&&hover.matches&&!document.body.classList.contains('fns-phone');
+    function enter(){
+      clearTimeout(closeTimer);
+      if(!mode&&visible()&&!obscured())show('hover');
+    }
     function show(source){
       clearTimeout(closeTimer);
       mode=isPinned()?'pinned':source;
@@ -8087,9 +8134,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     for(const area of areas){
       area.addEventListener('pointerenter',e=>{
-        if(e.pointerType!=='mouse'||e.buttons||!hover.matches||document.body.classList.contains('fns-phone'))return;
-        clearTimeout(closeTimer);
-        if(!mode&&visible()&&!obscured())show('hover');
+        if(mayHover(e))enter();
       });
       area.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave();});
       area.addEventListener('pointerdown',e=>{
@@ -8102,6 +8147,29 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       area.addEventListener('keydown',()=>{if(area===sheet&&mode&&!isPinned())mode='keyboard';});
       area.addEventListener('focusout',e=>{
         if(mode==='keyboard'&&!inside(e.relatedTarget))leave();
+      });
+    }
+    if(passiveEdge){
+      // A wide, transparent hit target would swallow canvas clicks, wheel and
+      // pen input. Treat the strip as geometry, not an interactive overlay.
+      const interactive='button,input,textarea,select,a,[contenteditable=true],[role=button],.note,.bcard,#wrap.sketch-engaged';
+      function exitEdge(){
+        if(overEdge){overEdge=false;leave();}
+      }
+      document.addEventListener('pointermove',e=>{
+        if(e.clientX>=64||!mayHover(e)||edge.closest('[hidden]')||
+            e.target.closest?.(interactive)){exitEdge();return;}
+        const r=edge.getBoundingClientRect();
+        const hit=e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom;
+        if(!hit){exitEdge();return;}
+        if(!overEdge){overEdge=true;enter();}
+      },{capture:true,passive:true});
+      document.documentElement.addEventListener('pointerleave',e=>{
+        if(e.pointerType==='mouse'){overEdge=false;leave();}
+      });
+      window.addEventListener('blur',()=>{
+        overEdge=false;
+        if(mode==='hover'||mode==='mouse')close();
       });
     }
     toggle.addEventListener('click',e=>{
@@ -8118,10 +8186,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
   }
   function obscured(){
-    return document.querySelector('dialog[open]')||themePanel.classList.contains('show')||
+    return document.querySelector('dialog[open]')||langPick.classList.contains('show')||themePanel.classList.contains('show')||
       cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
   }
-  const main=sidePanel(rail,burger,panel,firstItem,pinned);
+  const main=sidePanel(rail,burger,panel,firstItem,pinned,true);
   function setupPaper(){
     if(paper||window.fnsMobileEditor||document.body.classList.contains('fns-phone'))return;
     const edge=make('span','atlasPaperEdge'),toggle=make('button','atlasPaperToggle','atlas-button');
@@ -8150,7 +8218,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(obscured())return false;
     if(focusNote)return !!paper?.close(true);
     if(main.close(true))return true;
-    if(route==='notes'){leaveNotes(true);return true;}
+    if(route==='notes'){leaveNotes(true);burger.focus({preventScroll:true});return true;}
     return false;
   }
   function didOpen(value){
@@ -8212,7 +8280,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     didOpen('boards');
   }
-  function open(key){
+  function open(key,origin=document.activeElement){
     if(!visible()||!Object.hasOwn(targets,key))return false;
     if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
         (key==='calendar'&&!permitted('showCalendar')))return false;
@@ -8222,7 +8290,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     if(focusNote)closeNoteFocus(true);
     if(key!=='settings')themePanel.classList.remove('show');
-    main.close();
+    main.close(true);
+    const returnTo=panel.contains(origin)&&!pinned()?burger:origin;
     if(key==='notes'){showNotes();return true;}
     if(key==='boards'){
       const wasNotes=route==='notes';
@@ -8232,15 +8301,15 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       return true;
     }
     if(key==='settings'){
-      if(!themePanel.classList.contains('show'))toggleTheme();
+      if(!themePanel.classList.contains('show'))toggleTheme(origin);
       void loadAutostart();didOpen(key);return true;
     }
     if(key==='calendar'){
-      document.getElementById(state.id?'planner-launch-toolbar':'planner-launch-hubBtns')?.click();
+      window.fnsPlanner?.openCalendar(returnTo);
       didOpen(key);return true;
     }
     if(key==='today'&&typeof window.fnsDaily?.open==='function'){
-      window.fnsDaily.open();didOpen(key);return true;
+      window.fnsDaily.open(undefined,returnTo);didOpen(key);return true;
     }
     return false;
   }
@@ -9011,7 +9080,11 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       button=document.createElement('button');button.id='fnsOpenBrowser';button.type='button';
       const glyph=document.createElement('span');glyph.className='nav-icon';window.fnsIcons.set(glyph,'browser');glyph.setAttribute('aria-hidden','true');
       button.append(glyph,document.createElement('span'));
-      button.addEventListener('click',e=>{e.stopPropagation();open();});
+      button.addEventListener('click',e=>{
+        e.stopPropagation();
+        window.fnsNavigator?.collapse(true);
+        void open();
+      });
       menu.insertBefore(button,document.getElementById('navSettings'));
       update();
       new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -9256,7 +9329,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   let busy=false,pending=null,draft='',savedTarget=null,completed=null,from=null,toastTimer=null;
   const hubButton=btn('quickNoteHub',e=>open(e.currentTarget),'btn blue');
   const boardButton=btn('quickNoteBoard',e=>open(e.currentTarget),'btn blue');
-  const navButton=btn('quickNoteNav',e=>{e.stopPropagation();open(e.currentTarget);});
+  const navButton=btn('quickNoteNav',e=>{
+    e.stopPropagation();
+    window.fnsNavigator?.collapse(true);
+    const origin=e.currentTarget;
+    open(origin.getClientRects().length?origin:document.getElementById('navToggle'));
+  });
   document.getElementById('newBoard')?.after(hubButton);
   (document.getElementById('mobileActions')||document.getElementById('toolbar'))?.append(boardButton);
   document.getElementById('navItems')?.append(navButton);
@@ -10572,7 +10650,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   document.getElementById('setT').after(launch);
   // Don't offer a second, ineffective set of background controls while the
   // studio owns those layers. The original settings remain intact for Classic.
-  for(const id of ['secBg','sw1','sw2','sw3','swThread','themeReset','shapesToggle','blobsToggle','bgOp','navPref-glassTheme']){
+  for(const id of ['shapesToggle','blobsToggle','bgOp','navPref-glassTheme']){
     const node=document.getElementById(id);
     if(node)(node.closest('.tp-row')||node).classList.add('dt-classic-only');
   }
@@ -10611,7 +10689,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(on){
       if(reduced.matches)mode='reduced';
       else if(rendered.glass.opacity===100)mode='filled';
-      else if(rendered.background)mode='photo';
+      else if(rendered.background||root.hasAttribute('data-fns-wallpaper'))mode='photo';
       else if(!window.fnsWin.native)mode='web';
       else if(hostResult===null)mode='pending';
       else if(hostResult?.supported===true&&hostResult.enabled===true){
@@ -10639,7 +10717,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     css('glass-card',active?rgba(c.card,glass.panels):null);
     css('glass-filter',active&&glass.blur?'blur('+glass.blur+'px)':'none');
     css('glass-shadow',active&&glass.opacity<85?ink(c.text):null);
-    const enabled=active&&glass.opacity<100&&!rendered.background&&window.fnsWin.native;
+    const enabled=active&&glass.opacity<100&&!rendered.background&&!root.hasAttribute('data-fns-wallpaper')&&window.fnsWin.native;
     const blur=enabled?glass.blur:0, key=enabled?'on:'+blur:'off';
     if(key===glassKey&&(!force||!enabled)){glassStatus();return;}
     clearTimeout(glassTimer);
@@ -10665,6 +10743,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     };
     if(slide)glassTimer=setTimeout(send,80);else void send();
   }
+  document.addEventListener('fns-wallpaper-change',()=>updateGlass(true));
   reduced.addEventListener('change',()=>updateGlass(true));
   window.fnsWin.onGlassChanged(()=>updateGlass(true));
   function display(theme){
@@ -10948,6 +11027,149 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   });
   const locale=new MutationObserver(updateLabels);
   locale.observe(root,{attributes:true,attributeFilter:['lang']});
+})();
+
+/* Device-local workspace backdrop. Separate from notes, backups and themes. */
+(() => {
+  'use strict';
+  const desktop=window.fnsWin.platform==='windows',web=!window.fnsWin.native;
+  if(!desktop&&!web)return; // The portable static-photo picker still works on other platforms.
+  const strings={
+    ru:['Свой фон','Выбрать файл…','Убрать фон','JPG, PNG, WebP, GIF, MP4 или WebM до 32 МБ. Хранится на этом устройстве. Видео без звука.','Фон сохранён.','Фон убран.','Файл не поддерживается, слишком большой или видео не воспроизводится.','Не удалось сохранить фон на этом устройстве.','Анимация скрыта: включено уменьшение движения.'],
+    en:['Custom background','Choose file…','Remove background','JPG, PNG, WebP, GIF, MP4 or WebM, up to 32 MB. Stored on this device. Video is muted.','Background saved.','Background removed.','This file is unsupported, too large, or cannot play.','Could not save the background on this device.','Animation hidden by reduced motion settings.'],
+    be:['Свой фон','Выбраць файл…','Прыбраць фон','JPG, PNG, WebP, GIF, MP4 ці WebM да 32 МБ. Толькі на гэтай прыладзе. Відэа без гуку.','Фон захаваны.','Фон прыбраны.','Файл не падтрымліваецца, завялікі ці не прайграецца.','Не ўдалося захаваць фон.','Анімацыя схаваная наладамі руху.'],
+    de:['Eigener Hintergrund','Datei auswählen…','Hintergrund entfernen','JPG, PNG, WebP, GIF, MP4 oder WebM bis 32 MB. Nur auf diesem Gerät. Videos sind stumm.','Hintergrund gespeichert.','Hintergrund entfernt.','Datei nicht unterstützt, zu groß oder nicht abspielbar.','Hintergrund konnte nicht gespeichert werden.','Animation durch Bewegungseinstellung ausgeblendet.'],
+    fr:['Arrière-plan personnalisé','Choisir un fichier…','Retirer le fond','JPG, PNG, WebP, GIF, MP4 ou WebM jusqu’à 32 Mo. Sur cet appareil uniquement. Vidéo muette.','Arrière-plan enregistré.','Arrière-plan retiré.','Fichier non pris en charge, trop volumineux ou illisible.','Impossible d’enregistrer le fond.','Animation masquée par les réglages de mouvement.'],
+    zh:['自定义背景','选择文件…','移除背景','JPG、PNG、WebP、GIF、MP4 或 WebM，最大 32 MB。仅保存在本机。视频静音。','背景已保存。','背景已移除。','文件不受支持、过大或无法播放。','无法保存背景。','已按减少动态效果设置隐藏动画。'],
+    hi:['अपनी पृष्ठभूमि','फ़ाइल चुनें…','पृष्ठभूमि हटाएँ','JPG, PNG, WebP, GIF, MP4 या WebM, 32 MB तक। इसी डिवाइस पर। वीडियो मूक है।','पृष्ठभूमि सहेजी गई।','पृष्ठभूमि हटाई गई।','फ़ाइल असमर्थित है, बहुत बड़ी है या नहीं चलती।','पृष्ठभूमि सहेजी नहीं जा सकी।','कम गति की सेटिंग से ऐनिमेशन छिपा है।'],
+    ja:['カスタム背景','ファイルを選択…','背景を削除','32 MB までの JPG、PNG、WebP、GIF、MP4、WebM。この端末にのみ保存。動画は無音。','背景を保存しました。','背景を削除しました。','非対応、サイズ超過、または再生できないファイルです。','背景を保存できませんでした。','動きの軽減設定に従いアニメーションを非表示にしました。']
+  };
+  const MAX=32_000_000,root=document.documentElement;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+  const el=(name,id)=>{const n=document.createElement(name);if(id)n.id=id;return n;};
+  const layer=el('div','fnsWallpaperLayer');layer.setAttribute('aria-hidden','true');
+  document.getElementById('bgGrad').append(layer);
+  const section=el('section','fnsWallpaperControls'),heading=el('h5','fnsWallpaperHeading');
+  section.setAttribute('aria-labelledby',heading.id);
+  const row=el('div'),choose=el('button','fnsWallpaperChoose'),clear=el('button','fnsWallpaperClear');
+  const input=el('input','fnsWallpaperFile'),help=el('p'),status=el('p','fnsWallpaperStatus');
+  input.type='file';input.hidden=true;
+  input.accept='image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm';
+  status.setAttribute('role','status');
+  for(const b of [choose,clear]){b.type='button';b.className='btn dim2';}
+  row.append(choose,clear);section.append(heading,row,input,help,status);
+  document.getElementById('secApp').before(section);
+  layer.hidden=true;
+  let current=null,currentKind='',stored=false,busy=true,notice=0,connection=null;
+  function labels(){
+    const t=strings[(root.lang||'en').split('-')[0]]||strings.en;
+    [heading,choose,clear,help].forEach((e,i)=>e.textContent=t[i]);
+    status.textContent=notice?t[notice]:reduce.matches&&currentKind==='motion'?t[8]:'';
+    choose.disabled=busy;clear.disabled=busy||!stored;
+  }
+  new MutationObserver(labels).observe(root,{attributes:true,attributeFilter:['lang']});
+  const ready=new Promise((resolve,reject)=>{
+    try{
+      const req=indexedDB.open('fns-wallpaper-local',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('local');
+      req.onerror=req.onblocked=()=>reject(Error('storage'));
+      req.onsuccess=()=>{connection=req.result;connection.onversionchange=()=>connection.close();resolve(connection);};
+    }catch(e){reject(e);}
+  });
+  async function io(mode,write){
+    const d=await ready;return new Promise((ok,no)=>{
+      const tx=d.transaction('local',mode),store=tx.objectStore('local'),cmd=mode==='readonly'?store.get('active'):
+        write===null?store.delete('active'):store.put(write,'active');
+      tx.oncomplete=()=>ok(cmd.result);tx.onabort=tx.onerror=()=>no(Error('storage'));
+    });
+  }
+  function text(a,i,n){return String.fromCharCode(...a.subarray(i,i+n));}
+  async function mediaType(blob){
+    if(!(blob instanceof Blob)||blob.size<16||blob.size>MAX)throw Error('input');
+    const a=new Uint8Array(await blob.slice(0,512).arrayBuffer());
+    if(text(a,0,6)==='GIF87a'||text(a,0,6)==='GIF89a'){
+      const w=a[6]+a[7]*256,h=a[8]+a[9]*256;
+      if(!w||!h||w*h>4_194_304)throw Error('dimensions');
+      return {mime:'image/gif',kind:'motion'};
+    }
+    if(text(a,4,4)==='ftyp')return {mime:'video/mp4',kind:'video'};
+    if(a[0]===0x1a&&a[1]===0x45&&a[2]===0xdf&&a[3]===0xa3&&text(a,0,a.length).includes('webm'))
+      return {mime:'video/webm',kind:'video'};
+    return {...window.fnsThemeCore.sourceImageInfo(new Uint8Array(await blob.slice(0,window.fnsThemeCore.MAX_SOURCE_HEADER).arrayBuffer())),kind:'image'};
+  }
+  async function prepare(blob){
+    const {mime,kind}=await mediaType(blob);
+    const safe=blob.slice(0,blob.size,mime);
+    const url=URL.createObjectURL(safe),node=el(kind==='video'?'video':'img');
+    if(kind==='video'){node.muted=true;node.defaultMuted=true;node.loop=true;node.playsInline=true;node.preload='metadata';}
+    else {node.alt='';node.decoding='async';}
+    function dispose(){
+      if(kind==='video')node.pause();
+      node.remove();node.removeAttribute('src');if(kind==='video')node.load();URL.revokeObjectURL(url);
+    }
+    try{
+      const until=(event,start)=>new Promise((ok,no)=>{
+        const settle=fn=>{clearTimeout(timer);node.removeEventListener(event,on);node.removeEventListener('error',off);fn();};
+        const on=()=>settle(ok),off=()=>settle(()=>no(Error('decode'))),timer=setTimeout(off,10000);
+        node.addEventListener(event,on);node.addEventListener('error',off);start();
+      });
+      await until(kind==='video'?'loadedmetadata':'load',()=>{node.src=url;});
+      const w=node.videoWidth||node.naturalWidth,h=node.videoHeight||node.naturalHeight;
+      if(!w||!h||w*h>20*1024*1024||Math.max(w,h)>8192)throw Error('dimensions');
+      if(kind==='video'&&(w*h>2_304_000||w>2560||h>2560||!Number.isFinite(node.duration)||node.duration>120))throw Error('duration');
+      if(kind==='video'&&node.readyState<2)await until('loadeddata',()=>{node.preload='auto';});
+      return {blob:safe,node,kind,dispose,url};
+    }catch(e){dispose();throw e;}
+  }
+  function update(){
+    currentKind=current&&current.kind!=='image'?'motion':'';
+    const show=!!current&&(!currentKind||!reduce.matches);
+    const active=root.toggleAttribute('data-fns-wallpaper',show);
+    layer.hidden=!active;
+    if(current?.kind==='video'){
+      if(active&&!document.hidden){
+        const playing=current.node;
+        playing.play().catch(error=>{
+          if(error.name!=='AbortError'&&current?.node===playing&&
+             !document.hidden&&!reduce.matches){notice=6;labels();}
+        });
+      }else current.node.pause();
+    }else if(current?.kind==='motion'){
+      if(show&&!document.hidden){
+        if(!current.node.hasAttribute('src'))current.node.src=current.url;
+        if(!current.node.isConnected)layer.append(current.node);
+      }else{
+        current.node.removeAttribute('src');
+        current.node.remove();
+      }
+    }
+    document.dispatchEvent(new Event('fns-wallpaper-change'));labels();
+  }
+  function install(prepared){
+    current?.dispose();current=prepared;
+    if(current)layer.append(current.node);
+    update();
+  }
+  choose.addEventListener('click',()=>input.click());
+  input.addEventListener('change',async()=>{
+    const f=input.files[0];input.value='';if(!f||busy)return;
+    busy=true;notice=0;labels();let p;
+    try{p=await prepare(f);}catch(_){notice=6;}
+    if(p){try{await io('readwrite',p.blob);stored=true;notice=4;install(p);}catch(_){p.dispose();notice=7;}}
+    busy=false;labels();
+  });
+  clear.addEventListener('click',async()=>{
+    if(busy)return;busy=true;notice=0;labels();
+    try{await io('readwrite',null);stored=false;notice=5;install(null);}catch(_){notice=7;}
+    busy=false;labels();
+  });
+  reduce.addEventListener('change',()=>{notice=0;update();});document.addEventListener('visibilitychange',update);
+  window.addEventListener('pagehide',e=>{if(!e.persisted){current?.dispose();connection?.close();}});
+  labels();
+  io('readonly').then(async f=>{
+    stored=f!==undefined;
+    if(stored)try{install(await prepare(f));}catch(_){notice=6;}
+  }).catch(()=>{notice=7;}).finally(()=>{busy=false;labels();});
 })();
 
 /* FNS Studio: compact, offline vector drawings stored on their own board. */
@@ -11371,11 +11593,25 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     const row=el('div','atlasRow');
     row.append(title,total,field,modes);
     const brand=by('hubTitle');
-    top.prepend(brand,deskBrowser,by('themeBtnHub'));
+    top.prepend(brand,deskBrowser);
+    // Keep platform hooks attached to the original controls, but desktop
+    // Settings now has one visible entry point in the side tray.
+    by('themeBtnHub').hidden=true;
+    by('themeBtn').hidden=true;
     top.after(row,noResults);
     actions.append(hubLinkBtn,importer,create);
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
+    const trayExtras=el('section','navExtras');
+    const trayHeading=useText(el('div','navExtrasTitle'),6);
+    trayHeading.setAttribute('role','heading');
+    trayHeading.setAttribute('aria-level','3');
+    trayExtras.setAttribute('aria-labelledby',trayHeading.id);
+    const trayActions=el('div','navExtraActions');
+    // Move the existing dispatchers instead of creating parallel controls.
+    for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
+    trayExtras.append(trayHeading,trayActions);
+    by('navPin').before(trayExtras);
     menu.append(navList);
     // The full navigation already contains Boards, Browser and Settings.
     // Avoid a second persistent column of the same actions.
@@ -11438,7 +11674,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     shortcuts.append(target);
   }
   const quick=button('atlasQuick','note',17,()=>{
-    themePanel.classList.remove('show');by('quickNoteHub')?.click();
+    closeTheme(true);
+    window.fnsShortcuts?.openQuickNote(phone?by('quickNoteHub'):document.activeElement);
   });
   shortcuts.append(quick);
   const moreSettings=el('details','atlasSettings');

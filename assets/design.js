@@ -246,7 +246,7 @@
   document.getElementById('setT').after(launch);
   // Don't offer a second, ineffective set of background controls while the
   // studio owns those layers. The original settings remain intact for Classic.
-  for(const id of ['secBg','sw1','sw2','sw3','swThread','themeReset','shapesToggle','blobsToggle','bgOp','navPref-glassTheme']){
+  for(const id of ['shapesToggle','blobsToggle','bgOp','navPref-glassTheme']){
     const node=document.getElementById(id);
     if(node)(node.closest('.tp-row')||node).classList.add('dt-classic-only');
   }
@@ -285,7 +285,7 @@
     if(on){
       if(reduced.matches)mode='reduced';
       else if(rendered.glass.opacity===100)mode='filled';
-      else if(rendered.background)mode='photo';
+      else if(rendered.background||root.hasAttribute('data-fns-wallpaper'))mode='photo';
       else if(!window.fnsWin.native)mode='web';
       else if(hostResult===null)mode='pending';
       else if(hostResult?.supported===true&&hostResult.enabled===true){
@@ -313,7 +313,7 @@
     css('glass-card',active?rgba(c.card,glass.panels):null);
     css('glass-filter',active&&glass.blur?'blur('+glass.blur+'px)':'none');
     css('glass-shadow',active&&glass.opacity<85?ink(c.text):null);
-    const enabled=active&&glass.opacity<100&&!rendered.background&&window.fnsWin.native;
+    const enabled=active&&glass.opacity<100&&!rendered.background&&!root.hasAttribute('data-fns-wallpaper')&&window.fnsWin.native;
     const blur=enabled?glass.blur:0, key=enabled?'on:'+blur:'off';
     if(key===glassKey&&(!force||!enabled)){glassStatus();return;}
     clearTimeout(glassTimer);
@@ -339,6 +339,7 @@
     };
     if(slide)glassTimer=setTimeout(send,80);else void send();
   }
+  document.addEventListener('fns-wallpaper-change',()=>updateGlass(true));
   reduced.addEventListener('change',()=>updateGlass(true));
   window.fnsWin.onGlassChanged(()=>updateGlass(true));
   function display(theme){

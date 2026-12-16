@@ -11,6 +11,7 @@ import os
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from atlas_ui import open_settings
 
 HOME = "https://localhost/index.html"
 PAGE = (Path(__file__).resolve().parents[2] / "assets/index.html").read_bytes()
@@ -66,7 +67,7 @@ def open_page(browser, platform, width):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(HOME)
-    expect(page.locator("#themeBtnHub")).to_be_visible()
+    expect(page.locator("#navToggle")).to_be_visible()
     return page, errors
 
 
@@ -77,8 +78,12 @@ def shot(page, name, transparent=False):
         page.screenshot(path=str(target/(name+".png")),omit_background=transparent)
 
 
+def settings_launcher(page):
+    return page.locator("#themeBtnHub" if page.locator("body.fns-phone").count() else "#navToggle")
+
+
 def open_studio(page):
-    page.locator("#themeBtnHub").click()
+    open_settings(page)
     page.locator("#fnsThemeLaunch").click()
     expect(page.locator("#fnsThemeDialog")).to_be_visible()
 
@@ -138,7 +143,7 @@ def run(browser,platform,width,engine):
         else:
             page.keyboard.press("Escape")
         expect(loc("#fnsThemeDialog")).to_be_hidden()
-        expect(loc("#themeBtnHub")).to_be_focused()
+        expect(settings_launcher(page)).to_be_focused()
         assert not page.evaluate("document.documentElement.hasAttribute('data-fns-clear')")
         assert not page.evaluate("db.settings.designTheme")
         assert page.evaluate("packets.filter(p=>p.cmd==='glass').at(-1).data.enabled") is False
@@ -153,7 +158,7 @@ def run(browser,platform,width,engine):
         loc("#fnsThemeSaveProfile").click()
         loc("#fnsThemeApply").click()
         expect(loc("#fnsThemeDialog")).to_be_hidden()
-        expect(loc("#themeBtnHub")).to_be_focused()
+        expect(settings_launcher(page)).to_be_focused()
         page.reload()
         expect(loc("html")).to_have_attribute("data-fns-window",native)
         expect(loc("body")).to_have_attribute("data-fns-glass","false")
@@ -202,7 +207,7 @@ def run(browser,platform,width,engine):
         loc("[data-theme-preset=paper]").click()
         loc("#fnsThemeApply").click()
         expect(loc("#fnsThemeDialog")).to_be_hidden()
-        loc("#themeBtnHub").click()
+        open_settings(page)
         expect(loc("#lbLang")).to_have_css("color","rgb(44, 34, 27)")
         expect(loc("#navPref-glassTheme")).to_be_hidden()
         shot(page,prefix+"settings")
@@ -328,7 +333,7 @@ def portable(browser,engine):
         expect(loc(".dt-warning")).to_be_visible()
         loc("#fnsThemeApply").click()
         expect(loc("#fnsThemeDialog")).to_be_hidden()
-        expect(loc("#themeBtnHub")).to_have_css("color","rgb(245, 246, 249)")
+        expect(settings_launcher(page)).to_have_css("color","rgb(245, 246, 249)")
         page.reload()
         expect(loc("html")).to_have_attribute("data-fns-low-contrast","")
         assert page.evaluate("db.settings.designTheme.active")==expected
@@ -340,7 +345,7 @@ def portable(browser,engine):
         expect(loc("body")).to_have_attribute("data-fns-glass","true")
         assert not loc("html").get_attribute("data-fns-window")
         page.reload()
-        expect(loc("#themeBtnHub")).to_be_visible()
+        expect(settings_launcher(page)).to_be_visible()
         assert page.evaluate("db.settings.designTheme.active") is None
         assert page.evaluate("db.settings.designTheme.profiles[0].theme")==active
         assert not errors,errors

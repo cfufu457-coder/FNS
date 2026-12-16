@@ -1,0 +1,13 @@
+#fnsWallpaperLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fnsWallpaperLayer[hidden],html:not([data-fns-wallpaper]) #fnsWallpaperLayer{display:none}
+#fnsWallpaperLayer>*{display:block;width:100%;height:100%;object-fit:cover}
+#fnsWallpaperLayer::after{content:"";position:absolute;inset:0;background:#10131a60;pointer-events:none}
+html[data-fns-wallpaper] body.atlas :is(#hub,#fnsNotes){background:color-mix(in srgb,var(--at-base) 52%,transparent)}
+html[data-fns-wallpaper] :is(#bg,.blob,#blurOverlay){visibility:hidden}
+#fnsWallpaperControls{display:grid;gap:7px;padding:8px 0}
+#fnsWallpaperControls>div{display:flex;flex-wrap:wrap;gap:6px}
+#themePanel #fnsWallpaperControls .btn{width:auto;min-width:0;flex:0 1 auto;padding:7px 10px}
+#fnsWallpaperControls :is(h5,p){margin:0;color:var(--at-sub,#adb6ca);line-height:1.4}
+#fnsWallpaperControls h5{font-size:.77rem;letter-spacing:.07em;color:var(--at-ink,#f5f6f9)}
+#fnsWallpaperControls p{font-size:.72rem}
+#fnsWallpaperStatus:empty{display:none}

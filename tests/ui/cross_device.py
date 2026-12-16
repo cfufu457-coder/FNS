@@ -20,6 +20,7 @@ PROJECT = HERE.parents[1] if (HERE.parents[1]/"assets").is_dir() else HERE.paren
 sys.path.insert(0,str(PROJECT/"tests/ui"))
 from smoke import RustHost, route_offline, APP
 from playwright.sync_api import sync_playwright, expect
+from atlas_ui import open_settings
 from read_export import check_docx, check_pdf, check_pptx
 
 BASE = 'Карта склада'
@@ -128,7 +129,7 @@ def tap(page, sel):
 
 def transfer_out(page,host):
     expect(page.locator("#workspaceExport")).to_have_count(1)
-    tap(page,"#themeBtnHub")
+    open_settings(page)
     tap(page,"#workspaceExport")
     expect(page.locator("#workspaceTransferStatus")).to_contain_text(re.compile("сохранена|saved",re.I))
     p=host.root/"export.fns-backup.json"

@@ -24,6 +24,7 @@ import tempfile
 from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright, expect
+from atlas_ui import open_settings
 
 APP = "https://localhost/index.html"
 PIXEL = base64.b64decode(
@@ -81,7 +82,7 @@ def check_launch(page, legacy):
         expect(vis("#atlasBlank")).to_be_visible()
     expect(vis("#hub")).to_be_visible()
     log("first run, language picker, initial board")
-    vis("#themeBtnHub").click()
+    open_settings(page)
     labels = set()
     for lang in LANGS:
         vis(f'#langSeg [data-lang="{lang}"]').click()
@@ -107,7 +108,7 @@ def check_launch(page, legacy):
     page.mouse.click(15, 15)
     log("8 languages, settings switches, color picker, transparency")
     page.set_viewport_size({"width": 900, "height": 600})
-    vis("#themeBtnHub").click()
+    open_settings(page)
     panel = vis("#themePanel").bounding_box()
     if not legacy:
         assert panel["height"] + panel["y"] <= 600.5, panel

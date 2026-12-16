@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @SCRIPT_HASHES@; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @SCRIPT_HASHES@; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style><!-- include:fonts.css --></style>
 <style>
 :root{--ph:"Напиши что-нибудь...";--noname:"Без названия";--threadGlow:#c9707f55;--c1:#7c3aed;--c2:#db2777;--c3:#2563eb}
@@ -268,6 +268,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:mobile-shell.css -->
 <!-- include:mobile-utility.css -->
 <!-- include:design.css -->
+<!-- include:wallpaper.css -->
 <!-- include:icons.css -->
 <!-- include:redesign-planner.css -->
 <!-- include:sketch.css -->
@@ -373,13 +374,6 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 
 <div id="themePanel" role="region" aria-labelledby="setT">
   <h4 id="setT" data-fns-icon="settings"></h4>
-  <div class="tp-sec" id="secBg"></div>
-  <div class="tp-row"><span id="lb1"></span><button type="button" class="swatch" id="sw1"></button></div>
-  <div class="tp-row"><span id="lb2"></span><button type="button" class="swatch" id="sw2"></button></div>
-  <div class="tp-row"><span id="lb3"></span><button type="button" class="swatch" id="sw3"></button></div>
-  <div class="tp-row"><span id="lbThread"></span><button type="button" class="swatch" id="swThread"></button></div>
-  <button type="button" class="btn blue" id="themeReset"></button>
-  <div class="tp-sep"></div>
   <div class="tp-row"><span id="lbLang"></span>
     <div class="seg" id="langSeg">
       <button type="button" class="segb" data-lang="ru">RU</button>
@@ -595,7 +589,7 @@ const board=document.getElementById('board'),svg=document.getElementById('lines'
 
 /* ===== стабильные ширины кнопок ===== */
 const LANGS=['ru','be','en','de','fr','zh','hi','ja'];
-const STAB=[['home','home'],['add','addNote'],['link','linkModeB'],['wipe','wipe'],['shareBtn','share'],['themeBtn','settings'],['themeBtnHub','settings'],['newBoard','newBoard'],['linkBoards','linkBoards'],['importBtn','importBtn'],['cpOk','ok'],['cpCancel','cancel'],['trainYes','trainYes'],['trainNo','trainNo'],['themeReset','resetC']];
+const STAB=[['home','home'],['add','addNote'],['link','linkModeB'],['wipe','wipe'],['shareBtn','share'],['themeBtn','settings'],['themeBtnHub','settings'],['newBoard','newBoard'],['linkBoards','linkBoards'],['importBtn','importBtn'],['cpOk','ok'],['cpCancel','cancel'],['trainYes','trainYes'],['trainNo','trainNo']];
 function stabilizeButtons(){
   const c=document.createElement('canvas').getContext('2d');
   c.font='600 14px Montserrat, system-ui, sans-serif';
@@ -660,7 +654,6 @@ guide.addEventListener('click',e=>{if(e.target===guide)closeGuide();});
 /* тема */
 const DEF_THEME={b1:'#7c3aed',b2:'#db2777',b3:'#2563eb'},DEF_THREAD='#c9707f';
 const b1El=document.querySelector('.b1'),b2El=document.querySelector('.b2'),b3El=document.querySelector('.b3'),bgGrad=document.getElementById('bgGrad');
-const sw1=document.getElementById('sw1'),sw2=document.getElementById('sw2'),sw3=document.getElementById('sw3'),swThread=document.getElementById('swThread');
 const themePanel=document.getElementById('themePanel'),transToggle=document.getElementById('transToggle');
 const shapesToggle=document.getElementById('shapesToggle'),blobsToggle=document.getElementById('blobsToggle'),bgOp=document.getElementById('bgOp'),appOp=document.getElementById('appOp'),onTopToggle=document.getElementById('onTopToggle'),blurToggle=document.getElementById('blurToggle');
 let winFocused=true;
@@ -716,7 +709,6 @@ if(FNS_NATIVE){
 function applyTheme(){const t=db.theme||{};const c1=t.b1||DEF_THEME.b1,c2=t.b2||DEF_THEME.b2,c3=t.b3||DEF_THEME.b3;b1El.style.background=c1;b2El.style.background=c2;b3El.style.background=c3;const rs=document.documentElement.style;rs.setProperty('--c1',c1);rs.setProperty('--c2',c2);rs.setProperty('--c3',c3);}
 function threadColor(){return window.fnsDesign?.thread()||(db.theme&&db.theme.thread)||DEF_THREAD;}
 function applyThread(){const c=threadColor();document.documentElement.style.setProperty('--threadGlow',c+'55');if(state.id){drawLinks();board.querySelectorAll('.note').forEach(el=>el.__dml&&el.__dml());}if(hub.style.display!=='none')drawHubLinks();}
-function syncSwatches(){const t=db.theme||{};sw1.style.background=t.b1||DEF_THEME.b1;sw2.style.background=t.b2||DEF_THEME.b2;sw3.style.background=t.b3||DEF_THEME.b3;swThread.style.background=threadColor();}
 
 /* пикер цвета */
 const cpick=document.getElementById('cpick'),cpPanel=document.getElementById('cpPanel'),cpH=document.getElementById('cpH'),cpS=document.getElementById('cpS'),cpL=document.getElementById('cpL'),cpPrev=document.getElementById('cpPrev'),cpPresets=document.getElementById('cpPresets');
@@ -730,8 +722,6 @@ document.getElementById('cpOk').addEventListener('click',closePicker);
 document.getElementById('cpCancel').addEventListener('click',closePicker);
 cpick.addEventListener('click',e=>{if(e.target===cpick)closePicker();});
 cpPanel.addEventListener('click',e=>e.stopPropagation());
-function bindSwatch(btn,key){btn.addEventListener('click',e=>{e.stopPropagation();const cur=key==='thread'?threadColor():((db.theme||{})[key]||DEF_THEME[key]);openPicker(cur,hex=>{db.theme=db.theme||{};db.theme[key]=hex;btn.style.background=hex;if(key==='thread')applyThread();else applyTheme();persistDb();});});}
-bindSwatch(sw1,'b1');bindSwatch(sw2,'b2');bindSwatch(sw3,'b3');bindSwatch(swThread,'thread');
 function transEnabled(){return db.settings.transition!==false;}
 transToggle.addEventListener('change',()=>{db.settings.transition=transToggle.checked;persistDb();});
 let themeOpener=null;
@@ -751,7 +741,6 @@ function closeTheme(restoreFocus=false){
 }
 function toggleTheme(opener=document.activeElement){
   if(themePanel.classList.contains('show')){closeTheme(true);return;}
-  syncSwatches();
   themePanel.classList.add('show');
   if(document.body.classList.contains('fns-phone'))return;
   themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
@@ -762,7 +751,6 @@ document.getElementById('themeBtn').addEventListener('click',e=>{e.stopPropagati
 document.getElementById('themeBtnHub').addEventListener('click',e=>{e.stopPropagation();toggleTheme(e.currentTarget);});
 themePanel.addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('click',()=>closeTheme());
-document.getElementById('themeReset').addEventListener('click',()=>{db.theme={};persistDb();applyTheme();applyThread();syncSwatches();});
 
 let linkMode=false,linkFrom=null,drag=null,topZ=1,savedRange=null,pendingEditor=null,lastTextColor='#f472b6',lastMarkColor='#fbbf24',transitioning=false;
 const MAXPREVIEW=800,tmpDiv=document.createElement('div');
@@ -800,12 +788,6 @@ function applyLang(){
   searchInput.placeholder=T('searchPh');searchInput.setAttribute('aria-label',T('searchPh'));
   hint.textContent=linkMode?T('hintLink'):T('hint');
   document.getElementById('setT').textContent=T('setT');
-  document.getElementById('secBg').textContent=T('secColors');
-  document.getElementById('lb1').textContent=T('blob1');
-  document.getElementById('lb2').textContent=T('blob2');
-  document.getElementById('lb3').textContent=T('blob3');
-  document.getElementById('lbThread').textContent=T('threadC');
-  document.getElementById('themeReset').textContent=T('resetC');
   document.getElementById('transTxt').textContent=T('transT');
   document.getElementById('secApp').textContent=T('secApp');
   document.getElementById('lbShapes').textContent=T('shapesT');
@@ -1775,7 +1757,7 @@ async function boot(){
   transToggle.checked=transEnabled();
   document.body.classList.add('inhub');
   hub.style.display='flex';
-  applyTheme();syncSwatches();applyThread();applyAppearance();applyLang();applyView();
+  applyTheme();applyThread();applyAppearance();applyLang();applyView();
   window.fnsFont?.refresh();
   window.fnsDesign?.refresh();
   stabilizeButtons();
@@ -1806,6 +1788,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:mobile-utility.js -->
 <!-- include:theme-core.js -->
 <!-- include:design.js -->
+<!-- include:wallpaper.js -->
 <!-- include:sketch.js -->
 <!-- include:redesign.js -->
 </script>

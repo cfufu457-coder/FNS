@@ -64,7 +64,10 @@ def run(browser,html,platform):
     else:
         loc("#navToggle").focus()
         page.keyboard.press("Enter")
-    expect(loc("#navNotes")).to_be_hidden()
+    if android:
+        expect(loc("#navNotes")).to_be_hidden()
+    else:
+        expect(loc("#navExtraActions #navNotes")).to_be_visible()
     loc("#navSettings").click()
     expect(loc("#themePanel")).to_be_visible()
     loc("#atlasExtras > summary").click()

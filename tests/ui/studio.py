@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from atlas_ui import open_extra
 
 APP = 'https://workspace.fns.invalid/index.html'
 NOW = datetime(2026, 12, 16, 13, 6, tzinfo=timezone(timedelta(hours=7)))
@@ -87,7 +88,7 @@ def run_one(browser, dims, host, html, out):
         expect(p.locator('#hub')).to_be_visible()
         assert p.evaluate('[...db.boardLinks[0]]')==['b1','b2']
         take(p,out,tag+'-boards')
-        p.evaluate("window.fnsNavigator.open('calendar')")
+        open_extra(p,"Calendar")
         modal=p.locator('#fnsPlannerDialog')
         expect(modal).to_be_visible()
         tap(p,'[data-planner-day="2026-12-16"]')

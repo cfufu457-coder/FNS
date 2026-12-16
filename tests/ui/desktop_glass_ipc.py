@@ -14,6 +14,7 @@ import tempfile
 from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright, expect
+from atlas_ui import open_settings
 from smoke import APP, RustHost, route_offline
 
 
@@ -59,7 +60,7 @@ def exercise(browser, html, host, width, engine):
     disk = host.root / "workspace.json"
 
     def open_studio():
-        loc("#themeBtnHub").click()
+        open_settings(page)
         loc("#fnsThemeLaunch").click()
         expect(loc("#fnsThemeDialog")).to_be_visible()
 
@@ -82,7 +83,7 @@ def exercise(browser, html, host, width, engine):
         loc('#langBtns [data-lang="ru"]').click()
         if loc("#trainNo").is_visible():
             loc("#trainNo").click()
-        expect(loc("#themeBtnHub")).to_be_visible()
+        expect(loc("#navToggle")).to_be_visible()
         assert page.evaluate("fnsWin.platform") == host.kind
         assert host.events[0][0] == "load" and host.requests == []
         open_studio()
@@ -151,7 +152,7 @@ def exercise(browser, html, host, width, engine):
         assert host.requests[-1] == {"enabled": False, "blur": 0}
         count = len(host.requests)
         page.reload()
-        expect(loc("#themeBtnHub")).to_be_visible()
+        expect(loc("#navToggle")).to_be_visible()
         assert not page.evaluate("document.documentElement.hasAttribute('data-fns-clear')")
         assert len(host.requests) == count
         page.evaluate("window.__fnsEvent('close')")

@@ -7,6 +7,7 @@ body.atlas{
   --at-sun:var(--des-accent,#ffd27e);--at-on:var(--des-on,#271d0b);
   --at-radius:var(--des-r,13px);--at-font:var(--des-font,Montserrat,system-ui,sans-serif);
   --at-gap:var(--des-gap,18px);--at-pad:clamp(22px,4.2vw,72px);--at-nav:0px;
+  --at-nav-edge:46px;--at-nav-panel:296px;
   --at-faint:color-mix(in srgb,var(--at-ink) 6%,transparent);
   --at-hover:color-mix(in srgb,var(--at-ink) 10%,var(--at-raised));
   --at-soft:color-mix(in srgb,var(--at-sun) 14%,transparent);
@@ -36,7 +37,8 @@ body.atlas :is(.atlas-button,#atlasField,#atlasBoardItems button){
 }
 body.atlas .atlas-button:empty{--fns-icon-gap:0px;width:42px;padding:0;flex-shrink:0}
 body.atlas :is(.atlas-button,#atlasField,#atlasModes,#atlasPanel,#atlasTotal,#atlasNoMatches,#atlasNavBoards,.bcard,#atlasBlank)[hidden],
-body.atlas #hub #hubBtns button[hidden],body.atlas #hub #hubTop button[hidden]{display:none!important}
+body.atlas #hub #hubBtns button[hidden],body.atlas #hub #hubTop button[hidden],
+body.atlas #toolbar #themeBtn[hidden]{display:none!important}
 body.atlas :is(button,input,summary,.bopen):focus-visible{outline:2px solid var(--at-sun);outline-offset:2px}
 html:not([data-fns-design]) body.atlas :is(.btn,.btn.blue,.btn.pink,#nfBack,.nfb,.zbtn){
  background:var(--at-raised);border:1px solid var(--at-border);color:var(--at-ink);
@@ -56,9 +58,9 @@ html body.atlas :is(#hub,#toolbar,#themePanel,#fmBlank) :is(#newBoard,#add,.btn.
  font-weight:700;box-shadow:none
 }
 body.atlas :is(#hub,#toolbar) :is(#newBoard,#add):hover{filter:brightness(1.055)}
-/* Secondary utilities live in Settings > Extras, with existing actions and
-   on-disk records remaining available, not in the primary navigation. */
-body.atlas #fnsNavigator :is(#navNotes,#navToday,#navCalendar,#quickNoteNav,#quickNoteHub,#fmNotes,#fmToday),
+/* On phones, the optional tools stay in the compact Extras menu. */
+body.atlas.fns-phone #fnsNavigator :is(#navNotes,#navToday,#navCalendar,#quickNoteNav,#fmNotes,#fmToday),
+body.atlas #navItems :is(#navNotes,#navToday,#navCalendar,#quickNoteNav),
 body.atlas :is(#quickNoteBoard,#quickNoteHub,#planner-launch-hubBtns,#planner-launch-toolbar,#helpBtnHub,#helpBtn),
 body.atlas #hubSub{display:none!important}
 body.atlas #hubTitle{
@@ -84,7 +86,7 @@ body.atlas #hubHint{display:none}
 body.atlas #hub.fm-map #hubHint{font-size:12px;line-height:1.5;color:var(--at-sub)}
 body.atlas #hubScroll{scrollbar-color:var(--at-border) transparent;min-height:0}
 body.atlas #atlasNoMatches{color:var(--at-sub);font-size:14px;text-align:center;padding:20px}
-body.atlas.fns-nav-pinned{--at-nav:234px}
+body.atlas.fns-nav-pinned{--at-nav:calc(var(--at-nav-panel) + 18px)}
 body.atlas:not(.fns-phone) #hub{left:var(--at-nav)}
 body.atlas:not(.fns-phone) #hubTop{
  display:flex;align-items:center;gap:10px;flex-shrink:0;text-align:start;padding:12px var(--at-pad);
@@ -230,8 +232,21 @@ body.atlas:not(.fns-phone).fns-nav-pinned #fnsNavigator{
 body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){
  position:absolute;inset:6px auto 0 0;width:8px;display:none
 }
+/* The wide rail is sampled by pointer coordinates, not hit-testing, so
+   navigating the left edge does not intercept a drag or text selection. */
+body.atlas:not(.fns-phone) #navRail{width:var(--at-nav-edge);pointer-events:none}
 @media(any-hover:hover) and (any-pointer:fine){
  body.atlas:not(.fns-phone) :is(#navRail,#atlasPaperEdge){display:block}
+ /* Keep clickable gallery content outside the trigger on narrow desktop. */
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned){
+  --at-nav-gutter:max(var(--at-pad), var(--at-nav-edge) + 4px)
+ }
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned) :is(#atlasRow,#hub:not(.fm-map) #hubCards,#fnsNotes){
+  padding-inline-start:var(--at-nav-gutter)
+ }
+ body.atlas:not(.fns-phone):not(.fns-nav-pinned) #fnsNotesTitle{
+  margin-inline-start:max(0px,64px - var(--at-nav-gutter))
+ }
 }
 body.atlas:not(.fns-phone) :is(#navToggle,#atlasPaperToggle){
  border-radius:var(--at-radius);background:transparent;border-color:transparent;
@@ -245,13 +260,15 @@ body.atlas:not(.fns-phone) :is(#fnsNavigator,#nfTplPanel,#nfTop) button:focus-vi
  outline:2px solid var(--at-sun);outline-offset:1px
 }
 body.atlas:not(.fns-phone) #navPanel{
- position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:8px;
- padding:13px;width:222px;max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
- overflow:auto;overscroll-behavior:contain;border:1px solid var(--at-border);border-radius:var(--at-radius);
- background:var(--at-panel);box-shadow:0 12px 44px #05080f60;
+ position:absolute;top:62px;left:8px;display:flex;flex-direction:column;gap:9px;
+ padding:12px;width:min(var(--at-nav-panel),calc(100vw - 16px));max-width:none;
+ max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);margin:0;
+ overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;
+ border:1px solid var(--at-border);border-radius:var(--at-radius);
+ background:var(--at-panel);color:var(--at-ink);box-shadow:0 12px 44px #05080f60
 }
 body.atlas:not(.fns-phone) #navPanel>*{flex-shrink:0}
-body.atlas.fns-nav-pinned #navPanel{border:0;box-shadow:none;background:transparent}
+body.atlas.fns-nav-pinned #navPanel{box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
  body.atlas:not(.fns-phone):not(.fns-nav-pinned) #navPanel,
  body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTplPanel{
@@ -266,6 +283,35 @@ body.atlas #navItems button{color:var(--at-ink);background:none;border-color:tra
 body.atlas #navItems button[aria-current=page]{background:var(--at-soft);border-color:transparent;color:var(--at-sun)}
 body.atlas #navPin{color:var(--at-sub);background:var(--at-raised);border-color:var(--at-border);min-height:37px;flex:none;margin:0}
 body.atlas #atlasNavBoards{border-top:1px solid var(--at-border);padding-top:8px;margin-top:8px}
+/* Desktop Extras: the same commands as the former Settings shortcuts. */
+body.atlas:not(.fns-phone) #navExtras{
+ min-width:0;padding:10px 0 3px;border-top:1px solid var(--at-border)
+}
+body.atlas:not(.fns-phone) #navExtrasTitle{
+ margin:0 0 8px;padding:0 2px;color:var(--at-ink);
+ font:650 calc(12px * var(--des-scale,1))/1.4 var(--at-font);text-transform:none;letter-spacing:0
+}
+body.atlas:not(.fns-phone) #navExtraActions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0
+}
+body.atlas:not(.fns-phone) #navExtraActions>button{
+ display:flex;align-items:center;justify-content:flex-start;gap:7px;
+ min-width:0;min-height:42px;padding:7px 9px;border:1px solid var(--at-border);
+ border-radius:var(--at-radius);background:var(--at-raised);color:var(--at-ink);cursor:pointer;
+ font:600 calc(12px * var(--des-scale,1))/1.3 var(--at-font);
+ text-align:start;white-space:normal;overflow-wrap:anywhere;--fns-icon-size:16px;--fns-icon-gap:0px
+}
+body.atlas:not(.fns-phone) #navExtraActions>button .nav-icon{line-height:1;flex:none}
+body.atlas:not(.fns-phone) #navExtraActions>button .nav-icon::before{vertical-align:middle}
+body.atlas:not(.fns-phone) #navPanel :is(#navItems,#navExtraActions,#atlasBoardItems)>button:is(:hover,:focus-visible){
+ background:var(--at-hover);border-color:var(--at-border)
+}
+body.atlas:not(.fns-phone) #navExtraActions>button[aria-current=page]{
+ color:var(--at-sun);background:var(--at-soft);border-color:var(--at-sun)
+}
+body.atlas:not(.fns-phone) #navPin[aria-pressed=true]{
+ color:var(--at-sun);background:var(--at-soft);border-color:var(--at-sun)
+}
 body.atlas #atlasBoardItems button{
  display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;
  font-size:12.5px;min-height:38px;padding-inline:9px;--fns-icon-size:17px

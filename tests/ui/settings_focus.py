@@ -16,19 +16,25 @@ def run(browser, html, size, host):
         keys = page.keyboard
         panel = page.get_by_role("region", name="Настройки")
         close = v("#atlasSettingsClose")
-        hub_button = v("#themeBtnHub")
-        hub_button.focus()
-        keys.press("Enter")
+        trigger = v("#navToggle")
+
+        def open_by_key(toggle_key="Enter"):
+            trigger.press(toggle_key)
+            expect(v("#navBoards")).to_be_focused()
+            v("#navSettings").press("Enter")
+            expect(v("#navPanel")).to_be_hidden()
+
+        open_by_key()
         expect(panel).to_be_visible()
         expect(close).to_be_focused()
         keys.press("Tab")
         expect(v("#fnsThemeLaunch")).to_be_focused()
         keys.press("Escape")
         expect(panel).to_be_hidden()
-        expect(hub_button).to_be_focused()
+        expect(trigger).to_be_focused()
 
         # Escape dismisses the active child dialog without closing Settings.
-        keys.press("Space")
+        open_by_key("Space")
         assistant = v("#fnsAssistantSettings")
         assistant.focus()
         keys.press("Enter")
@@ -40,26 +46,27 @@ def run(browser, html, size, host):
         close.focus()
         keys.press("Enter")
         expect(panel).to_be_hidden()
-        expect(hub_button).to_be_focused()
+        expect(trigger).to_be_focused()
 
         # An outside mouse click dismisses the drawer without stealing the
         # clicked control's focus.
-        keys.press("Enter")
+        open_by_key()
         expect(close).to_be_focused()
         search = v("#atlasSearch")
         search.click()
         expect(panel).to_be_hidden()
         expect(search).to_be_focused()
 
-        # Restore focus to the board's Settings shortcut, not the hidden hub.
-        page.evaluate("enterBoard(db.boards[0])")
-        board_button = v("#themeBtn")
-        board_button.focus()
-        keys.press("Space")
+        # On a board, the same menu must restore focus even though its former
+        # window Settings button is now hidden.
+        v(".bopen").first.press("Enter")
+        expect(v("#wrap")).to_be_visible()
+        expect(v("#themeBtn")).to_be_hidden()
+        open_by_key("Space")
         expect(close).to_be_focused()
         keys.press("Escape")
         expect(panel).to_be_hidden()
-        expect(board_button).to_be_focused()
+        expect(trigger).to_be_focused()
         assert not errors and not blocked, (errors, blocked)
         print(f"PASS {host} {size}: Settings entry, Tab, nested Escape, click-outside, focus restore")
     finally:

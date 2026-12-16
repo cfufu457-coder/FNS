@@ -30,7 +30,7 @@
   const navItems=make('div','navItems');
   const targets={};
   for(const [key,icon] of [['boards','grid'],['notes','notes'],['today','today'],['calendar','calendar'],['settings','settings']]){
-    const target=btn('nav'+key[0].toUpperCase()+key.slice(1),e=>{e.stopPropagation();open(key);});
+    const target=btn('nav'+key[0].toUpperCase()+key.slice(1),e=>{e.stopPropagation();open(key,e.currentTarget);});
     const glyph=make('span',null,'nav-icon'), label=make('span');
     window.fnsIcons.set(glyph,icon);glyph.setAttribute('aria-hidden','true');target.append(glyph,label);
     targets[key]={target,label};navItems.append(target);
@@ -110,11 +110,16 @@
   function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
   // The edge is only a shortcut. Buttons remain available for keyboard,
   // touch and pen; hovering must never steal a selection from the editor.
-  function sidePanel(edge,toggle,sheet,first,isPinned=()=>false){
-    const areas=[toggle,edge,sheet];
+  function sidePanel(edge,toggle,sheet,first,isPinned=()=>false,passiveEdge=false){
+    const areas=passiveEdge?[toggle,sheet]:[toggle,edge,sheet];
     const inside=node=>node instanceof Node&&areas.some(area=>area.contains(node));
-    const underPointer=()=>areas.some(area=>area.matches(':hover'));
-    let closeTimer,mode=null,pointer='';
+    const underPointer=()=>overEdge||areas.some(area=>area.matches(':hover'));
+    let closeTimer,mode=null,pointer='',overEdge=false;
+    const mayHover=e=>e.pointerType==='mouse'&&!e.buttons&&hover.matches&&!document.body.classList.contains('fns-phone');
+    function enter(){
+      clearTimeout(closeTimer);
+      if(!mode&&visible()&&!obscured())show('hover');
+    }
     function show(source){
       clearTimeout(closeTimer);
       mode=isPinned()?'pinned':source;
@@ -138,9 +143,7 @@
     }
     for(const area of areas){
       area.addEventListener('pointerenter',e=>{
-        if(e.pointerType!=='mouse'||e.buttons||!hover.matches||document.body.classList.contains('fns-phone'))return;
-        clearTimeout(closeTimer);
-        if(!mode&&visible()&&!obscured())show('hover');
+        if(mayHover(e))enter();
       });
       area.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave();});
       area.addEventListener('pointerdown',e=>{
@@ -153,6 +156,29 @@
       area.addEventListener('keydown',()=>{if(area===sheet&&mode&&!isPinned())mode='keyboard';});
       area.addEventListener('focusout',e=>{
         if(mode==='keyboard'&&!inside(e.relatedTarget))leave();
+      });
+    }
+    if(passiveEdge){
+      // A wide, transparent hit target would swallow canvas clicks, wheel and
+      // pen input. Treat the strip as geometry, not an interactive overlay.
+      const interactive='button,input,textarea,select,a,[contenteditable=true],[role=button],.note,.bcard,#wrap.sketch-engaged';
+      function exitEdge(){
+        if(overEdge){overEdge=false;leave();}
+      }
+      document.addEventListener('pointermove',e=>{
+        if(e.clientX>=64||!mayHover(e)||edge.closest('[hidden]')||
+            e.target.closest?.(interactive)){exitEdge();return;}
+        const r=edge.getBoundingClientRect();
+        const hit=e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom;
+        if(!hit){exitEdge();return;}
+        if(!overEdge){overEdge=true;enter();}
+      },{capture:true,passive:true});
+      document.documentElement.addEventListener('pointerleave',e=>{
+        if(e.pointerType==='mouse'){overEdge=false;leave();}
+      });
+      window.addEventListener('blur',()=>{
+        overEdge=false;
+        if(mode==='hover'||mode==='mouse')close();
       });
     }
     toggle.addEventListener('click',e=>{
@@ -169,10 +195,10 @@
     return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
   }
   function obscured(){
-    return document.querySelector('dialog[open]')||themePanel.classList.contains('show')||
+    return document.querySelector('dialog[open]')||langPick.classList.contains('show')||themePanel.classList.contains('show')||
       cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
   }
-  const main=sidePanel(rail,burger,panel,firstItem,pinned);
+  const main=sidePanel(rail,burger,panel,firstItem,pinned,true);
   function setupPaper(){
     if(paper||window.fnsMobileEditor||document.body.classList.contains('fns-phone'))return;
     const edge=make('span','atlasPaperEdge'),toggle=make('button','atlasPaperToggle','atlas-button');
@@ -201,7 +227,7 @@
     if(obscured())return false;
     if(focusNote)return !!paper?.close(true);
     if(main.close(true))return true;
-    if(route==='notes'){leaveNotes(true);return true;}
+    if(route==='notes'){leaveNotes(true);burger.focus({preventScroll:true});return true;}
     return false;
   }
   function didOpen(value){
@@ -263,7 +289,7 @@
     }
     didOpen('boards');
   }
-  function open(key){
+  function open(key,origin=document.activeElement){
     if(!visible()||!Object.hasOwn(targets,key))return false;
     if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
         (key==='calendar'&&!permitted('showCalendar')))return false;
@@ -273,7 +299,8 @@
     }
     if(focusNote)closeNoteFocus(true);
     if(key!=='settings')themePanel.classList.remove('show');
-    main.close();
+    main.close(true);
+    const returnTo=panel.contains(origin)&&!pinned()?burger:origin;
     if(key==='notes'){showNotes();return true;}
     if(key==='boards'){
       const wasNotes=route==='notes';
@@ -283,15 +310,15 @@
       return true;
     }
     if(key==='settings'){
-      if(!themePanel.classList.contains('show'))toggleTheme();
+      if(!themePanel.classList.contains('show'))toggleTheme(origin);
       void loadAutostart();didOpen(key);return true;
     }
     if(key==='calendar'){
-      document.getElementById(state.id?'planner-launch-toolbar':'planner-launch-hubBtns')?.click();
+      window.fnsPlanner?.openCalendar(returnTo);
       didOpen(key);return true;
     }
     if(key==='today'&&typeof window.fnsDaily?.open==='function'){
-      window.fnsDaily.open();didOpen(key);return true;
+      window.fnsDaily.open(undefined,returnTo);didOpen(key);return true;
     }
     return false;
   }

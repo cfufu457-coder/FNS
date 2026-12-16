@@ -72,11 +72,25 @@
     const row=el('div','atlasRow');
     row.append(title,total,field,modes);
     const brand=by('hubTitle');
-    top.prepend(brand,deskBrowser,by('themeBtnHub'));
+    top.prepend(brand,deskBrowser);
+    // Keep platform hooks attached to the original controls, but desktop
+    // Settings now has one visible entry point in the side tray.
+    by('themeBtnHub').hidden=true;
+    by('themeBtn').hidden=true;
     top.after(row,noResults);
     actions.append(hubLinkBtn,importer,create);
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
+    const trayExtras=el('section','navExtras');
+    const trayHeading=useText(el('div','navExtrasTitle'),6);
+    trayHeading.setAttribute('role','heading');
+    trayHeading.setAttribute('aria-level','3');
+    trayExtras.setAttribute('aria-labelledby',trayHeading.id);
+    const trayActions=el('div','navExtraActions');
+    // Move the existing dispatchers instead of creating parallel controls.
+    for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
+    trayExtras.append(trayHeading,trayActions);
+    by('navPin').before(trayExtras);
     menu.append(navList);
     // The full navigation already contains Boards, Browser and Settings.
     // Avoid a second persistent column of the same actions.
@@ -139,7 +153,8 @@
     shortcuts.append(target);
   }
   const quick=button('atlasQuick','note',17,()=>{
-    themePanel.classList.remove('show');by('quickNoteHub')?.click();
+    closeTheme(true);
+    window.fnsShortcuts?.openQuickNote(phone?by('quickNoteHub'):document.activeElement);
   });
   shortcuts.append(quick);
   const moreSettings=el('details','atlasSettings');

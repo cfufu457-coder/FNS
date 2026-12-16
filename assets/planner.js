@@ -722,6 +722,7 @@
     return true;
   });
   Object.defineProperty(window,'fnsPlanner',{value:Object.freeze({
-    clean:core.clean,refresh,boot,afterSave,remindersForSave,isOpen,jumpTo
+    clean:core.clean,refresh,boot,afterSave,remindersForSave,isOpen,jumpTo,
+    openCalendar:trigger=>open('calendar',trigger)
   })});
 })();

@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from atlas_ui import open_tray
 from studio import mount, take
 
 
@@ -21,14 +22,22 @@ def check_desktop(browser, html, kind, width, shots):
         assert get("#hub").bounding_box()["x"] == 0
         assert get("#navToggle").bounding_box()["x"] + 44 <= get("#hubTitle").bounding_box()["x"]
         expect(get("#atlasRail")).to_have_count(0)
+        expect(get("#themeBtnHub")).to_be_hidden()
+        expect(get("#themeBtn")).to_be_hidden()
+        expect(get("#navRail")).to_have_css("pointer-events", "none")
         page.wait_for_function("() => document.querySelector('.atlas-preview canvas').width > 1")
         take(page, shots, tag + "boards")
         gallery = get(".bcard").first.bounding_box()
         get("#atlasSearch").focus()
-        page.mouse.move(2, 300)
+        page.mouse.move(32, 500)
         expect(get("#navPanel")).to_be_visible()
         expect(get("#atlasSearch")).to_be_focused()
         get("#navSettings").hover()
+        expect(get("#navExtrasTitle")).to_have_text("Дополнения")
+        expect(get("#navExtraActions > button")).to_have_count(4)
+        expect(get("#navItems #fnsOpenBrowser")).to_be_visible()
+        expect(get("#atlasBoardItems > button")).to_have_count(2)
+        assert get("#navPanel").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
         page.wait_for_timeout(280)
         expect(get("#navPanel")).to_be_visible()
         assert get(".bcard").first.bounding_box() == gallery
@@ -68,7 +77,14 @@ def check_desktop(browser, html, kind, width, shots):
         get(".bopen").first.click()
         expect(get("#wrap")).to_be_visible()
         canvas = get("#wrap").bounding_box()
-        page.mouse.move(1, 200)
+        # A drag started on the canvas is not a request for the menu when it
+        # crosses the strip. A subsequent ordinary move still reveals it.
+        page.mouse.move(width - 30, 200)
+        page.mouse.down()
+        page.mouse.move(32, 200)
+        page.mouse.up()
+        expect(get("#navPanel")).to_be_hidden()
+        page.mouse.move(33, 201)
         expect(get("#navPanel")).to_be_visible()
         assert get("#wrap").bounding_box() == canvas
         page.mouse.move(width - 30, 310)
@@ -112,7 +128,44 @@ def check_desktop(browser, html, kind, width, shots):
         assert page.evaluate("state.links.length === 1 && db.boardLinks.length === 1")
         assert not page.evaluate("qaRequests.some(q => q.cmd === 'openBrowser')")
         assert not errors and not blocked, (errors, blocked)
-        print("PASS", tag, "edge/keyboard, stable canvas, pin, drawer, selection", flush=True)
+        print("PASS", tag, "wide passive edge/keyboard, stable canvas, pin, drawer, selection", flush=True)
+    finally:
+        page.context.close()
+
+
+def check_extras(browser, html, kind, width):
+    page, errors, blocked = mount(browser, (width, 640), kind, html)
+    get = page.locator
+    try:
+        # Keyboard activation survives nested dialogs and restores the visible
+        # menu launcher without reopening it on focus.
+        for button, dialog, field in [
+            ("navToday", "fnsDailyDialog", ".daily-close"),
+            ("navCalendar", "fnsPlannerDialog", ".planner-close"),
+            ("quickNoteNav", "fnsQuickNote", "#quickText"),
+        ]:
+            open_tray(page)
+            get("#" + button).press("Enter")
+            expect(get("#" + dialog)).to_be_visible()
+            expect(get(field)).to_be_focused()
+            expect(get("#navPanel")).to_be_hidden()
+            page.keyboard.press("Escape")
+            expect(get("#" + dialog)).to_be_hidden()
+            expect(get("#navToggle")).to_be_focused()
+        open_tray(page)
+        get("#navNotes").press("Enter")
+        expect(get("#fnsNotes")).to_be_visible()
+        expect(get("#navPanel")).to_be_hidden()
+        page.keyboard.press("Escape")
+        expect(get("#fnsNotes")).to_be_hidden()
+        expect(get("#navToggle")).to_be_focused()
+        open_tray(page)
+        get("#fnsOpenBrowser").press("Enter")
+        expect(get("#navPanel")).to_be_hidden()
+        page.wait_for_function("() => qaRequests.filter(q=>q.cmd==='openBrowser').length===1")
+        assert page.evaluate("qaRequests.find(q=>q.cmd==='openBrowser').data === undefined")
+        assert not errors and not blocked, (errors, blocked)
+        print("PASS", kind, width, "extras actions, safe native browser launch, focus restore", flush=True)
     finally:
         page.context.close()
 
@@ -124,6 +177,12 @@ def check_touch(browser, html, kind):
     try:
         get("#navToggle").tap()
         expect(get("#navPanel")).to_be_visible()
+        if android:
+            expect(get("#navExtras")).to_have_count(0)
+            expect(get("#themeBtnHub")).to_be_visible()
+        else:
+            expect(get("#navExtras")).to_be_visible()
+            expect(get("#navRail")).to_be_hidden()
         get("#fmCloseMenu" if android else "#navToggle").tap()
         expect(get("#navPanel")).to_be_hidden()
         get(".bopen").first.tap()
@@ -155,5 +214,6 @@ if __name__ == "__main__":
         with pw.chromium.launch(executable_path=os.environ.get("CHROMIUM")) as browser:
             for platform, size in [("windows", 1366), ("linux", 900), ("windows", 561)]:
                 check_desktop(browser, html, platform, size, opt.shots)
+                check_extras(browser, html, platform, size)
             for platform in ["windows", "android"]:
                 check_touch(browser, html, platform)
