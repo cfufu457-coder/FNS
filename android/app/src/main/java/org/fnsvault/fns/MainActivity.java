@@ -130,10 +130,18 @@ public class MainActivity extends Activity {
     private void installInsets() {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
+            if (Build.VERSION.SDK_INT < 35) {
+                // In edge-to-edge mode our root paints the inset gutters.
+                // Preserve the contrast scrim drawn by WorkspaceGlass.
+                getWindow().setStatusBarColor(Color.TRANSPARENT);
+                getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            }
             frame.setOnApplyWindowInsetsListener((v, wi) -> {
-                Insets bars = wi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                Insets keyboard = wi.getInsets(WindowInsets.Type.ime());
-                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, keyboard.bottom));
+                Insets safe = wi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime());
+                if (v.getPaddingLeft() != safe.left || v.getPaddingTop() != safe.top
+                        || v.getPaddingRight() != safe.right || v.getPaddingBottom() != safe.bottom)
+                    v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
                 return WindowInsets.CONSUMED;
             });
             android.view.WindowInsetsController controller = getWindow().getInsetsController();

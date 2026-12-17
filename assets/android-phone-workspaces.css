@@ -1,0 +1,119 @@
+/* Android-only workspaces: the app supplies safe-area padding at the native root. */
+body.atlas.fns-pocket #noteFocus.pocket #nfTop {
+  padding:6px clamp(8px,2.7vw,16px);
+  background:var(--at-base);
+  border-bottom:1px solid var(--at-border);
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop button {
+  background:var(--at-raised);color:var(--at-ink);border-color:var(--at-border);
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfStats {color:var(--at-sub)}
+body.atlas.fns-pocket #noteFocus.pocket #nfScroll {padding:8px clamp(8px,2.7vw,16px) 2px}
+body.atlas.fns-pocket #noteFocus.pocket #nfPaper {
+  width:min(100%,760px);margin-inline:auto;
+  padding-inline:clamp(12px,4.7vw,28px);
+  border-radius:14px;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfDock {
+  padding-block:4px;
+  background:var(--at-panel);
+  border-top:1px solid var(--at-border);
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfDock button {color:var(--at-ink)}
+body.atlas.fns-pocket #noteFocus.pocket #nfDock #nfFold {background:var(--at-raised);border-color:var(--at-border)}
+body.atlas.fns-pocket #noteFocus.pocket #nfTools {background:var(--at-panel);border-color:var(--at-border)}
+body.atlas.fns-pocket #noteFocus.pocket.nf-short #nfScroll {padding-block:3px 1px}
+body.atlas.fns-pocket #noteFocus.pocket.nf-short #nfDock {padding-block:0}
+
+body.atlas.fns-pocket #fnsNoteDrawDialog[open] {
+  position:fixed;inset:0;
+  box-sizing:border-box;width:100%;height:100%;
+  max-width:none;max-height:none;margin:0;
+  padding:0 clamp(8px,3vw,16px);
+  border:none;border-radius:0;box-shadow:none;
+  grid-template-rows:auto auto auto minmax(min-content,1fr) auto auto;
+  align-content:start;gap:7px;
+  background:var(--at-base);
+}
+body.atlas.fns-pocket #fnsNoteDrawDialog :is(header,footer) {
+  position:sticky;z-index:2;padding:5px 0;background:var(--at-base);
+}
+body.atlas.fns-pocket #fnsNoteDrawDialog header {
+  top:0;border-bottom:1px solid var(--at-border);
+}
+body.atlas.fns-pocket #fnsNoteDrawDialog footer {
+  bottom:0;border-top:1px solid var(--at-border);
+}
+body.atlas.fns-pocket #fnsNoteDrawDialog :is(button,input[type=color],select,summary) {
+  min-height:46px;
+}
+body.atlas.fns-pocket #fnsNoteDrawTools {
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  padding:2px 2px 4px;scroll-padding-inline:6px;
+  scrollbar-width:thin;overscroll-behavior-x:contain;
+}
+body.atlas.fns-pocket #fnsNoteDrawTools > * {flex:none}
+body.atlas.fns-pocket #fnsNoteDrawStage {
+  align-self:center;
+  width:min(100%, 680px, max(182px, calc((var(--fns-view-height,100dvh) - 245px) * 1.6)));
+  max-width:100%;
+}
+body.atlas.fns-pocket #fnsNoteDrawDialog p {font-size:clamp(11px,3.2vw,14px)}
+body.atlas.fns-pocket #fnsNoteDrawDialog footer button {min-width:48%}
+@media (orientation:landscape) and (max-height:520px) {
+  body.atlas.fns-pocket #fnsNoteDrawStage {
+    width:min(100%,440px,max(240px,calc((var(--fns-view-height,100dvh) - 150px) * 1.6)));
+  }
+}
+
+body.atlas.fns-pocket #noteFocus.pocket #fnsPresentation {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+}
+body.atlas.fns-pocket #fnsPresentation .ps-sidebar {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  border-inline-end:0;border-bottom:1px solid var(--ps-line);
+  padding:6px clamp(8px,3vw,16px);gap:5px;
+}
+body.atlas.fns-pocket #fnsSlideList {
+  grid-column:1/-1;flex-direction:row;gap:6px;max-width:100%;padding-bottom:4px;
+}
+body.atlas.fns-pocket #fnsSlideList>li {width:clamp(136px,42vw,210px)}
+body.atlas.fns-pocket #fnsSlideList .ps-tile {min-height:48px}
+body.atlas.fns-pocket #fnsPresentation .ps-stage-scroll {padding:10px clamp(8px,3vw,24px)}
+body.atlas.fns-pocket #fnsPresentation #fnsSlideCard {border-radius:14px}
+body.atlas.fns-pocket #fnsPresentation .ps-toolbar .ps-control {min-width:46px;min-height:46px}
+body.atlas.fns-pocket #fnsPresentation :is(input[type=text],textarea) {font-size:16px}
+
+/* Explicit two-row editor header: secondary actions never create tiny implicit
+   grid columns on a narrow phone, and the note title gets the remaining space. */
+body.atlas.fns-pocket #noteFocus.pocket #nfTop {
+  grid-template-columns:44px minmax(0,1fr) repeat(4,44px);
+  grid-template-rows:44px 44px;
+  gap:4px;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > button {
+  width:44px;height:44px;min-width:44px;min-height:44px;
+  padding:0;margin:0;border-radius:12px;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #nfBack {grid-area:1/1}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #nfTitle {
+  grid-area:1/2/2/5;align-self:center;line-height:1.28;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #nfStats {
+  grid-area:1/5;align-self:center;padding:0;
+  white-space:normal;line-height:1.15;text-align:end;overflow-wrap:anywhere;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #fnsNoteEditorMode {
+  grid-area:2/1/3/4;max-width:198px;height:44px;min-height:44px;padding-inline:9px;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > :is(#planner-launch-nfTop,#fnsNoteCardColorEditor) {
+  grid-area:2/4;
+}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #fnsDocNote {grid-area:2/5}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #fnsCfufixHelpNote {grid-area:1/6}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > #fnsNoteTransferExport {grid-area:2/6}
+body.atlas.fns-pocket #noteFocus.pocket #nfTop > :is(#fnsCfufixHelpNote,#fnsNoteTransferExport) {
+  --nf-icon:var(--fns-glyph);
+}
+body.atlas.fns-pocket #noteFocus.pocket.nf-short #nfTop {padding-block:3px}

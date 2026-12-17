@@ -159,7 +159,10 @@ final class WorkspaceGlass extends FrameLayout {
         if (!state.enabled) return;
         // Keep system icons readable on light wallpapers. Never tint
         // the board itself; its opacity and colours belong to the editor.
-        canvas.drawRect(0, 0, getWidth(), getPaddingTop(), bar);
-        canvas.drawRect(0, getHeight() - getPaddingBottom(), getWidth(), getHeight(), bar);
+        int top = getPaddingTop(), bottom = Math.max(top, getHeight() - getPaddingBottom());
+        canvas.drawRect(0, 0, getWidth(), top, bar);
+        canvas.drawRect(0, bottom, getWidth(), getHeight(), bar);
+        canvas.drawRect(0, top, getPaddingLeft(), bottom, bar);
+        canvas.drawRect(getWidth() - getPaddingRight(), top, getWidth(), bottom, bar);
     }
 }

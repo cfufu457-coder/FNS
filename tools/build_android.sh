@@ -14,23 +14,41 @@ OUT="$(cd "$OUT" && pwd)"
 export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 test -x "$BT/aapt2"
 test -f "$SDK"
+BASE_APK="${FNS_ANDROID_REUSE_38_CORE:-}"
 if [[ "${FNS_ANDROID_JAVA_ONLY:-}" != 1 ]]; then
-  : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to an official Android NDK r28 or newer}"
-  NDK="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/${FNS_NDK_HOST:-linux-x86_64}/bin"
   for cmd in d8 zipalign apksigner; do test -x "$BT/$cmd"; done
-  for cmd in aarch64-linux-android24-clang x86_64-linux-android24-clang llvm-ar; do test -x "$NDK/$cmd"; done
+  if [[ -n "$BASE_APK" ]]; then
+    # The phone preview changes UI/Java only. Pin the original published APK
+    # and disallow reusing its native code if the corresponding Rust inputs changed.
+    [[ "${FNS_ANDROID_PHONE_PREVIEW:-}" == 1 ]]
+    BASE="ec44bf5c5f04413d4a3b59b578119c333a41ff01"
+    test -z "$(git status --porcelain --untracked-files=all -- src Cargo.lock Cargo.toml build.rs)"
+    git diff --quiet "$BASE" -- src Cargo.lock Cargo.toml build.rs
+    printf '%s  %s\n' 91202d5fec75592e111c1ac079650306ae1f1242e088c947fec8024f4dad1d7f "$BASE_APK" | sha256sum --check --status
+    "$BT/apksigner" verify "$BASE_APK"
+  else
+    : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to an official Android NDK r28 or newer}"
+    NDK="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/${FNS_NDK_HOST:-linux-x86_64}/bin"
+    for cmd in aarch64-linux-android24-clang x86_64-linux-android24-clang llvm-ar; do test -x "$NDK/$cmd"; done
+  fi
 fi
 
 WORK="$(mktemp -d "$OUT/.build.XXXXXXXX")"
 trap 'rm -rf -- "$WORK"' EXIT
 SRC="$PROJ/android/app/src/main"
 mkdir -p "$WORK"/{gen,classes,dex,assetroot,apkroot}
-cp "$PROJ/assets/index.html" "$WORK/assetroot/"
+python3 "$PROJ/tools/render_ui.py" --android --output "$WORK/assetroot/index.html"
 cp -a "$PROJ/licenses" "$WORK/assetroot/"
 MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
-if [[ "${FNS_ANDROID_TOUR_PREVIEW:-}" == 1 ]]; then
+if [[ "${FNS_ANDROID_PHONE_PREVIEW:-}" == 1 ]]; then
+  # The old signing key is not available; never replace the existing workspace.
+  sed 's/android:label="@string\/app_name"/android:label="FNS Phone Preview"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  MANIFEST="$WORK/AndroidManifest.xml"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.public39phonepreview --custom-package org.fnsvault.fns --version-code 30900 --version-name 3.9.0 --replace-version)
+  NAME="FNS-3.9.0-Android-Preview"
+elif [[ "${FNS_ANDROID_TOUR_PREVIEW:-}" == 1 ]]; then
   # Different package and data directory: keep older installs untouched.
   sed 's/android:label="@string\/app_name"/android:label="FNS Tour Preview"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
   MANIFEST="$WORK/AndroidManifest.xml"
@@ -83,20 +101,24 @@ mapfile -d '' -t classfiles < <(find "$WORK/classes" -name '*.class' -print0)
 "$BT/d8" --release --min-api 24 --lib "$SDK" --output "$WORK/dex" "${classfiles[@]}"
 cp "$WORK/dex/classes.dex" "$WORK/apkroot/"
 
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/aarch64-linux-android24-clang"
-export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK/x86_64-linux-android24-clang"
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
-export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
-export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
-export CC_x86_64_linux_android="$CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"
-export AR_aarch64_linux_android="$NDK/llvm-ar"
-export AR_x86_64_linux_android="$NDK/llvm-ar"
-for pair in "aarch64-linux-android:arm64-v8a" "x86_64-linux-android:x86_64"; do
-  target="${pair%%:*}"; abi="${pair#*:}"
-  cargo build --locked --release --lib --features android-jni --target "$target"
-  mkdir -p "$WORK/apkroot/lib/$abi"
-  cp "$CARGO_TARGET_DIR/$target/release/libfns_native.so" "$WORK/apkroot/lib/$abi/"
-done
+if [[ -n "$BASE_APK" ]]; then
+  unzip -q "$BASE_APK" lib/arm64-v8a/libfns_native.so lib/x86_64/libfns_native.so -d "$WORK/apkroot"
+else
+  export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/aarch64-linux-android24-clang"
+  export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$NDK/x86_64-linux-android24-clang"
+  export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
+  export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
+  export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+  export CC_x86_64_linux_android="$CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"
+  export AR_aarch64_linux_android="$NDK/llvm-ar"
+  export AR_x86_64_linux_android="$NDK/llvm-ar"
+  for pair in "aarch64-linux-android:arm64-v8a" "x86_64-linux-android:x86_64"; do
+    target="${pair%%:*}"; abi="${pair#*:}"
+    cargo build --locked --release --lib --features android-jni --target "$target"
+    mkdir -p "$WORK/apkroot/lib/$abi"
+    cp "$CARGO_TARGET_DIR/$target/release/libfns_native.so" "$WORK/apkroot/lib/$abi/"
+  done
+fi
 cp "$WORK/resources.apk" "$WORK/unaligned.apk"
 (cd "$WORK/apkroot" && zip -q -0 -r "$WORK/unaligned.apk" classes.dex lib)
 "$BT/zipalign" -f -P 16 4 "$WORK/unaligned.apk" "$WORK/aligned.apk"

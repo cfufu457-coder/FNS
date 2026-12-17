@@ -12,6 +12,7 @@ import re
 import struct
 import subprocess
 import zipfile
+from render_ui import build as build_ui
 
 
 def run(cmd):
@@ -41,10 +42,11 @@ def main():
     flavor.add_argument("--glass-preview", action="store_true")
     flavor.add_argument("--public-glass-preview", action="store_true")
     flavor.add_argument("--tour-preview", action="store_true")
+    flavor.add_argument("--phone-preview", action="store_true")
     args = parser.parse_args()
     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
     tools = sdk / "build-tools/35.0.0"
-    ui = Path(__file__).resolve().parents[1] / "assets/index.html"
+    ui = build_ui(android=True)
 
     badging = run([tools / "aapt2", "dump", "badging", args.apk])
     suffix = ".glasspreview" if args.glass_preview else ".studiopreview" if args.studio_preview else ".preview" if args.preview else ""
@@ -54,8 +56,12 @@ def main():
     if args.tour_preview:
         suffix = ".public38preview"
         assert "application-label:'FNS Tour Preview'" in badging
+    if args.phone_preview:
+        suffix = ".public39phonepreview"
+        assert "application-label:'FNS Phone Preview'" in badging
     pkg = "org.fnsvault.fns" + suffix
-    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='30800'.*versionName='3\.8\.0'", badging)
+    version_code, version = ("30900", "3.9.0") if args.phone_preview else ("30800", "3.8.0")
+    assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='{version_code}'.*versionName='{re.escape(version)}'", badging)
     if args.preview:
         assert "application-label:'FNS Preview'" in badging
     if args.studio_preview:
@@ -79,7 +85,7 @@ def main():
     assert f'="{pkg}:browser"' in browser or '=":browser"' in browser
     with zipfile.ZipFile(args.apk) as z:
         assert z.testzip() is None
-        assert z.read("assets/index.html") == ui.read_bytes()
+        assert z.read("assets/index.html") == ui
         dex = z.read("classes.dex")
         assert dex.startswith(b"dex\n")
         assert b"Lorg/fnsvault/fns/BrowserActivity;" in dex
@@ -94,7 +100,7 @@ def main():
         assert re.search(r"Verified using v2 scheme .*: true", sig)
         assert re.search(r"Verified using v3 scheme .*: true", sig)
         print(sig, end="")
-    print("UI SHA-256:", hashlib.sha256(ui.read_bytes()).hexdigest())
+    print("UI SHA-256:", hashlib.sha256(ui).hexdigest())
     print(args.apk.name, args.apk.stat().st_size, hashlib.sha256(args.apk.read_bytes()).hexdigest())
 
 

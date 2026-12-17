@@ -1,0 +1,253 @@
+/* Pocket is native-Android only. The existing atlas remains untouched on web and desktop. */
+html body.atlas.fns-pocket{
+ --p-base:var(--des-base,#11141a);
+ --p-panel:var(--des-panel,#1a1f29);
+ --p-raised:var(--des-card,#232a36);
+ --p-line:var(--des-border,#343e4f);
+ --p-text:var(--des-text,#eff3fc);
+ --p-muted:var(--des-muted,#aebad0);
+ --p-accent:var(--des-accent,#b5c8ff);
+ --p-on:var(--des-on,#19264b);
+ --p-tint:color-mix(in srgb,var(--p-accent) 15%,var(--p-panel));
+ --p-font:var(--des-font,system-ui,sans-serif);
+ --p-radius:var(--des-r,16px);
+ --at-base:var(--p-base);--at-panel:var(--p-panel);--at-raised:var(--p-raised);
+ --at-border:var(--p-line);--at-ink:var(--p-text);--at-sub:var(--p-muted);
+ --at-sun:var(--p-accent);--at-on:var(--p-on);--at-font:var(--p-font);
+ --fm-left:max(16px,env(safe-area-inset-left,0px));
+ --fm-right:max(16px,env(safe-area-inset-right,0px));
+ --fm-nav:calc(68px + var(--fm-bottom));
+}
+html body.atlas.fns-pocket :is(#hub,#fnsNotes){
+ color:var(--p-text);font-family:var(--p-font);
+ background:color-mix(in srgb,var(--p-base) 91%,transparent);
+}
+html:not([data-fns-design]) body.atlas.fns-pocket #bgGrad{
+ background:radial-gradient(ellipse at 92% 4%,#222c49 0%,transparent 62%),var(--p-base)
+}
+body.atlas.fns-pocket :is(#hub,#fnsNotes) [hidden],
+body.atlas.fns-pocket :is(#pocketBoardModes,#pocketNoteList)[hidden],
+body.atlas.fns-pocket #pocketNoteList [hidden]{display:none!important}
+body.atlas.fns-pocket #hubTop{
+ min-height:56px;padding:calc(4px + var(--fm-top)) 0 0;gap:8px;
+}
+body.atlas.fns-pocket #hubTop #hubTitle{
+ font:700 19px/1.2 var(--p-font);letter-spacing:.04em;
+}
+body.atlas.fns-pocket #hubTop #hubTitle::before{
+ width:25px;height:25px;transform:none;border-radius:8px;
+ background:
+   linear-gradient(var(--p-on),var(--p-on)) 49% 34%/11px 2px no-repeat,
+   linear-gradient(var(--p-on),var(--p-on)) 49% 52%/11px 2px no-repeat,
+   linear-gradient(var(--p-on),var(--p-on)) 42% 70%/7px 2px no-repeat,
+   var(--p-accent);
+}
+body.atlas.fns-pocket #hubTop #themeBtnHub{background:var(--p-panel);border-radius:50%}
+body.atlas.fns-pocket #fmHeading{min-height:44px;margin:12px 0 12px;gap:8px}
+body.atlas.fns-pocket :is(#fmTitle,#fnsNotesTitle){font:730 32px/1.14 var(--p-font);letter-spacing:-.7px}
+body.atlas.fns-pocket #fmHeading #newBoard,
+body.atlas.fns-pocket #fmBlank #newBoard{border-radius:14px;min-height:44px}
+body.atlas.fns-pocket #hub #fmFilter{gap:7px;margin-bottom:12px}
+body.atlas.fns-pocket #hub #fmFilter :is(#fmView,#atlasMobileLink){border-radius:14px}
+body.atlas.fns-pocket #hub #fmFilter #fmFind,
+body.atlas.fns-pocket #fnsNoteSearch{
+ border-radius:14px;border:1px solid var(--p-line);background:var(--p-panel);
+ color:var(--p-text);min-height:46px;font:500 15px/1.3 var(--p-font);
+}
+body.atlas.fns-pocket #fmFilterInput{font:inherit;color:inherit}
+body.atlas.fns-pocket #hub:not(.fm-map) #hubCards{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));
+ gap:8px;padding:1px 0 18px;
+}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard{
+ display:grid;grid-template-columns:42px minmax(0,1fr) 44px;
+ grid-template-areas:'cover name menu' 'cover info menu';align-items:center;text-align:start;
+ width:auto;min-height:70px;gap:2px 12px;padding:10px 5px 10px 12px;
+ border:1px solid var(--p-line);border-radius:var(--p-radius);background:var(--p-panel);box-shadow:none;
+}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .atlas-preview{display:none}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard h3{
+ grid-area:name;align-self:end;margin:0;padding:0;min-height:0;text-align:start;
+ color:var(--p-text);font:680 16px/1.2 var(--p-font);letter-spacing:0;
+}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .meta{
+ grid-area:info;align-self:start;padding:0;margin:0;gap:3px 6px;color:var(--p-muted)
+}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .meta::before,
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .meta::after{display:inline;font-size:12px}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .meta::after{content:attr(data-fm-date)}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .bopen{inset:0 49px 0 0;border-radius:var(--p-radius)}
+body.atlas.fns-pocket #hub:not(.fm-map) .bcard .bdel{
+ position:static;grid-area:menu;align-self:center;justify-self:end;width:44px;height:44px;
+ color:var(--p-muted);border:0;background:transparent;
+}
+body.atlas.fns-pocket #hub:not(.fm-map) .fm-cover{
+ display:grid;place-items:center;grid-area:cover;width:42px;height:42px;margin:0;border-radius:12px;
+ background:color-mix(in srgb,var(--fm-cover,var(--p-accent)) 17%,var(--p-panel));
+}
+body.atlas.fns-pocket #hub:not(.fm-map) .fm-cover i{display:none}
+body.atlas.fns-pocket #hub:not(.fm-map) .fm-cover::before{
+ content:"";width:20px;height:14px;border:2px solid var(--fm-cover,var(--p-accent));border-radius:4px;
+ box-shadow:inset 0 3px 0 color-mix(in srgb,var(--fm-cover,var(--p-accent)) 45%,transparent);
+}
+body.atlas.fns-pocket #hub.fm-empty #fmBlank .atlas-art{display:none}
+body.atlas.fns-pocket #hub.fm-empty #fmBlank{
+ justify-content:center;padding-block:10px 28px;background:transparent;
+}
+body.atlas.fns-pocket #fmBlank #fmImport{color:var(--p-muted)}
+html body.atlas.fns-phone.fns-pocket #fnsNavigator:not(.fm-board){
+ justify-content:space-evenly;gap:1px;
+ padding:4px max(5px,env(safe-area-inset-right,0px)) calc(5px + var(--fm-bottom)) max(5px,env(safe-area-inset-left,0px));
+ background:var(--p-panel);border-top:1px solid var(--p-line);
+}
+html body.atlas.fns-phone.fns-pocket #fnsNavigator:not(.fm-board) > :is(#fmNotes,#fmToday):not([hidden]){display:flex!important}
+html body.atlas.fns-phone.fns-pocket #fnsNavigator:not(.fm-board) > #quickNoteHub:not([hidden]){
+ display:grid!important;place-items:center;height:48px;min-height:48px;width:53px!important;
+ flex:none;margin-inline:4px;border-radius:16px;background:var(--p-accent);color:var(--p-on);
+ box-shadow:none;
+}
+body.atlas.fns-pocket #fnsNavigator > #fmBrowser{display:none!important}
+body.atlas.fns-pocket #fnsNavigator:not(.fm-board) .fm-tab{
+ min-width:0;min-height:54px;padding-inline:1px;gap:4px;
+ color:var(--p-muted);font:650 11px/1.1 var(--p-font);
+ text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+body.atlas.fns-pocket #fnsNavigator:not(.fm-board) .fm-tab::before{
+ width:22px;height:22px;background:currentColor;
+ -webkit-mask:var(--fm-symbol) center/contain no-repeat;mask:var(--fm-symbol) center/contain no-repeat;
+}
+body.atlas.fns-pocket #fnsNavigator:not(.fm-board) :is(.fm-tab[aria-current=page],#navToggle[aria-expanded=true]){
+ border-radius:13px;background:var(--p-tint);color:var(--p-accent)
+}
+body.atlas.fns-pocket #navPanel,body.atlas.fns-pocket #fmOptions{
+ background:var(--p-panel);border-color:var(--p-line);border-radius:24px 24px 0 0;
+}
+body.atlas.fns-pocket #navPanel>div[role=heading]{margin-bottom:3px}
+body.atlas.fns-pocket #fnsNavigator:not(.fm-board) #navPanel #navItems #navBoards{display:none}
+body.atlas.fns-pocket #fnsNotes{
+ padding-block:calc(18px + var(--fm-top)) calc(var(--fm-nav) + 10px);
+}
+body.atlas.fns-pocket #fnsNotes .fns-notes-sub{font-family:var(--p-font);font-size:14px;margin:6px 0 12px}
+body.atlas.fns-pocket .fns-note-group{margin-top:16px}
+body.atlas.fns-pocket .fns-note-stack{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,367px),1fr));gap:7px
+}
+body.atlas.fns-pocket .fns-note-preview{
+ min-height:72px;padding:10px 12px 10px 14px;gap:5px;text-align:start;
+ background:var(--p-panel);color:var(--p-text);border-color:var(--p-line);
+ border-radius:var(--p-radius);box-shadow:inset 3px 0 var(--note-mark);
+}
+body.atlas.fns-pocket .fns-note-preview .fns-preview-copy{
+ font-size:15px;line-height:1.35;-webkit-line-clamp:2;
+}
+body.atlas.fns-pocket .fns-note-preview .fns-preview-time{color:inherit;opacity:.8}
+body.atlas.fns-pocket.fns-nav-ready:not(.inhub) #toolbar{
+ grid-template-columns:44px minmax(0,1fr) 44px;
+ min-height:56px;padding-inline:max(7px,env(safe-area-inset-left,0px)) calc(50px + env(safe-area-inset-right,0px));
+ background:var(--p-panel);border-block-end-color:var(--p-line);
+}
+body.atlas.fns-pocket #toolbar #add{display:none!important}
+body.atlas.fns-pocket #toolbar #logo{
+ max-width:none;max-height:2.5em;font:720 17px/1.2 var(--p-font);
+}
+body.atlas.fns-pocket #toolbar :is(#home,#fmSearch){color:var(--p-muted)}
+body.atlas.fns-pocket #pocketBoardModes{
+ display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);flex:none;align-items:center;gap:7px;
+ min-height:61px;z-index:3;position:relative;
+ padding:6px var(--fm-right) 7px var(--fm-left);
+ background:var(--p-panel);border-bottom:1px solid var(--p-line);
+}
+body.atlas.fns-pocket #pocketBoardSwitcher{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;align-items:stretch;gap:1px;padding:2px;
+ border-radius:14px;background:var(--p-base);border:1px solid var(--p-line);
+}
+body.atlas.fns-pocket :is(#pocketBoardModes,#pocketNoteList) button{
+ font:650 13px/1.15 var(--p-font);color:var(--p-text);background:transparent;
+ border:0;border-radius:12px;min-height:44px;min-width:0;touch-action:manipulation;cursor:pointer;
+}
+body.atlas.fns-pocket #pocketBoardSwitcher button{
+ padding:4px clamp(4px,2.1vw,12px);display:inline-flex;align-items:center;justify-content:center;gap:4px;
+ white-space:normal;overflow-wrap:break-word;color:var(--p-muted);--fns-icon-size:16px;--fns-icon-gap:0px;
+}
+body.atlas.fns-pocket #pocketBoardSwitcher button[aria-pressed=true]{color:var(--p-accent);background:var(--p-tint)}
+body.atlas.fns-pocket #pocketBoardSwitcher button:disabled{opacity:.42;cursor:default}
+body.atlas.fns-pocket :is(#pocketBoardModes,#pocketNoteList) :is(#pocketAdd,#pocketEmptyAdd){
+ background:var(--p-accent);color:var(--p-on);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-width:44px;padding:4px clamp(7px,2.5vw,13px);--fns-icon-size:18px;--fns-icon-gap:0px;
+}
+body.atlas.fns-pocket #pocketAdd{justify-self:end;max-width:100%}
+body.atlas.fns-pocket #pocketBoardModes button:active,body.atlas.fns-pocket #pocketNoteList button:active{filter:brightness(.91)}
+body.atlas.fns-pocket.pocket-list-mode #wrap{
+ position:absolute;inset:117px 0 0;visibility:hidden;pointer-events:none;
+}
+body.atlas.fns-pocket.pocket-list-mode #zoomer{visibility:hidden!important;pointer-events:none}
+body.atlas.fns-pocket #pocketNoteList{
+ position:relative;z-index:2;flex:1;min-height:0;overflow:auto;touch-action:pan-y;
+ overscroll-behavior:contain;color:var(--p-text);background:color-mix(in srgb,var(--p-base) 90%,transparent);
+ padding:12px var(--fm-right) calc(20px + var(--fm-bottom)) var(--fm-left);
+}
+body.atlas.fns-pocket.focus-note :is(#pocketBoardModes,#pocketNoteList){pointer-events:none;visibility:hidden}
+body.atlas.fns-pocket #pocketNoteRows{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:8px;
+}
+body.atlas.fns-pocket #pocketNoteList .pocket-note-row{
+ display:flex;min-height:70px;align-items:center;gap:12px;text-align:start;
+ border:1px solid var(--p-line);border-radius:var(--p-radius);background:var(--p-panel);padding:10px 12px;
+}
+body.atlas.fns-pocket .pocket-note-motif{
+ display:grid;flex:0 0 42px;place-items:center;aspect-ratio:1;border-radius:12px;
+ background:color-mix(in srgb,var(--pocket-note-tone,var(--p-accent)) 20%,var(--p-panel));color:var(--p-text);
+ --fns-icon-size:21px;--fns-icon-gap:0px;
+}
+body.atlas.fns-pocket .pocket-note-content{min-width:0;display:grid;gap:4px}
+body.atlas.fns-pocket .pocket-note-content strong{font:690 16px/1.25 var(--p-font)}
+body.atlas.fns-pocket .pocket-note-content :is(strong,span,time){
+ min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+body.atlas.fns-pocket .pocket-note-content :is(span,time){font:500 12px/1.2 var(--p-font);color:var(--p-muted)}
+body.atlas.fns-pocket #pocketNoteEmpty{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+ text-align:center;min-height:min(100%,330px);margin:0 auto;padding:10px 2px;max-width:345px;
+}
+body.atlas.fns-pocket #pocketEmptyGraphic{
+ display:grid;place-items:center;width:66px;aspect-ratio:1;border-radius:22px;
+ color:var(--p-accent);background:var(--p-tint);--fns-icon-size:34px;--fns-icon-gap:0;
+}
+body.atlas.fns-pocket #pocketEmptyTitle{font:720 20px/1.2 var(--p-font);margin:4px 0 0}
+body.atlas.fns-pocket :is(#pocketEmptyCopy,#pocketNoteStatus){
+ font:500 14px/1.45 var(--p-font);color:var(--p-muted);margin:0 0 4px;text-align:center
+}
+body.atlas.fns-pocket #pocketNoteStatus{padding:24px 0}
+body.atlas.fns-pocket #pocketNoteList #pocketBoardMore{
+ display:block;margin:10px auto 0;padding:0 16px;background:var(--p-panel);border:1px solid var(--p-line)
+}
+@media(max-width:365px){
+ html body.atlas.fns-pocket{--fm-left:max(11px,env(safe-area-inset-left,0px));--fm-right:max(11px,env(safe-area-inset-right,0px))}
+ body.atlas.fns-pocket :is(#fmTitle,#fnsNotesTitle){font-size:28px}
+ body.atlas.fns-pocket #pocketBoardSwitcher button{--fns-icon-size:14px;padding-inline:3px;gap:3px;font-size:12px}
+ body.atlas.fns-pocket #pocketAdd{font-size:12px;padding-inline:6px;gap:4px}
+}
+@media(max-height:500px){
+ html body.atlas.fns-pocket{--fm-nav:calc(57px + var(--fm-bottom))}
+ body.atlas.fns-pocket #hubTop{min-height:45px;padding-top:var(--fm-top)}
+ body.atlas.fns-pocket #fmHeading{margin:2px 0 6px}
+ body.atlas.fns-pocket #hub #fmFilter{margin-bottom:6px}
+ body.atlas.fns-pocket #pocketNoteEmpty{min-height:0;padding:15px 0}
+ body.atlas.fns-pocket #pocketEmptyGraphic{display:none}
+}
+
+body.atlas.fns-pocket :is(#fnsCfufix,#fnsCfufixInvite){
+ color:var(--p-text);background:var(--p-panel);border-color:var(--p-line);
+ box-shadow:0 6px 24px #0005;
+}
+body.atlas.fns-pocket #fnsCfufix[data-phase=exit]{background:none;border-color:transparent;box-shadow:none}
+body.atlas.fns-pocket #fnsCfufixDismiss{width:44px;height:44px}
+/* A compact vector-like badge is only used when neither the user's sprite
+   nor the app's packaged artwork is available. */
+body.atlas.fns-pocket #fnsCfufix .pocket-guide-badge{
+ --pocket-guide-badge:radial-gradient(circle,var(--p-on) 0 2px,transparent 2.6px) 42% 45%/30% 26% no-repeat,
+                      radial-gradient(circle,var(--p-on) 0 2px,transparent 2.6px) 58% 45%/30% 26% no-repeat,
+                      linear-gradient(var(--p-on),var(--p-on)) center 57%/12px 2px no-repeat,
+                      radial-gradient(circle,var(--p-accent) 0 19px,transparent 20px);
+ background:var(--pocket-guide-badge);
+}

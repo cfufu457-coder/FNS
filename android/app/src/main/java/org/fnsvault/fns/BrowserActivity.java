@@ -77,6 +77,7 @@ public class BrowserActivity extends Activity {
     private TabHeader header;
     private FrameLayout content;
     private EditText address;
+    private boolean typing;
     private TextView security;
     private View empty;
     private Button note;
@@ -183,6 +184,7 @@ public class BrowserActivity extends Activity {
 
     private void buildShell() {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        typing = false;
         surface = new LinearLayout(this) {
             @Override protected void onMeasure(int width, int height) {
                 // In landscape an open keyboard can leave less than 200 dp.
@@ -190,10 +192,10 @@ public class BrowserActivity extends Activity {
                 if (controls != null && note != null && MeasureSpec.getMode(height) != MeasureSpec.UNSPECIFIED) {
                     int available = MeasureSpec.getSize(height) - getPaddingTop() - getPaddingBottom();
                     int usableWidth = MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight();
-                    header.compact = available < dp(435);
+                    header.compact = typing || available < dp(435);
                     fitControls(usableWidth);
                     controls.setVisibility(available < dp(260) ? GONE : VISIBLE);
-                    note.setVisibility(available < dp(usableWidth < dp(560) ? 375 : 260) ? GONE : VISIBLE);
+                    note.setVisibility(typing || available < dp(usableWidth < dp(560) ? 375 : 260) ? GONE : VISIBLE);
                 }
                 super.onMeasure(width, height);
             }
@@ -206,7 +208,7 @@ public class BrowserActivity extends Activity {
 
         LinearLayout search = row();
         search.setBackground(round(palette.panel, 16, palette.border));
-        search.setPadding(dp(12), dp(3), dp(3), dp(3));
+        search.setPaddingRelative(dp(12), dp(3), dp(3), dp(3));
         address = new EditText(this);
         address.setId(R.id.browser_address);
         address.setSaveEnabled(false); // Keep unsubmitted queries out of system state.
@@ -216,30 +218,30 @@ public class BrowserActivity extends Activity {
                 | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         address.setInputType(InputType.TYPE_CLASS_TEXT);
         address.setSelectAllOnFocus(true);
-        // Keep the provider name in the landing text and accessibility label.
-        String hint = getString(R.string.browser_address_hint).replace("DuckDuckGo", "").trim().replace("  ", " ");
-        String caption = hint.isEmpty() ? getString(R.string.browser_address_hint)
-                : Character.toUpperCase(hint.charAt(0)) + hint.substring(1);
-        address.setHint(caption);
-        address.addOnLayoutChangeListener((v, l, t, r, b, pl, pt, pr, pb) -> {
-            int room = r - l - address.getCompoundPaddingLeft() - address.getCompoundPaddingRight();
-            if (room <= 0) return;
-            String shown = address.getPaint().measureText(caption) <= room ? caption : caption.split(" ", 2)[0];
-            if (!shown.contentEquals(address.getHint())) address.setHint(shown);
-        });
+        // Provider name stays in the landing copy; the compact field uses
+        // a true localized prompt rather than changing words based on width.
+        address.setHint(R.string.browser_address_prompt);
+        address.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        address.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_LTR); // Keep URLs LTR without reversing RTL searches.
         address.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         address.setTextSize(16);
         address.setTextColor(palette.panelInk);
         address.setHintTextColor(palette.panelMuted);
         address.setBackground(null);
-        address.setPadding(0, 0, dp(4), 0);
+        address.setPaddingRelative(0, 0, dp(4), 0);
         address.setMinHeight(dp(48));
         address.setOnFocusChangeListener((v, focused) ->
                 search.setBackground(round(palette.panel, 16, focused ? palette.panelFocus : palette.border)));
         address.setOnEditorActionListener((v, action, event) -> {
-            boolean enter = event != null && event.getAction() == android.view.KeyEvent.ACTION_UP
-                    && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER;
-            if (action == EditorInfo.IME_ACTION_GO || enter) { submitAddress(); return true; }
+            if (event != null && (event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER
+                    || event.getKeyCode() == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                if (event.getAction() == android.view.KeyEvent.ACTION_UP && !event.isCanceled()) submitAddress();
+                return true; // Consume both halves. Never navigate twice on a hardware IME action.
+            }
+            if (event == null && (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE)) {
+                submitAddress();
+                return true;
+            }
             return false;
         });
         search.addView(address, new LinearLayout.LayoutParams(0, -2, 1));
@@ -257,6 +259,7 @@ public class BrowserActivity extends Activity {
         security.setMaxLines(1);
         // Show the domain suffix, not just the first few labels of long hosts.
         security.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        security.setTextDirection(View.TEXT_DIRECTION_LTR);
         security.setPadding(dp(12), dp(5), dp(12), dp(5));
         surface.addView(security, new LinearLayout.LayoutParams(-1, -2));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -369,7 +372,7 @@ public class BrowserActivity extends Activity {
             active.setHorizontallyScrolling(false);
             active.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             active.setBackground(round(palette.panel, 14, 0));
-            active.setPadding(dp(13), 0, dp(48), 0);
+            active.setPaddingRelative(dp(13), 0, dp(48), 0);
             active.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             active.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP);
             active.setTextColor(palette.panelInk);
@@ -396,7 +399,7 @@ public class BrowserActivity extends Activity {
             if (!fitsLabel(workspace, label, tab - dp(36))) label = getString(R.string.app_name);
             if (narrow || !fitsLabel(workspace, label, tab - dp(36))) label = "";
             if (!label.contentEquals(workspace.getText())) workspace.setText(label);
-            workspace.setPadding(label.isEmpty() ? (tab - dp(20))/2 : dp(7), 0, dp(2), 0);
+            workspace.setPaddingRelative(label.isEmpty() ? (tab - dp(20))/2 : dp(7), 0, dp(2), 0);
             size(workspace, tab, hit);
             size(close, hit, hit);
             active.setVisibility(singleRow ? GONE : VISIBLE);
@@ -427,12 +430,18 @@ public class BrowserActivity extends Activity {
             int w = right - left, hit = dp(48), side = singleRow ? dp(6) : dp(12);
             int y = singleRow ? dp(5) + (search.getMeasuredHeight() - hit) / 2 : dp(6);
             int tabEnd = side + workspace.getMeasuredWidth();
-            workspace.layout(side, y, tabEnd, y + hit);
-            if (!singleRow) active.layout(tabEnd + dp(6), y, w - side, y + hit);
-            close.layout(w - side - hit, y, w - side, y + hit);
+            place(workspace, side, y, tabEnd, y + hit, w);
+            if (!singleRow) place(active, tabEnd + dp(6), y, w - side, y + hit, w);
+            place(close, w - side - hit, y, w - side, y + hit, w);
             int x = singleRow ? tabEnd + dp(4) : side;
-            search.layout(x, getMeasuredHeight() - search.getMeasuredHeight(),
-                    x + search.getMeasuredWidth(), getMeasuredHeight());
+            place(search, x, getMeasuredHeight() - search.getMeasuredHeight(),
+                    x + search.getMeasuredWidth(), getMeasuredHeight(), w);
+        }
+
+        private void place(View child, int start, int top, int end, int bottom, int width) {
+            if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL)
+                child.layout(width - end, top, width - start, bottom);
+            else child.layout(start, top, end, bottom);
         }
     }
 
@@ -681,7 +690,8 @@ public class BrowserActivity extends Activity {
                     canvas.drawLine(1, -4, 8, -4, pen);
                     canvas.drawLine(8, -10, 8, -4, pen);
                 } else {
-                    if (id == R.id.browser_forward) canvas.scale(-1, 1);
+                    if ((id == R.id.browser_forward) != (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL))
+                        canvas.scale(-1, 1);
                     canvas.drawLine(-4, 0, 4, -8, pen);
                     canvas.drawLine(-4, 0, 4, 8, pen);
                 }
@@ -694,10 +704,21 @@ public class BrowserActivity extends Activity {
     private void installInsets() {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
+            if (Build.VERSION.SDK_INT < 35) {
+                // In edge-to-edge mode our root paints the inset gutters.
+                // Do not put dark icons over the Activity theme's dark bars.
+                getWindow().setStatusBarColor(Color.TRANSPARENT);
+                getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            }
             surface.setOnApplyWindowInsetsListener((view, inset) -> {
-                Insets bars = inset.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                Insets keyboard = inset.getInsets(WindowInsets.Type.ime());
-                view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, keyboard.bottom));
+                Insets safe = inset.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime());
+                boolean wasTyping = typing;
+                typing = inset.isVisible(WindowInsets.Type.ime());
+                if (view.getPaddingLeft() != safe.left || view.getPaddingTop() != safe.top
+                        || view.getPaddingRight() != safe.right || view.getPaddingBottom() != safe.bottom)
+                    view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                if (wasTyping != typing) view.requestLayout();
                 return WindowInsets.CONSUMED;
             });
             android.view.WindowInsetsController controller = getWindow().getInsetsController();

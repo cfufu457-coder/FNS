@@ -11,6 +11,7 @@
     <string name="browser_older_android">Отдельный профиль встроенного браузера доступен с Android 9. Можно воспользоваться системным браузером.</string>
     <string name="browser_open_system">Системный браузер</string>
     <string name="browser_address">Поиск DuckDuckGo или адрес</string>
+    <string name="browser_address_prompt">Поиск или адрес</string>
     <string name="browser_address_hint">Поиск DuckDuckGo или адрес</string>
     <string name="browser_close">Закрыть браузер и вернуться в FNS</string>
     <string name="browser_go">Найти или открыть адрес</string>

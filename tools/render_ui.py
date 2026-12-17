@@ -29,7 +29,7 @@ FEATURES = (
 )
 
 
-def build(partial=False):
+def build(partial=False, android=False):
     template = (ASSETS / "template.html").read_text(encoding="utf-8")
     for fragment in CORE + FEATURES:
         needle = "<!-- include:" + fragment + " -->"
@@ -55,6 +55,16 @@ def build(partial=False):
     if template.count("@FNS_MASCOT_CSS@") != 1:
         raise ValueError("Expected one mascot slot")
     template = template.replace("@FNS_MASCOT_CSS@", mascot_css)
+    if android:
+        for name, tag, closing in (
+            ("android-phone.css", "style", "</head>"),
+            ("android-phone-workspaces.css", "style", "</head>"),
+            ("android-phone.js", "script", "</body>"),
+        ):
+            fragment = (ASSETS / name).read_text(encoding="utf-8")
+            if template.count(closing) != 1 or not fragment.strip() or re.search(r"</(?:script|style)\b", fragment, re.I):
+                raise ValueError(f"Invalid Android fragment: {name}")
+            template = template.replace(closing, f"<{tag}>\n{fragment}\n</{tag}>\n{closing}")
     scripts = re.findall(r"<script>(.*?)</script>", template, flags=re.DOTALL)
     if not scripts or len(scripts) != template.count("<script") or "<!-- include:" in template:
         raise ValueError("Unexpected script tag or unexpanded include")
@@ -73,15 +83,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if checked-in index.html is stale")
     parser.add_argument("--partial", action="store_true", help="dev only: omit missing feature fragments")
+    parser.add_argument("--android", action="store_true", help="render the Android-only phone interface")
+    parser.add_argument("--output", type=Path, help="override output/check path")
     args = parser.parse_args()
+    if args.android and args.output is None:
+        parser.error("--android requires --output to avoid replacing the desktop renderer")
     if args.check and args.partial:
         parser.error("--check requires all fragments")
-    page = build(args.partial)
+    page = build(args.partial, args.android)
+    output = args.output or OUT
     if args.check:
-        if not OUT.exists() or OUT.read_bytes() != page:
+        if not output.exists() or output.read_bytes() != page:
             sys.exit("Stale assets/index.html. Run python3 tools/render_ui.py")
     else:
-        OUT.write_bytes(page)
+        output.write_bytes(page)
     print(f"index.html: {len(page)} bytes; SHA256: {hashlib.sha256(page).hexdigest()}")
 
 
