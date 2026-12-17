@@ -1,6 +1,6 @@
 //! Windows x64 desktop host. COM objects and window state stay on the single
 //! apartment thread. No WebView callback opens a nested modal message pump.
-use crate::desktop_window::{Close, WindowsSurface, attempt, fit, glass_status};
+use crate::desktop_window::{Close, WindowsSurface, attempt, desktop_status, fit, glass_status};
 use crate::{Action, App, HTML, browser_win, data_root, event, loader, win_clipboard, win_fonts};
 use std::{
     cell::{Cell, RefCell},
@@ -30,7 +30,7 @@ use windows::{
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
-            Controls::Dialogs::*,
+            Controls::{Dialogs::*, MARGINS},
             HiDpi::*,
             Shell::{SHCreateMemStream, ShellExecuteW},
             WindowsAndMessaging::*,
@@ -60,6 +60,9 @@ struct Host {
     actions: RefCell<VecDeque<Action>>,
     closing: Cell<Option<Instant>>,
     glass_requested: Cell<bool>,
+    desktop_requested: Cell<bool>,
+    browser_opening: Cell<bool>,
+    surface_syncing: Cell<bool>,
     opacity_requested: Cell<f64>,
     surface: Cell<WindowsSurface>,
     dialog: Cell<bool>,
@@ -356,10 +359,16 @@ impl Host {
     // Keep requests separate from applied state: a failed/hidden browser is
     // still a GDI child, and a theme can change while the split pane is open.
     fn sync_surface(&self, force: bool) -> bool {
-        let browser = browser_win::is_open();
+        // Win32/DWM setters can synchronously re-enter the window procedure.
+        // Do not process another IPC request against a half-applied surface.
+        if self.surface_syncing.replace(true) {
+            return false;
+        }
+        let browser = self.browser_opening.get() || browser_win::is_open();
         let supported = can_compose();
         let mut next = WindowsSurface::plan(
             self.glass_requested.get(),
+            self.desktop_requested.get(),
             self.opacity_requested.get(),
             browser,
             supported,
@@ -367,23 +376,30 @@ impl Host {
         let old = self.surface.get();
         if force || old != next {
             let restored = window_opacity(self.hwnd, next.opacity);
-            if force || restored || old.glass != next.glass {
-                next.glass = apply_surface(self.hwnd, &self.control, next.glass);
+            if force || restored || old.glass != next.glass || old.desktop != next.desktop {
+                if !apply_surface(self.hwnd, &self.control, old, next) {
+                    next = WindowsSurface::OPAQUE;
+                }
             }
             self.surface.set(next);
         }
+        self.surface_syncing.set(false);
         !browser && supported && (!self.glass_requested.get() || next.glass)
     }
 
     fn refresh_surface(&self) {
-        let before = self.surface.get().glass;
+        let before = self.surface.get();
         self.sync_surface(true);
-        if before != self.surface.get().glass {
+        let after = self.surface.get();
+        if before.glass != after.glass || before.desktop != after.desktop {
             let _ = script(&self.view, &event("glassChanged"));
         }
     }
 
     fn handle(&self) {
+        if self.surface_syncing.get() || self.browser_opening.get() {
+            return; // the regular timer also drains pending messages
+        }
         if let Some((id, photo)) = self.clipboard.borrow_mut().completion() {
             self.app.borrow_mut().platform_result(
                 id,
@@ -417,15 +433,24 @@ impl Host {
                     self.opacity_requested.set(value);
                     self.sync_surface(false);
                 }
-                Some(Action::Glass { id, enabled, blur }) => {
-                    // This is per-pixel transparency. On Windows 8 and later,
-                    // DwmEnableBlurBehindWindow does not provide a blur radius.
+                Some(Action::Glass {
+                    id,
+                    enabled,
+                    blur,
+                    desktop,
+                }) => {
+                    // Windows controls its own blur radius. The renderer
+                    // separately uses this value for the panels inside FNS.
                     let _ = blur;
                     self.glass_requested.set(enabled);
+                    self.desktop_requested.set(desktop);
                     let supported = self.sync_surface(false);
-                    self.app
-                        .borrow_mut()
-                        .platform_result(id, Ok(glass_status(enabled, supported)));
+                    let status = if desktop {
+                        desktop_status(enabled && supported && self.surface.get().desktop)
+                    } else {
+                        glass_status(enabled, supported)
+                    };
+                    self.app.borrow_mut().platform_result(id, Ok(status));
                 }
                 Some(Action::CancelClose) => self.closing.set(None),
                 Some(Action::OpenFontCatalog) => unsafe {
@@ -470,10 +495,16 @@ impl Host {
                 }
                 Some(Action::OpenBrowser) => {
                     if self.closing.get().is_none() {
-                        let opened = browser_win::open(self.hwnd);
-                        // Suspend alpha before the first GDI paint. A failed
-                        // reopen may also have removed the previous pane.
+                        // Revoke the backdrop BEFORE CreateWindowEx can
+                        // paint any native browser controls. Keep the latest
+                        // board preference and restore it on failure/close.
+                        self.browser_opening.set(true);
                         self.refresh_surface();
+                        let opened = browser_win::open(self.hwnd);
+                        self.browser_opening.set(false);
+                        if !browser_win::is_open() {
+                            self.refresh_surface();
+                        }
                         let _ = self.resize(unsafe { !IsIconic(self.hwnd).as_bool() });
                         match opened {
                             Ok(()) => {
@@ -677,11 +708,62 @@ fn can_compose() -> bool {
         )
         .is_ok()
             && !contrast.dwFlags.contains(HCF_HIGHCONTRASTON)
+            && GetSystemMetrics(SM_REMOTESESSION) == 0
             && DwmIsCompositionEnabled().is_ok_and(|v| v.as_bool())
     }
 }
 
-fn apply_surface(hwnd: HWND, controller: &ICoreWebView2Controller, glass: bool) -> bool {
+// DWMWA_SYSTEMBACKDROP_TYPE is documented on Windows 11 build 22621+.
+// Use the attribute itself as a capability probe; do not infer support
+// from the OS version, a wallpaper colour, or DWM composition alone.
+fn set_backdrop(hwnd: HWND, value: DWM_SYSTEMBACKDROP_TYPE) -> WinResult<()> {
+    unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            std::ptr::from_ref(&value).cast(),
+            size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
+        )
+    }
+}
+
+fn desktop_acrylic(hwnd: HWND) -> bool {
+    let full = MARGINS {
+        cxLeftWidth: -1,
+        cxRightWidth: -1,
+        cyTopHeight: -1,
+        cyBottomHeight: -1,
+    };
+    let mut actual = DWMSBT_NONE;
+    // Windows 11 maps TRANSIENTWINDOW to Desktop Acrylic, not wallpaper
+    // Mica. Windows can still substitute a solid fill under system policy.
+    unsafe {
+        set_backdrop(hwnd, DWMSBT_TRANSIENTWINDOW).is_ok()
+            && DwmExtendFrameIntoClientArea(hwnd, &full).is_ok()
+            && DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_SYSTEMBACKDROP_TYPE,
+                std::ptr::from_mut(&mut actual).cast(),
+                size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
+            )
+            .is_ok()
+            && actual == DWMSBT_TRANSIENTWINDOW
+    }
+}
+
+fn clear_backdrop(hwnd: HWND) -> bool {
+    // Always undo both parts, including partially failed installations.
+    let none = set_backdrop(hwnd, DWMSBT_NONE);
+    let frame = unsafe { DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default()) };
+    none.is_ok() && frame.is_ok()
+}
+
+fn apply_surface(
+    hwnd: HWND,
+    controller: &ICoreWebView2Controller,
+    old: WindowsSurface,
+    next: WindowsSurface,
+) -> bool {
     // DWM may honour undefined alpha from GDI child controls even *outside*
     // a blur region. Opt out on the parent while the browser is attached.
     unsafe {
@@ -690,29 +772,44 @@ fn apply_surface(hwnd: HWND, controller: &ICoreWebView2Controller, glass: bool) 
             fEnable: enabled.into(),
             ..Default::default()
         };
-        let Ok(control) = controller.cast::<ICoreWebView2Controller2>() else {
-            let _ = DwmEnableBlurBehindWindow(hwnd, &composition(false));
-            return false;
-        };
-        let mut actual = COREWEBVIEW2_COLOR::default();
-        if glass
-            && DwmEnableBlurBehindWindow(hwnd, &composition(true)).is_ok()
-            && control
-                .SetDefaultBackgroundColor(COREWEBVIEW2_COLOR::default())
-                .is_ok()
-            && control.DefaultBackgroundColor(&mut actual).is_ok()
-            && actual.A == 0
+        let control = controller.cast::<ICoreWebView2Controller2>();
+        if next.glass
+            && let Ok(control) = &control
+            && GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED.0 as isize == 0
         {
-            return true;
+            let material = if next.desktop {
+                // Don't substitute an unblurred legacy alpha surface if
+                // Desktop Acrylic or any part of the readback fails.
+                DwmEnableBlurBehindWindow(hwnd, &composition(false)).is_ok()
+                    && desktop_acrylic(hwnd)
+            } else {
+                (!old.desktop || clear_backdrop(hwnd))
+                    && DwmEnableBlurBehindWindow(hwnd, &composition(true)).is_ok()
+            };
+            let mut actual = COREWEBVIEW2_COLOR::default();
+            if material
+                && control
+                    .SetDefaultBackgroundColor(COREWEBVIEW2_COLOR::default())
+                    .is_ok()
+                && control.DefaultBackgroundColor(&mut actual).is_ok()
+                && actual.A == 0
+            {
+                return true;
+            }
+        }
+        if let Ok(control) = control {
+            let _ = control.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR {
+                A: 255,
+                R: 22,
+                G: 24,
+                B: 30,
+            });
         }
         let _ = DwmEnableBlurBehindWindow(hwnd, &composition(false));
-        let _ = control.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR {
-            A: 255,
-            R: 22,
-            G: 24,
-            B: 30,
-        });
-        false
+        if old.desktop || next.desktop {
+            clear_backdrop(hwnd);
+        }
+        !next.glass
     }
 }
 
@@ -730,6 +827,8 @@ fn window_opacity(hwnd: HWND, value: f64) -> bool {
         } else if style & layer != 0 {
             // Return to DWM composition when focused: the background slider
             // affects only the CSS layers, never the active text or buttons.
+            // Stay opaque even if removing the style itself fails.
+            let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style & !layer);
             let _ = RedrawWindow(
                 Some(hwnd),
@@ -811,6 +910,9 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     return LRESULT(0);
                 }
                 WM_ACTIVATE => {
+                    if host.desktop_requested.get() && wp.0 & 0xffff != WA_INACTIVE as usize {
+                        host.refresh_surface();
+                    }
                     let name = if wp.0 & 0xffff == WA_INACTIVE as usize {
                         "blur"
                     } else {
@@ -818,7 +920,10 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     };
                     let _ = script(&host.view, &event(name));
                 }
-                WM_DWMCOMPOSITIONCHANGED | WM_SETTINGCHANGE => host.refresh_surface(),
+                WM_DWMCOMPOSITIONCHANGED
+                | WM_SETTINGCHANGE
+                | WM_THEMECHANGED
+                | WM_DISPLAYCHANGE => host.refresh_surface(),
                 WM_FONTCHANGE => {
                     let _ = script(&host.view, &event("fontsChanged"));
                 }
@@ -934,6 +1039,9 @@ fn desktop(app: App) -> Result<(), String> {
         actions: RefCell::new(VecDeque::new()),
         closing: Cell::new(None),
         glass_requested: Cell::new(false),
+        desktop_requested: Cell::new(false),
+        browser_opening: Cell::new(false),
+        surface_syncing: Cell::new(false),
         opacity_requested: Cell::new(1.0),
         surface: Cell::new(WindowsSurface::OPAQUE),
         dialog: Cell::new(false),

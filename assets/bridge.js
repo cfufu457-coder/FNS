@@ -132,8 +132,9 @@
       export: (name, content, format) => post('export', {name, content, format}),
       setAlwaysOnTop: v => setWindow('top', !!v),
       setWindowOpacity: v => setWindow('opacity', Math.max(.12, Math.min(1, v))),
-      setGlass: (enabled, blur) => transport ? post('glass', {
-        enabled: enabled === true, blur: Number.isInteger(blur) ? Math.min(32, Math.max(0, blur)) : 0
+      setGlass: (enabled, blur, desktop=false) => transport ? post('glass', {
+        enabled: enabled === true, blur: Number.isInteger(blur) ? Math.min(32, Math.max(0, blur)) : 0,
+        ...(enabled===true&&desktop===true&&platform==='windows'?{desktop:true}:{})
       }) : Promise.resolve({supported:false, enabled:false, blur:false}),
       onGlassChanged: fn => on('glassChanged', fn),
       onWindowBlur: fn => on('blur', fn),

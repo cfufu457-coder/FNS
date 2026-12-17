@@ -364,15 +364,15 @@ html[data-fns-clear] body.atlas :is(#fmFind,#atlasField)::before{
    One still shader sits over the board/home backing, below every control. */
 html[data-fns-material="frosted"]:not([data-fns-flat]){
  --fns-frost-repeat:clamp(35px,5vw,67px);
- --fns-frost-tint:color-mix(in srgb,var(--des-base,#151a22) 38%,transparent);
- --fns-frost-shadow:color-mix(in srgb,var(--des-base,#151a22) 57%,transparent);
+ --fns-frost-tint:color-mix(in srgb,var(--des-base,#151a22) 9%,transparent);
+ --fns-frost-shadow:color-mix(in srgb,var(--des-base,#151a22) 21%,transparent);
  --fns-frost-stripe:repeating-linear-gradient(46deg,
   transparent 0,
-  #a5e0e407 calc(var(--fns-frost-repeat) * .17),
-  #b5eef01b calc(var(--fns-frost-repeat) * .37),
-  #9ed5de16 calc(var(--fns-frost-repeat) * .49),
-  #0c202a22 calc(var(--fns-frost-repeat) * .71),
-  #040b1139 calc(var(--fns-frost-repeat) * .82),
+  #a5e0e406 calc(var(--fns-frost-repeat) * .17),
+  #b5eef015 calc(var(--fns-frost-repeat) * .37),
+  #9ed5de10 calc(var(--fns-frost-repeat) * .49),
+  #0c202a16 calc(var(--fns-frost-repeat) * .71),
+  #040b1122 calc(var(--fns-frost-repeat) * .82),
   transparent var(--fns-frost-repeat));
  --fns-frost-strip:var(--des-base,#11151d);
  --fns-frost-edge:#83d6df83;
@@ -434,4 +434,129 @@ html[data-fns-material="frosted"][data-fns-flat] body.atlas :is(#hub,#fnsNotes,#
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
  html[data-fns-material="frosted"] body.atlas::after,
  html[data-fns-material="frosted"] body.atlas #bgGrad::after{display:none!important}
+}
+
+/* Let the chosen backing show through satin. Only the backing changes:
+   navigation, note paper and the native browser do not inherit opacity. */
+html[data-fns-material="frosted"]:not([data-fns-flat])[data-fns-wallpaper] #fnsWallpaperLayer::after{
+ background:#10192316
+}
+html[data-fns-clear][data-fns-material="frosted"]:not([data-fns-flat])[data-fns-design-photo] body.atlas #bgGrad{
+ background:linear-gradient(var(--fns-design-tint),var(--fns-design-tint)),
+  var(--fns-design-photo) center/cover no-repeat
+}
+/* All pictures below are original, static CSS gradients. The opaque base
+   keeps a selected in-app preset separate from native window transparency. */
+html[data-fns-background-preset]:not([data-fns-wallpaper]):not([data-fns-design-photo]) body.atlas #bgGrad{
+ color-scheme:var(--des-scheme,dark);background:var(--fns-preset-art,none),var(--fns-preset-base,#141e2c);
+ opacity:1!important;transition:none;animation:none
+}
+html[data-fns-background-preset]:not([data-fns-wallpaper]):not([data-fns-design-photo]) :is(#bg,.blob,#blurOverlay){
+ visibility:hidden
+}
+html[data-fns-background-preset]:not([data-fns-wallpaper]):not([data-fns-design-photo]):not([data-fns-flat])
+ body.atlas :is(#hub,#fnsNotes,#wrap){
+ background:transparent
+}
+html[data-fns-background-preset="arctic"]{
+ --fns-preset-base:#101e31;--fns-preset-bright:#a0d4e5;--fns-preset-mid:#375f87;
+ --fns-preset-art:
+  radial-gradient(ellipse at 70% 3%,color-mix(in srgb,var(--fns-preset-bright) 42%,transparent),transparent 61%),
+  linear-gradient(150deg,transparent 58%,color-mix(in srgb,var(--fns-preset-mid) 53%,transparent) 58.2%,transparent 86%),
+  linear-gradient(33deg,color-mix(in srgb,var(--fns-preset-mid) 82%,transparent) 7%,transparent 62%),
+  linear-gradient(168deg,transparent 77%,color-mix(in srgb,var(--fns-preset-bright) 41%,transparent) 77.2%,transparent 96%)
+}
+html[data-fns-background-preset="dunes"]{
+ --fns-preset-base:#261a24;--fns-preset-bright:#f3a965;--fns-preset-mid:#9c5356;
+ --fns-preset-art:
+  radial-gradient(circle at 74% 27%,var(--fns-preset-bright) 0 4%,transparent 4.3%),
+  radial-gradient(ellipse at 13% 129%,var(--fns-preset-mid) 0 36%,transparent 36.3%),
+  radial-gradient(ellipse at 105% 141%,color-mix(in srgb,var(--fns-preset-bright) 45%,var(--fns-preset-base)) 0 55%,transparent 55.3%),
+  radial-gradient(ellipse at 64% 31%,color-mix(in srgb,var(--fns-preset-bright) 34%,transparent),transparent 61%)
+}
+html[data-fns-background-preset="tide"]{
+ --fns-preset-base:#10232f;--fns-preset-bright:#68d9c9;--fns-preset-mid:#287d84;
+ --fns-preset-art:
+  radial-gradient(ellipse at 91% 100%,color-mix(in srgb,var(--fns-preset-bright) 30%,transparent),transparent 64%),
+  radial-gradient(ellipse at -6% 96%,var(--fns-preset-mid) 0 20%,transparent 20.25% 24%,
+   color-mix(in srgb,var(--fns-preset-bright) 39%,transparent) 24.2% 25%,transparent 25.3% 29%,
+   color-mix(in srgb,var(--fns-preset-mid) 74%,transparent) 29.2% 31%,transparent 31.3%),
+  linear-gradient(142deg,transparent 37%,color-mix(in srgb,var(--fns-preset-mid) 35%,transparent))
+}
+html[data-fns-background-preset="moss"]{
+ --fns-preset-base:#172a27;--fns-preset-bright:#a0c27b;--fns-preset-mid:#446f4f;
+ --fns-preset-art:
+  radial-gradient(ellipse at 81% -19%,color-mix(in srgb,var(--fns-preset-bright) 62%,transparent),transparent 72%),
+  radial-gradient(ellipse at -12% 90%,color-mix(in srgb,var(--fns-preset-mid) 92%,transparent),transparent 52%),
+  radial-gradient(ellipse at 78% 122%,color-mix(in srgb,var(--fns-preset-mid) 95%,transparent),transparent 61%),
+  repeating-linear-gradient(124deg,transparent 0 12%,#111d182b 13% 16%,transparent 18% 24%)
+}
+html[data-fns-background-preset="orbit"]{
+ --fns-preset-base:#14162d;--fns-preset-bright:#d3aff1;--fns-preset-mid:#6c64a6;
+ --fns-preset-art:
+  radial-gradient(circle at 69% 52%,var(--fns-preset-mid) 0 13%,transparent 13.25%),
+  radial-gradient(ellipse at 66% 56%,transparent 0 28%,color-mix(in srgb,var(--fns-preset-bright) 49%,transparent) 28.1% 28.6%,transparent 28.8% 30%,color-mix(in srgb,var(--fns-preset-bright) 26%,transparent) 30.1% 30.5%,transparent 30.7%),
+  radial-gradient(circle at 18% 31%,var(--fns-preset-bright) 0 .11%,transparent .2%),
+  radial-gradient(circle at 34% 72%,var(--fns-preset-bright) 0 .13%,transparent .21%),
+  radial-gradient(ellipse at 23% 120%,color-mix(in srgb,var(--fns-preset-mid) 77%,transparent),transparent 65%)
+}
+html[data-fns-background-preset="twilight"]{
+ --fns-preset-base:#251e39;--fns-preset-bright:#f5a1b7;--fns-preset-mid:#a76c9d;
+ --fns-preset-art:
+  linear-gradient(to top,var(--fns-preset-base) 5%,transparent 47%),
+  radial-gradient(ellipse at 32% 98%,color-mix(in srgb,var(--fns-preset-bright) 68%,transparent),transparent 67%),
+  radial-gradient(ellipse at 91% 4%,color-mix(in srgb,var(--fns-preset-mid) 87%,transparent),transparent 59%),
+  linear-gradient(172deg,transparent 0 48%,color-mix(in srgb,var(--fns-preset-bright) 32%,transparent) 53%,transparent 62%)
+}
+@supports(color:light-dark(#fff,#000)){
+ html[data-fns-background-preset="arctic"]{
+  --fns-preset-base:light-dark(#dceaf2,#101e31);--fns-preset-bright:light-dark(#f2fdff,#a0d4e5);--fns-preset-mid:light-dark(#98bfd4,#375f87)
+ }
+ html[data-fns-background-preset="dunes"]{
+  --fns-preset-base:light-dark(#f4e3d3,#261a24);--fns-preset-bright:light-dark(#f2b77f,#f3a965);--fns-preset-mid:light-dark(#c7988f,#9c5356)
+ }
+ html[data-fns-background-preset="tide"]{
+  --fns-preset-base:light-dark(#d9efe8,#10232f);--fns-preset-bright:light-dark(#90cbbd,#68d9c9);--fns-preset-mid:light-dark(#7caeb0,#287d84)
+ }
+ html[data-fns-background-preset="moss"]{
+  --fns-preset-base:light-dark(#e2edda,#172a27);--fns-preset-bright:light-dark(#bad49d,#a0c27b);--fns-preset-mid:light-dark(#8db394,#446f4f)
+ }
+ html[data-fns-background-preset="orbit"]{
+  --fns-preset-base:light-dark(#e6e5f7,#14162d);--fns-preset-bright:light-dark(#c4afe2,#d3aff1);--fns-preset-mid:light-dark(#aca6d3,#6c64a6)
+ }
+ html[data-fns-background-preset="twilight"]{
+  --fns-preset-base:light-dark(#e7dff0,#251e39);--fns-preset-bright:light-dark(#e8a4b7,#f5a1b7);--fns-preset-mid:light-dark(#bb92b9,#a76c9d)
+ }
+}
+#themePanel #fnsWallpaperPreset{
+ box-sizing:border-box;min-height:44px;min-width:min(150px,100%);max-width:100%;
+ padding:5px 8px;color:var(--des-text,#f5f6f9);background:var(--des-card,#232732);
+ border:1px solid var(--des-border,#3b4150);border-radius:8px;font:inherit
+}
+#themePanel #fnsWallpaperPreset:focus-visible{
+ outline:2px solid var(--des-accent,#ffd27e);outline-offset:1px
+}
+
+/* "За окном" keeps saved photos but never paints them over the desktop.
+   Wait for a positive native compositor acknowledgement before using alpha. */
+html[data-fns-background-desktop] #fnsWallpaperLayer{display:none!important}
+html[data-fns-background-desktop][data-fns-flat] body.atlas #bgGrad,
+html[data-fns-clear][data-fns-background-desktop]:not([data-fns-native-transparent]):not([data-fns-flat]) body.atlas #bgGrad{
+ background:var(--des-base,#16181e)
+}
+html[data-fns-clear][data-fns-background-desktop][data-fns-native-transparent]:not([data-fns-flat]) body.atlas #bgGrad{
+ background:var(--fns-design-glass-fill,#16181e)
+}
+html[data-fns-material="frosted"][data-fns-native-transparent]:not([data-fns-flat]){
+ --fns-frost-tint:color-mix(in srgb,var(--des-base,#151a22) 5%,transparent);
+ --fns-frost-shadow:color-mix(in srgb,var(--des-base,#151a22) 14%,transparent)
+}
+
+/* Classic's later chrome treats #wrap as an opaque canvas. Take off that
+   extra veil only when there is a known backing. The note paper, tools and
+   slide surfaces still paint above this shell. */
+html[data-fns-clear][data-fns-material="frosted"]:not([data-fns-flat]):is(
+ [data-fns-wallpaper],[data-fns-design-photo],[data-fns-background-preset],[data-fns-native-transparent])
+ body.atlas :is(#hub,#fnsNotes,#wrap,#noteFocus,#noteFocus.pocket.show){
+ background:transparent
 }

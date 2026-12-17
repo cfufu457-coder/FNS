@@ -1,7 +1,7 @@
 // GTK 3 and WebKitGTK 4.1 desktop host. Small C ABI bindings keep the build
 // independent of bindgen and the GTK development SDK. All pointers and GTK
 // callbacks are confined to the GTK main thread.
-use crate::desktop_window::{Close, attempt, fit, glass_status};
+use crate::desktop_window::{Close, attempt, desktop_status, fit, glass_status};
 use crate::linux_palette::Palette;
 use crate::{Action, App, HTML, ICON};
 use std::cell::{Cell, RefCell};
@@ -210,6 +210,7 @@ struct Host {
     view: Ptr,
     closing: Cell<Option<Instant>>,
     alpha: Cell<bool>,
+    desktop_blocked: Cell<bool>,
     alive: Cell<bool>,
     home_requested: Cell<bool>,
     process_failed: Cell<bool>,
@@ -310,11 +311,12 @@ pub(crate) unsafe fn high_contrast(settings: Ptr) -> bool {
     }
 }
 
-unsafe fn apply_surface(window: Ptr, view: Ptr) -> bool {
+unsafe fn apply_surface(window: Ptr, view: Ptr, desktop_blocked: bool) -> bool {
     unsafe {
         let screen = gtk_widget_get_screen(window);
         let visual = gdk_screen_get_rgba_visual(screen);
-        let clear = !visual.is_null()
+        let clear = !desktop_blocked
+            && !visual.is_null()
             && gtk_widget_get_visual(window) == visual
             && gdk_screen_is_composited(screen) != 0
             && !high_contrast(gtk_settings_get_for_screen(screen));
@@ -344,7 +346,7 @@ unsafe fn apply_surface(window: Ptr, view: Ptr) -> bool {
 unsafe extern "C" fn composited_changed(_: Ptr, data: Ptr) {
     let h = unsafe { &*data.cast::<Host>() };
     if h.alive.get() {
-        let alpha = unsafe { apply_surface(h.window, h.view) };
+        let alpha = unsafe { apply_surface(h.window, h.view, h.desktop_blocked.get()) };
         if h.alpha.replace(alpha) != alpha {
             unsafe { evaluate(h, &crate::event("glassChanged")) };
         }
@@ -547,12 +549,25 @@ unsafe fn handle(h: &Host, act: Action) {
                 }
             }
         }
-        Action::Glass { id, enabled, blur } => {
-            // GTK 3 has no portable radius control for desktop effects.
+        Action::Glass {
+            id,
+            enabled,
+            blur,
+            desktop,
+        } => {
+            // GTK's composited alpha is not Desktop Acrylic. Revoke any
+            // previous alpha, including after a display or theme change.
             let _ = blur;
-            h.app
-                .borrow_mut()
-                .platform_result(id, Ok(glass_status(enabled, h.alpha.get())));
+            if h.desktop_blocked.replace(desktop) != desktop {
+                h.alpha
+                    .set(unsafe { apply_surface(h.window, h.view, desktop) });
+            }
+            let status = if desktop {
+                desktop_status(false)
+            } else {
+                glass_status(enabled, h.alpha.get())
+            };
+            h.app.borrow_mut().platform_result(id, Ok(status));
         }
         Action::Close => unsafe { gtk_widget_destroy(h.window) },
         Action::CancelClose => h.closing.set(None),
@@ -823,7 +838,7 @@ pub fn run(app: App) -> Result<(), String> {
         );
         let view = webkit_web_view_new_with_context(context);
         g_object_unref(context);
-        let alpha = apply_surface(window, view);
+        let alpha = apply_surface(window, view, false);
         gtk_container_add(window, view);
         let host = Box::new(Host {
             app: RefCell::new(app),
@@ -831,6 +846,7 @@ pub fn run(app: App) -> Result<(), String> {
             view,
             closing: Cell::new(None),
             alpha: Cell::new(alpha),
+            desktop_blocked: Cell::new(false),
             alive: Cell::new(true),
             home_requested: Cell::new(false),
             process_failed: Cell::new(false),

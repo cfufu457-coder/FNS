@@ -40,11 +40,23 @@ fn main() -> Result<(), String> {
                     assert!((0.12..=1.0).contains(&opacity));
                     summary = "opacity";
                 }
-                Action::Glass { id, enabled, blur } => {
+                Action::Glass {
+                    id,
+                    enabled,
+                    blur,
+                    desktop,
+                } => {
                     assert!(blur <= 32);
                     summary = "glass";
-                    let alpha = std::env::var("FNS_TEST_COMPOSITED").as_deref() == Ok("1");
-                    app.platform_result(id, Ok(desktop_window::glass_status(enabled, alpha)));
+                    let status = if desktop {
+                        let acrylic =
+                            std::env::var("FNS_TEST_DESKTOP_ACRYLIC").as_deref() == Ok("1");
+                        desktop_window::desktop_status(enabled && acrylic)
+                    } else {
+                        let alpha = std::env::var("FNS_TEST_COMPOSITED").as_deref() == Ok("1");
+                        desktop_window::glass_status(enabled, alpha)
+                    };
+                    app.platform_result(id, Ok(status));
                 }
                 Action::CancelClose => summary = "cancel",
                 Action::Close => {

@@ -25,6 +25,7 @@ pub(crate) enum Action {
         id: u64,
         enabled: bool,
         blur: u8,
+        desktop: bool,
     },
     Close,
     CancelClose,
@@ -98,6 +99,9 @@ struct Speech {
 struct Glass {
     enabled: bool,
     blur: u8,
+    // Legacy callers only ever requested an alpha surface.
+    #[serde(default)]
+    desktop: bool,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -440,15 +444,23 @@ impl App {
                     locale,
                 });
             }
-            "glass" if data.len() <= 128 => {
-                let Glass { enabled, blur } =
-                    serde_json::from_str(data).map_err(|_| "Неверные настройки стекла.")?;
+            "glass" if data.len() <= 128 && data.starts_with('{') => {
+                let Glass {
+                    enabled,
+                    blur,
+                    desktop,
+                } = serde_json::from_str(data).map_err(|_| "Неверные настройки стекла.")?;
                 if blur > 32 {
                     return Err("Неверная интенсивность размытия.".into());
                 }
                 // The native host, not the dispatcher, reports whether this
                 // window actually supports transparency. No paths or CSS.
-                return Ok(Action::Glass { id, enabled, blur });
+                return Ok(Action::Glass {
+                    id,
+                    enabled,
+                    blur,
+                    desktop,
+                });
             }
             "top" => {
                 Action::Top(serde_json::from_str::<bool>(data).map_err(|_| "Неверный режим окна.")?)
@@ -494,9 +506,21 @@ mod tests {
         for enabled in [false, true] {
             for blur in [0u8, 1, 16, 32] {
                 let action = app.receive(&call(json!({"enabled":enabled, "blur":blur})));
-                assert!(matches!(action, Action::Glass {id: 4, enabled: e, blur: b}
-                    if e == enabled && b == blur));
+                assert!(
+                    matches!(action, Action::Glass {id: 4, enabled: e, blur: b, desktop: false}
+                    if e == enabled && b == blur)
+                );
                 assert!(app.next_reply().is_none());
+                for desktop in [false, true] {
+                    let action = app.receive(&call(
+                        json!({"enabled":enabled,"blur":blur,"desktop":desktop}),
+                    ));
+                    assert!(
+                        matches!(action, Action::Glass {id: 4, enabled: e, blur: b, desktop: d}
+                        if e == enabled && b == blur && d == desktop)
+                    );
+                    assert!(app.next_reply().is_none());
+                }
             }
         }
         for invalid in [
@@ -507,12 +531,21 @@ mod tests {
             json!({"enabled":false, "blur":33}),
             json!({"enabled":true, "blur":1.5}),
             json!({"enabled":true, "blur":1, "css":"#000"}),
+            json!([true, 18, true]),
+            json!({"enabled":true, "blur":18, "desktop":1}),
+            json!({"enabled":true, "blur":18, "desktop":"true"}),
+            json!({"enabled":true, "blur":18, "desktop":null}),
+            json!({"enabled":true, "blur":18, "desktop":true, "wallpaper":"file:///x"}),
             json!({"enabled":"x".repeat(200), "blur":4}),
         ] {
             assert!(
                 matches!(app.receive(&call(invalid)), Action::Eval(s) if s.contains("(4,false,"))
             );
         }
+        assert!(matches!(
+            app.receive(r#"{"id":4,"cmd":"glass","data":{"enabled":true,"blur":12,"desktop":false,"desktop":true}}"#),
+            Action::Eval(s) if s.contains("(4,false,")
+        ));
         app.platform_result(
             4,
             Ok(json!({"supported":false,"enabled":false,"blur":false})),

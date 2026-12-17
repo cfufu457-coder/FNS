@@ -30,7 +30,7 @@ struct Session {
     reminders: Option<u64>,
     speech: Option<u64>,
     browser_photo: Option<u64>,
-    glass: VecDeque<u64>,
+    glass: VecDeque<(u64, bool)>,
 }
 
 impl Drop for Session {
@@ -129,15 +129,23 @@ fn action(session: &mut Session, next: Action) -> Option<Value> {
             return None;
         }
         Action::OpenBrowser => json!({"kind":"openBrowser"}),
-        Action::Glass { id, enabled, blur } => {
+        Action::Glass {
+            id,
+            enabled,
+            blur,
+            desktop,
+        } => {
             if session.glass.len() == 32
-                && let Some(old) = session.glass.pop_front()
+                && let Some((old, _)) = session.glass.pop_front()
             {
                 session
                     .app
                     .platform_result(old, Err("Настройка окна устарела.".into()));
             }
-            session.glass.push_back(id);
+            // A Windows-only request must turn an existing wallpaper off,
+            // not expose a live Android wallpaper as an implicit fallback.
+            session.glass.push_back((id, desktop));
+            let (enabled, blur) = if desktop { (false, 0) } else { (enabled, blur) };
             json!({"kind":"glass","id":id,"enabled":enabled,"blur":blur})
         }
         Action::ReadBrowserPhoto { id } => {
@@ -353,9 +361,18 @@ pub extern "system" fn Java_org_fnsvault_fns_JniSession_nativeCompleteGlass(
     if let Ok(mut map) = sessions().lock()
         && let Some(s) = map.get_mut(&handle)
         && let Ok(id) = u64::try_from(id)
-        && let Some(index) = s.glass.iter().position(|&i| i == id)
+        && let Some(index) = s.glass.iter().position(|&(i, _)| i == id)
+        && let Some((_, desktop)) = s.glass.remove(index)
     {
-        s.glass.remove(index);
+        if desktop {
+            s.app.platform_result(
+                id,
+                Ok(json!({
+                    "supported":false,"enabled":false,"blur":false,"desktop":false
+                })),
+            );
+            return;
+        }
         let supported = supported != 0;
         s.app.platform_result(
             id,

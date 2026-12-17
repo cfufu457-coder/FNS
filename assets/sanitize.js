@@ -427,6 +427,10 @@
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    // Built-in workspace backgrounds, like a personal wallpaper, stay on
+    // this device. Interchange deliberately does not include this key.
+    if (['arctic','dunes','tide','moss','orbit','twilight','desktop'].includes(s.backgroundPreset))
+      settings.backgroundPreset = s.backgroundPreset;
     if (Object.hasOwn(s,'windowMaterial')) {
       if (!['solid','frosted'].includes(s.windowMaterial)) fail();
       settings.windowMaterial = s.windowMaterial;

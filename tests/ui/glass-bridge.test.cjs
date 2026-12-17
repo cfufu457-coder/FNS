@@ -32,3 +32,47 @@ test('native queue rejection must settle even a timeout-free export',async()=>{
   await assert.rejects(w.fnsWin.export('demo',{},'txt'),/queue busy/);
   await assert.rejects(w.fnsWin.setGlass(true,16),/queue busy/);
 });
+test('desktop acrylic can only be requested by strict Windows opt-in',async()=>{
+  for(const platform of ['windows','linux','android']){
+    const packets=[];
+    const transport={postMessage(raw){
+      const packet=JSON.parse(raw);
+      packets.push(packet);
+      window.__fnsReply(packet.id,true,{});
+    }};
+    const window=platform==='windows'?{chrome:{webview:transport}}:
+      platform==='linux'?{webkit:{messageHandlers:{fns:transport}}}:{__fnsAndroid:transport};
+    vm.runInNewContext(src,{window,setTimeout,clearTimeout,console,
+      addEventListener(){},document:{addEventListener(){}}});
+    assert.equal(window.fnsWin.platform,platform);
+    for(const [enabled,desktop] of [[true,undefined],[true,false],[true,'true'],[true,1],
+        [false,true],['true',true],[true,true]]){
+      await window.fnsWin.setGlass(enabled,18,desktop);
+      const {cmd,data}=packets.at(-1);
+      const expected={enabled:enabled===true,blur:18};
+      if(platform==='windows'&&enabled===true&&desktop===true)expected.desktop=true;
+      assert.equal(cmd,'glass');
+      assert.deepEqual(data,expected);
+    }
+  }
+});
+
+test('workspace sanitizer keeps only known local backgrounds and affirmative frost consent',()=>{
+  const window={};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../../assets/sanitize.js'),'utf8'),{window});
+  const clean=settings=>window.fnsClean.db({boards:[],settings}).settings;
+  for(const backgroundPreset of ['arctic','dunes','tide','moss','orbit','twilight','desktop']){
+    const saved=clean({backgroundPreset});
+    assert.equal(saved.backgroundPreset,backgroundPreset);
+    assert.ok(!Object.hasOwn(saved,'windowMaterialBackdrop'));
+  }
+  for(const invalid of ['','desktop ','DESKTOP','other',null,7,['desktop'],{desktop:true}]){
+    assert.ok(!Object.hasOwn(clean({backgroundPreset:invalid}),'backgroundPreset'));
+  }
+  for(const [windowMaterial,windowMaterialBackdrop] of [['solid',true],['frosted','true'],
+      ['frosted',1],['frosted',false],['frosted',true]]){
+    const saved=clean({backgroundPreset:'desktop',windowMaterial,windowMaterialBackdrop});
+    assert.equal(Object.hasOwn(saved,'windowMaterialBackdrop'),
+      windowMaterial==='frosted'&&windowMaterialBackdrop===true);
+  }
+});

@@ -4,10 +4,16 @@ use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 /// A clear web surface and an actual desktop blur are different capabilities.
-/// On GTK 3 and modern DWM we can request alpha, not a blur radius. CSS handles
-/// the translucent panels and the optional blur *within* the document.
+/// Keep legacy GTK / WebView2 alpha replies unchanged: they don't imply
+/// that the operating system can blur the other windows behind this one.
 pub(crate) fn glass_status(enabled: bool, supported: bool) -> Value {
     json!({"supported":supported, "enabled":enabled && supported, "blur":false})
+}
+
+/// A desktop request never silently degrades to an unblurred alpha surface.
+/// This acknowledges the material selected by DWM, not a pixel measurement.
+pub(crate) fn desktop_status(applied: bool) -> Value {
+    json!({"supported":applied, "enabled":applied, "blur":applied, "desktop":applied})
 }
 
 /// DWM honours alpha for the whole top-level HWND, including native GDI
@@ -17,6 +23,7 @@ pub(crate) fn glass_status(enabled: bool, supported: bool) -> Value {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct WindowsSurface {
     pub glass: bool,
+    pub desktop: bool,
     pub opacity: f64,
 }
 
@@ -24,21 +31,29 @@ pub(crate) struct WindowsSurface {
 impl WindowsSurface {
     pub const OPAQUE: Self = Self {
         glass: false,
+        desktop: false,
         opacity: 1.0,
     };
 
-    pub fn plan(glass: bool, opacity: f64, browser_open: bool, can_compose: bool) -> Self {
-        if browser_open || !can_compose {
+    pub fn plan(
+        glass: bool,
+        desktop: bool,
+        opacity: f64,
+        browser_open: bool,
+        can_compose: bool,
+    ) -> Self {
+        if browser_open || !can_compose || (desktop && !glass) {
             Self::OPAQUE
         } else if glass {
             Self {
                 glass: true,
+                desktop,
                 ..Self::OPAQUE
             }
         } else {
             Self {
-                glass: false,
                 opacity,
+                ..Self::OPAQUE
             }
         }
     }
@@ -121,11 +136,11 @@ mod tests {
         for glass in [false, true] {
             for opacity in [0.18, 0.35, 1.0] {
                 for supported in [false, true] {
-                    let plan = WindowsSurface::plan(glass, opacity, true, supported);
+                    let plan = WindowsSurface::plan(glass, false, opacity, true, supported);
                     assert_eq!(plan, WindowsSurface::OPAQUE);
                 }
                 assert_eq!(
-                    WindowsSurface::plan(glass, opacity, false, false),
+                    WindowsSurface::plan(glass, false, opacity, false, false),
                     WindowsSurface::OPAQUE
                 );
             }
@@ -134,16 +149,53 @@ mod tests {
 
     #[test]
     fn windows_glass_is_opt_in_and_resumes_only_if_still_requested() {
-        let board = |glass| WindowsSurface::plan(glass, 1.0, false, true);
+        let board = |glass| WindowsSurface::plan(glass, false, 1.0, false, true);
         assert_eq!(board(false), WindowsSurface::OPAQUE);
         let clear = board(true);
         assert!(clear.glass);
-        assert_eq!(WindowsSurface::plan(true, 0.35, false, true), clear);
-        assert_eq!(WindowsSurface::plan(false, 0.35, false, true).opacity, 0.35);
+        assert_eq!(WindowsSurface::plan(true, false, 0.35, false, true), clear);
+        assert_eq!(
+            WindowsSurface::plan(false, false, 0.35, false, true).opacity,
+            0.35
+        );
         for latest in [false, true] {
-            let browser = WindowsSurface::plan(latest, 0.35, true, true);
+            let browser = WindowsSurface::plan(latest, false, 0.35, true, true);
             assert_eq!(browser, WindowsSurface::OPAQUE);
             assert_eq!(board(latest).glass, latest);
+        }
+    }
+
+    #[test]
+    fn desktop_requires_both_flags_and_a_composited_board() {
+        for enabled in [false, true] {
+            for desktop in [false, true] {
+                for browser in [false, true] {
+                    for composited in [false, true] {
+                        let plan =
+                            WindowsSurface::plan(enabled, desktop, 0.18, browser, composited);
+                        let active = enabled && !browser && composited;
+                        assert_eq!(plan.glass, active);
+                        assert_eq!(plan.desktop, desktop && active);
+                        if desktop || browser || !composited || active {
+                            assert_eq!(plan.opacity, 1.0);
+                        }
+                        if desktop && !active {
+                            assert_eq!(plan, WindowsSurface::OPAQUE);
+                        }
+                    }
+                }
+            }
+        }
+        let board = WindowsSurface::plan(true, true, 1.0, false, true);
+        let legacy = WindowsSurface::plan(true, false, 1.0, false, true);
+        assert_ne!(board, legacy, "changing material must reapply the surface");
+        for applied in [false, true] {
+            assert_eq!(
+                desktop_status(applied),
+                json!({
+                    "supported":applied, "enabled":applied, "blur":applied, "desktop":applied
+                })
+            );
         }
     }
 

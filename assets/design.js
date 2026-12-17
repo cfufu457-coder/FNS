@@ -257,7 +257,17 @@
     ja:['画面の質感','不透明','すりガラス','パネルは不透明です。背景はそのままです。']
   };
   const wordsForMaterial=()=>materialWords[document.documentElement.lang]||materialWords.en;
-  const FROST=Object.freeze({fill:35,panels:94,blur:18});
+  const desktopStatus={
+    ru:['Windows управляет видимостью окон за FNS.','Системное стекло недоступно. Окно непрозрачно.'],
+    be:['Windows кіруе бачнасцю вокнаў за FNS.','Сістэмнае шкло недаступнае. Акно непразрыстае.'],
+    en:['Windows controls what is visible behind FNS.','System glass is unavailable. The window stays opaque.'],
+    de:['Windows steuert, was hinter FNS sichtbar ist.','Systemglas ist nicht verfügbar. Das Fenster bleibt undurchsichtig.'],
+    fr:['Windows détermine ce qui est visible derrière FNS.','Le verre système est indisponible. La fenêtre reste opaque.'],
+    zh:['FNS 后方的可见内容由 Windows 控制。','系统玻璃不可用。窗口保持不透明。'],
+    hi:['FNS के पीछे क्या दिखेगा, यह Windows तय करता है।','सिस्टम ग्लास उपलब्ध नहीं है। विंडो अपारदर्शी रहेगी।'],
+    ja:['FNS の背後に見える内容は Windows が制御します。','システムのすりガラスは利用できません。ウィンドウは不透明なままです。']
+  };
+  const FROST=Object.freeze({fill:22,panels:94,blur:18});
   function requestedMaterial(){
     const saved=db?.settings?.windowMaterial;
     if(saved==='solid'||saved==='frosted')return saved;
@@ -308,29 +318,38 @@
   const rgba=(hex,percent)=>percent===0?'transparent':
     'rgba('+hex.slice(1).match(/../g).map(s=>parseInt(s,16)).join(',')+','+percent/100+')';
   function glassStatus(){
-    const on=requestedMaterial()==='frosted', localPhoto=!!rendered?.background||root.hasAttribute('data-fns-wallpaper');
+    const on=requestedMaterial()==='frosted', behind=root.hasAttribute('data-fns-background-desktop');
+    const localPhoto=!behind&&(!!rendered?.background||root.hasAttribute('data-fns-wallpaper'));
     let mode='off',hint='';
     if(on){
       if(reduced.matches)mode='reduced';
       else if(localPhoto)mode='photo';
+      else if(root.hasAttribute('data-fns-background-preset'))mode='preset';
+      else if(!behind&&root.hasAttribute('data-fns-wallpaper-loading'))mode='pending';
       else if(!window.fnsWin.native)mode='web';
       else if(!nativeIntent())mode='local';
       else if(hostResult===null)mode='pending';
-      else if(hostResult?.supported===true&&hostResult.enabled===true){
+      else if(hostResult?.supported===true&&hostResult.enabled===true&&(!behind||hostResult.desktop===true)){
         mode=window.fnsWin.platform==='android'?'wallpaper':'desktop';
         hint=' '+L(hostResult.blur===true?'systemBlur':'panelBlur');
       }else mode='local';
     }
     const hasNativeBackdrop=mode==='desktop'||mode==='wallpaper';
     root.toggleAttribute('data-fns-native-transparent',hasNativeBackdrop);
+    root.toggleAttribute('data-fns-desktop-acrylic',behind&&hasNativeBackdrop&&hostResult?.desktop===true);
     if(on&&!reduced.matches)root.dataset.fnsWindow=mode;
     else delete root.dataset.fnsWindow;
     material.value=on?'frosted':'solid';
-    const text=mode==='off'?wordsForMaterial()[3]:L(mode)+hint;
+    const localDesktopWords=desktopStatus[document.documentElement.lang]||desktopStatus.en;
+    const text=behind&&mode==='desktop'?localDesktopWords[0]:
+      behind&&mode==='local'?localDesktopWords[1]:
+      mode==='off'?wordsForMaterial()[3]:L(mode==='preset'?'local':mode)+hint;
     if(materialStatus.textContent!==text)materialStatus.textContent=text;
   }
   function updateGlass(force=false){
+    window.fnsWallpaper?.syncPreset(false);
     const material=requestedMaterial(),active=material==='frosted'&&!reduced.matches;
+    const behind=root.hasAttribute('data-fns-background-desktop');
     const previous=root.dataset.fnsMaterial,wasFlat=root.hasAttribute('data-fns-flat');
     root.dataset.fnsMaterial=material;
     root.toggleAttribute('data-fns-clear',active);
@@ -340,22 +359,22 @@
     const c=rendered?.colors||C.presets.glass.colors;
     css('glass-fill',active?rgba(c.base,FROST.fill):null);
     css('glass-panel',active?rgba(c.panel,FROST.panels):null);
-    css('glass-card',active?rgba(c.card,FROST.panels):null);
+    css('glass-card',active?rgba(c.card,98):null);
     css('glass-blur',active?FROST.blur+'px':null);
     css('glass-filter',active?'blur('+FROST.blur+'px)':'none');
     css('glass-shadow',active?ink(c.text):null);
     // Migrating an old Classic preference or importing a palette must not
     // newly expose other apps behind a window. Only the new preset can.
-    const enabled=active&&nativeIntent()&&
-      !rendered?.background&&!root.hasAttribute('data-fns-wallpaper')&&window.fnsWin.native;
-    const blur=enabled?FROST.blur:0,key=enabled?'on':'off';
+    const localBackdrop=!!rendered?.background||root.matches('[data-fns-wallpaper],[data-fns-background-preset],[data-fns-wallpaper-loading]');
+    const enabled=active&&nativeIntent()&&(behind||!localBackdrop)&&window.fnsWin.native;
+    const blur=enabled?FROST.blur:0,key=enabled?(behind?'desktop':'on'):'off';
     if(key===glassKey&&(!force||!enabled)){glassStatus();return;}
     clearTimeout(glassTimer);
     const id=++glassId;
     glassKey=key;hostResult=null;glassStatus();
     const send=async(attempt=0)=>{
       let result;
-      try{result=await window.fnsWin.setGlass(enabled,blur);}
+      try{result=await window.fnsWin.setGlass(enabled,blur,enabled&&behind);}
       catch(e){
         // Only replay rejected, idempotent window requests, never saves or
         // exports. A newer preview, cancellation or display change wins.
@@ -391,6 +410,7 @@
       css('board-pattern',t.texture==='dots'?'radial-gradient('+cell+' 1.1px,transparent 1.7px)':
         t.texture==='grid'?'linear-gradient('+cell+' 1px,transparent 1px),linear-gradient(90deg,'+cell+' 1px,transparent 1px)':'none');
     }
+    window.fnsWallpaper?.syncPreset(false);
     updateGlass();
     if(previous?.colors.thread!==t?.colors.thread&&typeof applyThread==='function'&&db)applyThread();
   }
