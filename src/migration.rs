@@ -502,6 +502,53 @@ fn restore_settings(current: &mut Value, imported: Value) {
     }
 }
 
+// Learning history belongs to this device; it is deliberately not in
+// PORTABLE_SETTINGS. No note IDs, free text, or user content are needed.
+fn valid_tour_progress(value: &Value) -> bool {
+    fn chapter(value: &Value) -> Option<&str> {
+        value.as_str().filter(|id| {
+            matches!(
+                *id,
+                "start"
+                    | "boards"
+                    | "notes"
+                    | "drawing"
+                    | "slides"
+                    | "planning"
+                    | "browser"
+                    | "files"
+                    | "design"
+                    | "assistant"
+            )
+        })
+    }
+
+    let Some(fields) = value.as_object() else {
+        return false;
+    };
+    if fields.len() != 3 || !value["offered"].is_boolean() {
+        return false;
+    }
+    let Some(done) = value["done"].as_array().filter(|list| list.len() <= 10) else {
+        return false;
+    };
+    let mut ids = HashSet::new();
+    if !done
+        .iter()
+        .all(|id| chapter(id).is_some_and(|id| ids.insert(id)))
+    {
+        return false;
+    }
+    match value.get("resume") {
+        Some(Value::Null) => true,
+        Some(Value::Object(fields)) if fields.len() == 2 => {
+            fields.get("chapter").and_then(chapter).is_some()
+                && matches!(fields.get("step").and_then(Value::as_u64), Some(0..=5))
+        }
+        _ => false,
+    }
+}
+
 fn is_editor_mode(value: &Value) -> bool {
     matches!(value.as_str(), Some("document" | "presentation"))
 }
@@ -626,6 +673,7 @@ pub(super) fn validate(data: &Value) -> Checked<()> {
             ],
             Value::is_boolean,
         )?;
+        typed(settings, &["cfufixTourProgress"], valid_tour_progress)?;
         typed(settings, &["cfufixLastVisitDay"], valid_date)?;
         typed(settings, &["cfufixLastVariant"], |v| {
             matches!(v.as_u64(), Some(0..=2))

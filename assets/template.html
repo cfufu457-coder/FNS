@@ -642,7 +642,7 @@ function renderGuide(){
   }
   guideBody.replaceChildren(ul);
 }
-function openGuide(){renderGuide();guide.classList.add('show');}
+function openGuide(){if(window.fnsOnboarding?.open?.())return;renderGuide();guide.classList.add('show');}
 function closeGuide(){guide.classList.remove('show');}
 document.getElementById('helpBtn').addEventListener('click',e=>{e.stopPropagation();openGuide();});
 document.getElementById('helpBtnHub').addEventListener('click',e=>{e.stopPropagation();openGuide();});
@@ -1844,6 +1844,7 @@ async function boot(){
   window.fnsDaily?.boot();
   if(!closing)document.body.inert=false;
   window.fnsNavigator?.sync();
+  window.fnsOnboarding?.ready();
   window.fnsBrowserNotes?.drain();
 }
 document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageError(err,true)),{once:true});
@@ -1856,6 +1857,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:daily.js -->
 <!-- include:navigator.js -->
 <!-- include:assistant-profile.js -->
+<!-- include:tour-lessons.js -->
 <!-- include:onboarding.js -->
 <!-- include:browser-launcher.js -->
 <!-- include:photo-transfer.js -->

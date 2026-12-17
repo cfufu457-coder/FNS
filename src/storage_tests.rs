@@ -847,6 +847,43 @@ fn backup_prefers_local_assistant_and_never_activates_imported_autostart() {
 }
 
 #[test]
+fn tutorial_progress_is_bounded_and_device_local() {
+    let dir = Temp::new();
+    let mut store = Storage::open(&dir.0).unwrap();
+    let progress = json!({"offered":true,"done":["start","boards"],
+        "resume":{"chapter":"design","step":5}});
+    let mut workspace = json!({"boards":[],"settings":{"lang":"ru",
+        "cfufixTourProgress":progress}});
+    store.load().unwrap();
+    store.save(workspace.clone()).unwrap();
+    assert_eq!(store.load().unwrap(), Some(workspace.clone()));
+
+    let mut backup = portable();
+    backup["settings"]["cfufixTourProgress"] =
+        json!({"offered":false,"done":["notes"],"resume":null});
+    assert!(validate_export_workspace(&backup).is_err());
+    let restored = store
+        .import(workspace.clone(), backup, "Copy".into(), 0.0, 0.0)
+        .unwrap();
+    assert_eq!(restored["settings"]["lang"], "fr");
+    assert_eq!(restored["settings"]["cfufixTourProgress"], progress);
+    for invalid in [
+        json!({"offered":true,"done":["start","start"],"resume":null}),
+        json!({"offered":true,"done":["missing"],"resume":null}),
+        json!({"offered":true,"done":[],"resume":{"chapter":"browser","step":6}}),
+        json!({"offered":true,"done":[],"resume":{"unknown":"browser","step":0}}),
+        json!({"offered":true,"done":[],"resume":{"chapter":"browser","step":0},"note":"text"}),
+    ] {
+        workspace["settings"]["cfufixTourProgress"] = invalid;
+        assert!(store.save(workspace.clone()).is_err());
+        assert_eq!(
+            store.load().unwrap().unwrap()["settings"]["cfufixTourProgress"],
+            progress
+        );
+    }
+}
+
+#[test]
 fn nonempty_daily_only_destination_keeps_its_portable_preferences() {
     let dir = Temp::new();
     let store = Storage::open(&dir.0).unwrap();

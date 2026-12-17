@@ -440,6 +440,21 @@
     for (const key of ['cfufixEnabled','cfufixSpeech','cfufixTourDone']) {
       if (typeof s[key] === 'boolean') settings[key] = s[key];
     }
+    const tour = s.cfufixTourProgress;
+    const lessonIds = new Set(['start','boards','notes','drawing','slides','planning','browser','files','design','assistant']);
+    if (tour && typeof tour === 'object' && !Array.isArray(tour) &&
+        Object.keys(tour).length===3 && typeof tour.offered==='boolean' &&
+        Array.isArray(tour.done) && tour.done.length<=lessonIds.size &&
+        new Set(tour.done).size===tour.done.length && tour.done.every(id=>lessonIds.has(id))) {
+      const r=tour.resume;
+      if(r===null || r && typeof r==='object' && !Array.isArray(r) && Object.keys(r).length===2 &&
+          lessonIds.has(r.chapter) && Number.isSafeInteger(r.step) && r.step>=0 && r.step<=5) {
+        settings.cfufixTourProgress={
+          offered:tour.offered,done:tour.done.slice(),
+          resume:r===null?null:{chapter:r.chapter,step:r.step}
+        };
+      }
+    }
     const lastVisit = s.cfufixLastVisitDay;
     if (typeof lastVisit === 'string' && /^(?:20|21)\d{2}-\d{2}-\d{2}$/.test(lastVisit)) {
       const ms = Date.parse(lastVisit + 'T00:00:00Z');

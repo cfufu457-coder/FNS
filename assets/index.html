@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UUfbVdbfSqeVYBFf+qiz3PBOhPT9xRkcEN31LPhnsx0=' 'sha256-9O1+QNPWoRcBuXRvy55suPbJxqUDYwWWzHkFac5uCk0=' 'sha256-olyM+rXjdqF8ZpZ9c/WIte5U6jySpI50Fmf7H72bw0s=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UUfbVdbfSqeVYBFf+qiz3PBOhPT9xRkcEN31LPhnsx0=' 'sha256-DezBDVbHzMi6GdKep4BMeY5PNOdJbXn1RlUNHFFR4gA=' 'sha256-sIhR/UQ6LpgqIPXAdKR1RF6aF5siTNDUjQ1GKE9j+qQ=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -1051,6 +1051,55 @@ body[data-nav-hide-calendar=true] :is(#planner-launch-hubBtns,#planner-launch-to
 #fnsCfufix>button,#fnsCfufixEdit,#fnsCfufixInvite button{pointer-events:auto}
 #fnsCfufix[data-phase="exit"] button{pointer-events:none}
 .fns-cfufix-edit{font-family:inherit;font-weight:600;font-size:11px;line-height:1.1}
+
+/* Replayable course. The spotlight is inert; the actual app is accessible
+   after the explicit Try button closes the teaching dialog. */
+#fnsCfufixTour:not([open]),#fnsCfufixTour [hidden],#fnsCfufixResume[hidden]{display:none!important}
+#fnsCfufixTour[data-view="step"] #fnsCfufixCatalogPane{display:none}
+#fnsCfufixTour[data-view="catalog"]{background:#130922a0}
+#fnsCfufixTour[data-view="catalog"] .fns-cfufix-tour-card{
+  position:relative;inset:auto;top:50%;margin:0 auto;transform:translateY(-50%);
+  width:min(600px,calc(100vw - 24px));max-height:calc(100% - 24px);
+}
+#fnsCfufixCatalog{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:7px;margin:12px 0;
+}
+.fns-tour-chapter{
+  display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:start;
+  font:inherit;font-size:.88rem;color:#fcf1ff;cursor:pointer;min-height:44px;
+  min-width:0;padding:7px 10px;border:1px solid #b78ae165;border-radius:10px;background:#ffffff0b;
+}
+.fns-tour-chapter:hover{background:#ffffff1a}
+.fns-tour-chapter strong{overflow-wrap:anywhere}
+.fns-tour-chapter span{font-size:.76em;color:#e5c4ff}
+.fns-tour-chapter[data-done="true"] span{color:#b9efda}
+.fns-cfufix-tour-actions button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#fnsCfufixTargetHint,#fnsCfufixPracticeStatus{font-size:.8rem;color:#eed1ff;margin:3px 0 7px}
+.fns-cfufix-demo{display:flex;align-items:center;justify-content:center;gap:8px}
+.fns-cfufix-demo span{width:3.2em;height:3px;background:#ffffff33}
+#fnsCfufixPractice[data-linked="true"] .fns-cfufix-demo span{background:#aeead2}
+.fns-cfufix-demo button[aria-pressed="true"]{outline:2px solid #f1c0ff}
+#fnsCfufixResume{
+  position:fixed;z-index:100001;right:calc(12px + env(safe-area-inset-right,0px));
+  bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px);
+  display:flex;flex-wrap:wrap;gap:5px;padding:7px;border-radius:12px;
+  background:#28143f;border:1px solid #b78ae193;color:white;box-shadow:0 10px 24px #0007;
+}
+#fnsCfufixResume button{min-height:44px}
+@media(max-width:440px),(max-height:440px){
+  .fns-cfufix-tour-main .fns-cfufix-art{display:none}
+  .fns-cfufix-tour-card{padding:10px}
+  #fnsCfufixTour button{min-height:44px}
+  .fns-cfufix-tour-actions{gap:4px}
+}
+#fnsCfufixHelpNote{flex:0 0 auto;min-width:36px;min-height:36px;padding:4px 8px;margin-inline-start:auto}
+#fnsCfufixHelpNav{width:100%;margin-top:5px;text-align:start}
+#fnsCfufixHelpNav span{margin-inline-start:.5em}
+/* The atlas theme treats other dialogs as solid cards; this layer must reveal
+   the actual interface in its spotlight, even under the default theme. */
+html body.atlas #fnsCfufixTour[open][data-view="step"]{background:transparent;box-shadow:none}
+html body.atlas #fnsCfufixTour[open][data-view="catalog"],
+html body.atlas #fnsCfufixTour[open][data-highlight="no"]{background:#130922a0;box-shadow:none}
 
 #fnsAssistantEditor{box-sizing:border-box;width:min(34rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 2rem);overflow:auto;border:1px solid #9874cf;border-radius:20px;background:#201331;color:#f8f2ff;padding:1.15rem;box-shadow:0 12px 64px #090412b0;font:inherit;overscroll-behavior:contain}
 #fnsAssistantEditor::backdrop{background:#120c21aa}
@@ -5013,6 +5062,21 @@ body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandToleranceValue{
     for (const key of ['cfufixEnabled','cfufixSpeech','cfufixTourDone']) {
       if (typeof s[key] === 'boolean') settings[key] = s[key];
     }
+    const tour = s.cfufixTourProgress;
+    const lessonIds = new Set(['start','boards','notes','drawing','slides','planning','browser','files','design','assistant']);
+    if (tour && typeof tour === 'object' && !Array.isArray(tour) &&
+        Object.keys(tour).length===3 && typeof tour.offered==='boolean' &&
+        Array.isArray(tour.done) && tour.done.length<=lessonIds.size &&
+        new Set(tour.done).size===tour.done.length && tour.done.every(id=>lessonIds.has(id))) {
+      const r=tour.resume;
+      if(r===null || r && typeof r==='object' && !Array.isArray(r) && Object.keys(r).length===2 &&
+          lessonIds.has(r.chapter) && Number.isSafeInteger(r.step) && r.step>=0 && r.step<=5) {
+        settings.cfufixTourProgress={
+          offered:tour.offered,done:tour.done.slice(),
+          resume:r===null?null:{chapter:r.chapter,step:r.step}
+        };
+      }
+    }
     const lastVisit = s.cfufixLastVisitDay;
     if (typeof lastVisit === 'string' && /^(?:20|21)\d{2}-\d{2}-\d{2}$/.test(lastVisit)) {
       const ms = Date.parse(lastVisit + 'T00:00:00Z');
@@ -5568,7 +5632,7 @@ function renderGuide(){
   }
   guideBody.replaceChildren(ul);
 }
-function openGuide(){renderGuide();guide.classList.add('show');}
+function openGuide(){if(window.fnsOnboarding?.open?.())return;renderGuide();guide.classList.add('show');}
 function closeGuide(){guide.classList.remove('show');}
 document.getElementById('helpBtn').addEventListener('click',e=>{e.stopPropagation();openGuide();});
 document.getElementById('helpBtnHub').addEventListener('click',e=>{e.stopPropagation();openGuide();});
@@ -7267,6 +7331,7 @@ async function boot(){
   window.fnsDaily?.boot();
   if(!closing)document.body.inert=false;
   window.fnsNavigator?.sync();
+  window.fnsOnboarding?.ready();
   window.fnsBrowserNotes?.drain();
 }
 document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageError(err,true)),{once:true});
@@ -10430,6 +10495,84 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   document.addEventListener('DOMContentLoaded',mountSettings,{once:true});
 })();
 
+/* Each lesson names a genuine app surface. No lesson edits workspace data. */
+(() => {
+  'use strict';
+  // id, safe preview route, spotlight CSS selectors, localized copy, capability
+  const chapters = [
+    ['start','Быстрый старт','Quick start',[
+      ['menu','hub','#navToggle','Главное меню','На ПК наведи курсор на левый край или нажми «Меню»; на телефоне основные разделы внизу. Из меню открываются доски, заметки, календарь и настройки.','Main menu','On desktop, hover the left edge or use Menu. On phones, main sections sit at the bottom. The menu leads to boards, notes, calendar and settings.'],
+      ['first-board','hub','#newBoard','Доска — твой холст','Создай доску для проекта. На ней можно свободно разложить заметки, изображения и рисунки, а потом связать их нитками.','A board is your canvas','Create a board for a project. Arrange notes, images and drawings freely, then connect related items with threads.'],
+      ['first-note','notes','#fnsNoteSearch','# Быстро найти заметку','Во вкладке заметок ищи по тексту и названиям досок. Карточка открывает оригинал, а не копию. Быструю запись можно создать отдельно от этой вкладки.','Find a note fast','Search all notes by text or board name. A card opens the original, not a copy. Quick Note is a separate way to capture a thought.'],
+      ['first-plan','today','#daily-heading','Дела на сегодня','«Сегодня» собирает дела дня, чек-лист и расписание. Для остального есть отдельные главы, которые можно пройти позже.','Plan your day','Today brings together your tasks, checklist and schedule. Explore the remaining chapters whenever you need them.'],
+    ]],
+    ['boards','Доски и связи','Boards and links',[
+      ['gallery','hub','#atlasGallery,#atlasMap,#fmView,#hubTitle','Галерея и карта','Галерея показывает миниатюры и поиск. Включи карту, чтобы увидеть доски и нитки между ними. Нажми название доски, чтобы переименовать её.','Gallery and map','Gallery shows previews and search. Switch to Map to see boards and their connections. Click the board title to rename it.'],
+      ['board-link','hub','#atlasMap,#linkBoards,#fmLink','Связи между досками','На карте включи связывание, затем выбери две доски. Тот же порядок снимет связь. Ниже можно потренироваться на двух учебных карточках.','Connect two boards','In Map, switch on linking and choose two boards. Pick the same pair again to unlink. Try the practice cards below first.'],
+      ['canvas','board','#toFirst,#zoomIn,#wrap','Навигация по холсту','Открой доску. Тяни пустое место для перемещения; масштабируй колесом, жестом двумя пальцами или кнопками масштаба. Кнопка-мишень возвращает к первой заметке.','Move around the canvas','Open a board. Drag the empty canvas to pan; use the wheel, pinch or zoom controls to zoom. The target button takes you to the first note.'],
+      ['cards','board','#add,#toolbar','Карточки и поиск','Добавь заметку, перетащи за верх карточки или измени размер за угол. На телефоне удерживай карточку перед переносом. Поиск на доске подсвечивает совпадения.','Cards and search','Add a note, drag its header or resize from its corner. On mobile, hold before dragging. Board search highlights matches.'],
+      ['pins','board','#link,#toolbar','Нитки и метки','В режиме связывания выбери две заметки по очереди. Метки внутри заметки можно поставить и связать отдельно; цвет самой карточки меняется независимо от нитки.','Threads and pins','In link mode, choose two notes in order. Pins can be placed and linked separately. A card’s own color is independent of its threads.'],
+    ]],
+    ['notes','Заметки и документы','Notes and documents',[
+      ['capture','home','#quickNoteNav,#quickNoteHub,#navToggle','Быстрая запись','Открой «Быструю заметку», введи мысль и выбери доску назначения. На ПК можно настроить сочетание клавиш; на Android есть кнопка в нижней панели.','Quick capture','Open Quick Note, type a thought and select a destination board. Desktop offers configurable shortcuts; Android has a bottom-bar button.'],
+      ['find','notes','#fnsNoteSearch','Поиск по всем доскам','Проверь поиск: введи слово или название доски. Нажми результат, чтобы открыть редактор именно этой заметки.','Search across boards','Try searching by a word or board name. Select a result to open the editor for that exact note.'],
+      ['format','note','#nfTools,#fnsNoteSearch','Редактор текста','Открой заметку в режиме документа. В панели есть заголовки, шрифты, размер, цвет, списки, выравнивание, цитаты и маркер. Повторное нажатие выключает маркер.','Text editor','Open a note in Document mode. The toolbar has headings, fonts, size, color, lists, alignment, quotes and a highlighter. Toggle the highlighter off with another press.'],
+      ['insert','note','#nfTools,#fnsNoteSearch','Что можно вставить','В меню вставки собраны фото, дата, разделитель и чек-лист. Изображение в документе можно переместить, выровнять и изменить его размер.','What you can insert','The insert menu contains photos, dates, dividers and checkboxes. Move, align and resize images inside the document.'],
+      ['paper','note','#atlasPaperToggle,#nfTplPanel,#nfTools,#fnsNoteSearch','Бумага и цвет карточки','Шаблон, линовка, цвет бумаги и цвет карточки меняются у самой заметки. Общие настройки задают значения только для новых заметок.','Paper and card color','Change the template, ruled lines, paper color and card color on the note itself. General settings are defaults for new notes only.'],
+      ['note-export','note','#fnsNoteEditorMode,#nfTools,#fnsNoteSearch','Режимы и экспорт','Документ и презентация хранятся в одной заметке. Экспортируй копию в DOCX, PDF, Markdown или TXT; презентации также можно выгрузить в PPTX.','Modes and export','Document and presentation content can coexist in one note. Export a copy as DOCX, PDF, Markdown or TXT; slides also export to PPTX.'],
+    ]],
+    ['drawing','Рисование и кисти','Drawing and brushes',[
+      ['board-draw','board','#fnsSketchTools,#wrap','Рисование на доске','Открой набор рисования: есть перо, ластик, линии и фигуры. Рука возвращает перемещение доски. Пипетка берёт цвет, зеркальное перо отражает штрих.','Draw on a board','Open the drawing kit for pen, eraser, lines and shapes. Hand returns to panning. Eyedropper samples color; mirror pen reflects a stroke.'],
+      ['abr','board','#fnsSketchBrushSettings,#fnsSketchTools','Кисти .abr и слои','Открой настройки кисти, чтобы настроить штрих или импортировать совместимый наконечник из .abr. Слои можно добавить, скрыть и переставить.','ABR brushes and layers','Open brush settings to adjust the stroke or import a compatible sampled tip from an .abr file. Add, hide or reorder layers.'],
+      ['note-draw','note','#fnsNoteDrawTools,#nfTools,#fnsNoteSearch','Рисунок внутри заметки','Открой рисование из редактора. Попробуй заливку, фигуры, слои и настройку непрозрачности. «Вставить» переносит готовый рисунок в документ, а закрытие без вставки его не добавляет.','Draw inside a note','Open Drawing from the editor. Try fill, shapes, layers and opacity. Insert puts your finished drawing into the document; closing without inserting does not add it.'],
+      ['selection','note','#fnsNoteDrawSelectionTools,#nfTools,#fnsNoteSearch','Выделения и эффекты','Прямоугольник, лассо и палочка выбирают область активного слоя. Её можно перенести, скопировать, отразить или обработать фильтром. Есть отмена и повтор.','Selections and effects','Rectangle, lasso and magic wand select an area of the active layer. Move, copy, flip or filter the selection. Undo and redo are available.'],
+    ]],
+    ['slides','Презентации','Presentations',[
+      ['slide-mode','note','#fnsNoteEditorMode,#nfTools,#fnsNoteSearch','Перейти к слайдам','В открытой заметке выбери «Презентация». Исходный текст остаётся в режиме документа. Добавь слайд и задай ему заголовок.','Switch to slides','Choose Presentation in an open note. Your original text remains in Document mode. Add a slide and give it a title.'],
+      ['slide-layout','note','#fnsSlideLayout,#fnsNoteEditorMode,#fnsNoteSearch','Оформление слайда','Выбери текст, титульный слайд или фото слева/справа. Можно задать фон, заменить фото, дублировать слайд и поменять порядок.','Slide design','Choose text, title slide, photo left or photo right. Change the background, replace a photo, duplicate a slide or reorder it.'],
+      ['slide-show','note','#fnsSlideShow,#fnsNoteEditorMode,#fnsNoteSearch','Показ и PPTX','Открой показ и листай стрелками или свайпом. В доступных версиях можно включить полный экран. PPTX сохраняет редактируемый текст.','Slideshow and PPTX','Start the slideshow and navigate with arrows or swipes. Use fullscreen where available. PPTX keeps text editable.'],
+    ]],
+    ['planning','Сегодня, календарь и время','Today, calendar and time',[
+      ['daily','today','#daily-heading','Страница дня','Переключай дни, сохрани отдельный заголовок и текст, добавь обложку или пункт чек-листа. На этой же странице видны дела и ближайшие сроки.','Daily page','Switch dates, save a title and daily text, add a cover or a checklist item. Tasks and upcoming deadlines also appear here.'],
+      ['calendar','calendar','#planner-grid,.planner-grid,#planner-heading','Календарь','Выбери день и открой запись. Можно добавить дело на дату или привязать его к заметке. Месяцы листаются стрелками.','Calendar','Choose a date and open an entry. Add a scheduled task or connect it to a note. Use the arrows to move between months.'],
+      ['deadlines','calendar','.planner-tabs,#planner-heading','Сроки из текста','Из заметки можно извлечь дату дедлайна. Проверь предложенную дату, время и исходную заметку перед сохранением.','Dates from text','Create a deadline from a date detected in a note. Review the suggested date, time and original note before saving.'],
+      ['timers','calendar','.planner-tabs,#planner-heading','Таймеры и будильники','Выбери таймер или напоминание и задай время. Системные оповещения зависят от версии и разрешений устройства; приложение подсказывает, какой режим доступен.','Timers and alarms','Choose a timer or reminder and enter a time. System notifications depend on the platform and permissions; FNS shows the mode you have.'],
+    ]],
+    ['browser','Браузер и фото с сайтов','Browser and web images',[
+      ['browser-open','hub','#atlasBrowser,#fmBrowser,#fnsOpenBrowser,#navToggle','Открыть браузер','Ищи «Браузер» на главной или в меню. На Windows и Android он открывается внутри FNS, в Linux может открыться отдельной поверхностью. Поиск принимает слова, не только адреса.','Open the browser','Find Browser on the home screen or in the menu. It opens inside FNS on Windows and Android; on Linux it may open separately. Search accepts words as well as URLs.','browser'],
+      ['browser-note','hub','#atlasBrowser,#fmBrowser,#fnsOpenBrowser,#navToggle','Заметка поверх сайта','На Android 9+ нажми «+ Заметка» прямо во вкладке браузера. Быстрая запись сохранится на доске «Быстрые заметки», а сайт останется открытым.','A note over a page','On Android 9+, tap + Note in the browser tab. The entry goes to your Quick Notes board without closing the site.','android-browser'],
+      ['browser-photo','hub','#atlasBrowser,#fmBrowser,#fnsOpenBrowser,#navToggle','Сохранить фото с сайта','Копируй само изображение, не адрес. На ПК попробуй вставить его на доску или в заметку. На Android удерживай фото, выбери «Копировать фото в FNS» и нажми «Вставить фото». Если буфер не поддерживается, выбери сохранённый файл. Приложение хранит локальную копию.','Save a web image','Copy the image itself, not its link. On desktop, try pasting it onto the board or into the note. On Android, press and hold, choose Copy image to FNS, then Paste image in the note. If clipboard paste is unavailable, choose a local image file. FNS keeps a local copy.','browser'],
+      ['browser-password','hub','#atlasBrowser,#fmBrowser,#fnsOpenBrowser,#navToggle','Логины и пароли','В браузере Android открой HTTPS-сайт и нажми «Пароли». «Заполнить» подставит сохранённый логин и пароль после подтверждения устройства; форму отправляешь ты. Данные остаются на устройстве и не входят в резервную копию.','Logins and passwords','In the Android browser, open an HTTPS site and tap Passwords. Fill inserts a saved login after device confirmation; sending the form is up to you. Credentials stay on-device and are not in an FNS backup.','android-browser'],
+    ]],
+    ['files','Импорт, экспорт и резервные копии','Import, export and backups',[
+      ['board-file','hub','#importBtn,#hubBtns','Файл отдельной доски','Экспорт на доске сохраняет её портативный файл .fns.json. «Импорт» на главной открывает такой файл на другом устройстве.','Transfer a board','Export on a board saves a portable .fns.json file. Use Import on the home screen to open it on another device.'],
+      ['note-file','board','#fnsNoteTransferImport,#toolbar','Файл отдельной заметки','«Импорт заметки» принимает .fns-note.json, TXT и Markdown. Для переноса оформления и вложений используй файл заметки FNS; TXT и Markdown добавляются как текст.','Transfer one note','Import Note accepts .fns-note.json, TXT and Markdown. Use the FNS note file to carry formatting and attachments; TXT and Markdown are imported as plain text.'],
+      ['backup','settings','#workspaceExport,#workspaceImport,#themePanel','Всё рабочее пространство','Резервная копия .fns-backup.json переносит доски и заметки между версиями. Сохрани свою копию перед восстановлением. Пароли браузера не включаются.','Back up your workspace','An .fns-backup.json backup moves boards and notes across versions. Save a backup of your current data before restoring. Browser credentials are not included.'],
+      ['export-privacy','note','#nfTools,#fnsNoteSearch','Копия для отправки','PDF удобен для чтения, DOCX и PPTX для правок, Markdown и TXT для простого текста. Перед отправкой посмотри, какие данные попали в копию.','A copy to send','Use PDF for reading, DOCX and PPTX for editing, and Markdown or TXT for plain text. Review what the exported copy contains before sharing it.'],
+    ]],
+    ['design','Дизайн и настройки','Design and settings',[
+      ['theme','settings','#fnsThemeLaunch,#themePanel','Студия оформления','Здесь можно менять палитру, шрифты, размеры, скругление и текстуры. Сохраняй профили тем или переноси их отдельным файлом: заметок в нём нет.','Design Studio','Change the palette, fonts, sizes, rounding and textures. Save theme profiles or transfer them in a separate file with no notes inside.'],
+      ['background','settings','#fnsWallpaperControls,#fnsThemeLaunch,#themePanel','Фон приложения','Есть встроенные фоны и собственные изображения. На поддерживаемых версиях выбор файла также принимает GIF или видео; обои можно сменить, не трогая заметки.','App backgrounds','Choose a built-in background or your own image. On supported versions, the file picker also accepts GIF or video. Backgrounds don’t change your notes.'],
+      ['material','settings','#fnsWindowMaterial,#themePanel','Матовое стекло','Матовое стекло меняет оформление окна. «За окном» показывает то, что за FNS, только на поддерживаемой Windows 11 с включёнными системными эффектами.','Frosted glass','Frosted glass changes the window material. Behind the Window can show what’s behind FNS only on supported Windows 11 with effects enabled.'],
+      ['defaults','settings','#fnsNewNoteDefaults,#themePanel','Настройки по умолчанию','Можно настроить язык, видимые разделы и оформление новых заметок: документ или презентация, бумага, цвет карточки и формат выгрузки. Существующие заметки не меняются.','Defaults and sections','Choose your language, visible sections and defaults for new notes: document or presentation, paper, card color and export format. Existing notes stay unchanged.'],
+      ['fonts','settings','#fontLocal,#fontCatalog,#fnsThemeLaunch','Системные и свои шрифты','Выбери встроенный или доступный системный шрифт. Можно импортировать TTF, OTF, WOFF или WOFF2 с устройства. Каталог открывается только по твоему нажатию.','System and custom fonts','Choose an included font or a system font where available. Import a local TTF, OTF, WOFF or WOFF2 file. The font catalog opens only when you choose it.'],
+      ['shortcuts','settings','#shortcutPrefs,#navAutoStartRow,#themePanel','Сочетания и автозапуск','Внутри FNS работают сочетания для быстрой заметки, поиска, «Сегодня», новой доски и браузера. Системный автозапуск настраивается отдельно, если доступен. Меню можно закрепить на широком экране.','Shortcuts and autostart','Set in-app shortcuts for Quick Note, Search, Today, New Board and Browser. System autostart is a separate option where supported. Pin the menu on a wide desktop.','desktop'],
+    ]],
+    ['assistant','Помощник и справка','Assistant and help',[
+      ['assistant-voice','settings','#fnsCfufixSettings,#themePanel','Приветствие и голос','Приветствие и голос помощника включаются отдельно. Справочник работает даже с отключённым помощником.','Greetings and voice','The assistant’s greetings and voice are separate options. The guide still works when the assistant is disabled.'],
+      ['assistant-profile','settings','#fnsAssistantSettings,#fnsCfufixSettings','Заменить помощника','В настройках помощника можно сменить имя и добавить свои картинки, ориентируясь на образцы спрайтов. Спрайты остаются на устройстве.','Customize the assistant','In assistant settings, change the name or add your own images using the sprite examples as a guide. Sprites stay on your device.'],
+      ['replay','hub','#helpBtnHub,#navToggle','Вернуться к обучению','Открывай «?» или «Обучение» в настройках. Можно вернуться к любому уроку или закончить позже. Прогресс хранится на этом устройстве.','Reopen the guide','Use the “?” button or Walkthrough in Settings. Revisit a chapter or finish it later. Your progress lives on this device.'],
+    ]],
+  ];
+  for (const chapter of chapters) for (const step of chapter[3]) step[3]=step[3].replace(/^# /,'');
+  const compiled=Object.freeze(chapters.map(([id,ru,en,steps])=>Object.freeze({
+    id,ru,en,steps:Object.freeze(steps.map(([id,route,target,ruTitle,ruText,enTitle,enText,cap])=>
+      Object.freeze({id,route,target,ruTitle,ruText,enTitle,enText,cap})))
+  })));
+  if(typeof module!=='undefined') module.exports=compiled;
+  else Object.defineProperty(window,'fnsTourLessons',{value:compiled});
+})();
+
 /* Flavour and an optional walkthrough are local and never part of a backup. */
 (() => {
   'use strict';
@@ -10571,17 +10714,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const profile=()=>window.fnsAssistantProfile?.get?.()||{name:'Cfufix',idle:null,exit:null};
   const named=(line)=>line.replace('Cfufix',()=>profile().name||'Cfufix');
   const by = id => document.getElementById(id);
-  const routes = ['today','notes','boards','calendar'];
-  const selectTarget = [
-    ['#daily-heading','#fnsDailyDialog h2','#navToday','#navToggle'],
-    ['#fnsNotes h2','#fnsNotes [role="heading"]','#navNotes','#navToggle'],
-    ['#newBoard','#hubTitle','#navBoards','#navToggle'],
-    ['#planner-heading','#fnsCalendar h2','#navCalendar','#navToggle']
-  ];
   const nid = 'fnsCfufix';
   const greeting = 3650, farewell = 1430, travel = 720;
   let didReady=false, didWelcome=false, timer=0, timerDialogue=0, timerExit=0;
   let past=null, today=null, step=-1, tourOpener=null, observer=null, pendingStage=null, gap=null, index=0;
+  let chapter=null, progress=null, owned=null, openedSettings=false;
+  let demoPick=null,demoLinked=false,lastExercise=null;
   const settings = () => typeof db === 'object' && db?.settings ? db.settings : {};
   const enabled = () => settings().cfufixEnabled !== false;
   const spoken = () => enabled() && settings().cfufixSpeech === true;
@@ -10623,7 +10761,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   line.setAttribute('aria-atomic','true');
   const edit=btn('fnsCfufixEdit','fns-cfufix-edit',openProfile);
   bubble.append(line,edit);
-  const dismiss=btn('fnsCfufixDismiss','',hideGreeting);
+  const dismiss=btn('fnsCfufixDismiss','',()=>{hideGreeting();offerTour();});
   window.fnsIcons.set(dismiss,'close');
   card.append(art(),bubble,dismiss);
   document.body.append(card);
@@ -10632,7 +10770,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   invite.hidden=true;
   const inviteText=make('strong','fnsCfufixInviteText');
   const inviteActions=make('div','fnsCfufixInviteActions');
-  const begin=btn('fnsCfufixStart','btn',startTour);
+  const begin=btn('fnsCfufixStart','btn',()=>startTutorial('start'));
   const no=btn('fnsCfufixDecline','btn blue',()=>{invite.hidden=true;});
   inviteActions.append(no,begin);
   invite.append(inviteText,inviteActions);
@@ -10641,32 +10779,43 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   const tour=make('dialog','fnsCfufixTour');
   tour.setAttribute('aria-labelledby','fnsCfufixStepTitle');
   tour.setAttribute('aria-describedby','fnsCfufixStepText');
-  const spot=make('div','fnsCfufixSpot');
-  spot.setAttribute('aria-hidden','true');
-  spot.hidden=true;
-  const tourCard=make('div');
-  tourCard.className='fns-cfufix-tour-card';
-  const tourMain=make('div');
-  tourMain.className='fns-cfufix-tour-main';
+  const spot=make('div','fnsCfufixSpot');spot.setAttribute('aria-hidden','true');spot.hidden=true;
+  const tourCard=make('div');tourCard.className='fns-cfufix-tour-card';
+  const tourMain=make('div');tourMain.className='fns-cfufix-tour-main';
   const copy=make('div');
   const count=make('div','fnsCfufixStepCount');
-  const heading=make('h2','fnsCfufixStepTitle');
-  const explanation=make('p','fnsCfufixStepText');
-  explanation.setAttribute('aria-live','polite');
-  copy.append(count,heading,explanation);
-  tourMain.append(art(),copy);
-  const actions=make('div');
-  actions.className='fns-cfufix-tour-actions';
-  const skip=btn('fnsCfufixSkip','btn blue',finishTour);
-  const next=btn('fnsCfufixNext','btn',()=>{
-    if(step+1>=routes.length) finishTour();
-    else {step++; showStep();}
+  const heading=make('h2','fnsCfufixStepTitle');heading.tabIndex=-1;
+  const explanation=make('p','fnsCfufixStepText');explanation.setAttribute('aria-live','polite');
+  copy.append(count,heading,explanation);tourMain.append(art(),copy);tourCard.append(tourMain);
+  const catalog=make('section','fnsCfufixCatalog');catalog.hidden=true;
+  const catalogActions=make('div');catalogActions.className='fns-cfufix-tour-actions';
+  const resumeChoice=btn('fnsCfufixCatalogResume','btn',()=>selectChapter(progress.resume?.chapter));
+  const catalogClose=btn('fnsCfufixCatalogClose','btn blue',leaveTutorial);
+  catalogActions.append(catalogClose,resumeChoice);
+  const catalogPane=make('div','fnsCfufixCatalogPane');catalogPane.append(catalog,catalogActions);tourCard.append(catalogPane);
+  const stepBox=make('section','fnsCfufixStepBox');stepBox.hidden=true;
+  const practice=make('div','fnsCfufixPractice');practice.hidden=true;
+  const demoLeft=btn('fnsCfufixPracticeLeft','btn blue',()=>selectDemo(0));demoLeft.textContent='A';
+  const demoRight=btn('fnsCfufixPracticeRight','btn blue',()=>selectDemo(1));demoRight.textContent='B';
+  const demoThread=make('span');demoThread.setAttribute('aria-hidden','true');
+  const demoItems=make('div');demoItems.className='fns-cfufix-demo';demoItems.append(demoLeft,demoThread,demoRight);
+  const lessonStatus=make('p','fnsCfufixPracticeStatus');lessonStatus.setAttribute('role','status');
+  practice.append(demoItems,lessonStatus);
+  const targetHint=make('p','fnsCfufixTargetHint');
+  const actions=make('div');actions.className='fns-cfufix-tour-actions';
+  const skip=btn('fnsCfufixSkip','btn blue',leaveTutorial);
+  const choose=btn('fnsCfufixChoose','btn blue',showCatalog);
+  const back=btn('fnsCfufixBack','btn blue',()=>{if(step>0){step--;showStep(true);}});
+  const tryStep=btn('fnsCfufixTry','btn blue',pauseToTry);
+  const next=btn('fnsCfufixNext','btn',completeStep);
+  actions.append(skip,choose,back,tryStep,next);stepBox.append(targetHint,practice,actions);tourCard.append(stepBox);
+  tour.append(spot,tourCard);document.body.append(tour);
+  const resumeCard=make('div','fnsCfufixResume');resumeCard.hidden=true;
+  const resumeLead=btn('fnsCfufixResumeLead','btn',resumeLesson);
+  const resumeDismiss=btn('fnsCfufixResumeDismiss','btn blue',()=>{
+    resumeCard.hidden=true;owned=null;openedSettings=false;chapter=null;step=-1;tourOpener=null;
   });
-  const tourEdit=btn('fnsCfufixTourEdit','btn blue',openProfile);
-  actions.append(tourEdit,skip,next);
-  tourCard.append(tourMain,actions);
-  tour.append(spot,tourCard);
-  document.body.append(tour);
+  resumeCard.append(resumeLead,resumeDismiss);document.body.append(resumeCard);
 
   function openProfile() {
     const keeper=window.fnsAssistantProfile;
@@ -10699,12 +10848,10 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     card.removeAttribute('data-phase');
   }
   function offerTour() {
-    if(settings().cfufixTourDone===true || !enabled() || !window.fnsNavigator?.open ||
+    if(!progress||progress.offered||!window.fnsNavigator?.open ||
        document.hidden || !document.body.classList.contains('inhub') ||
        window.fnsNavigator.current?.()==='notes' || blocked()) return;
-    settings().cfufixTourDone=true;
-    persistDb();
-    invite.hidden=false;
+    progress.offered=true;storeProgress();invite.hidden=false;
   }
   function renderGreeting() {
     if(card.hidden||card.dataset.phase==='exit')return;
@@ -10746,18 +10893,20 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       document.querySelector('#langPick.show,#trainAsk.show,#guide.show,#cpick.show,dialog[open]'));
   }
   function arm() {
-    if(timer||!didReady||didWelcome||closing||!enabled()||document.hidden) return;
+    if(timer||!didReady||closing||document.hidden||didWelcome&&progress?.offered) return;
     // Language choice and the legacy cutscene are short-lived startup gates.
     // Tick only while waiting for the first visit; never loop after greeting.
     timer=setTimeout(()=>{
       timer=0;
       if(blocked()) arm();
-      else greet();
+      else if(enabled()&&!didWelcome) greet();
+      else offerTour();
     },250);
   }
   function ready() {
     if(didReady) return;
     didReady=true;
+    progress=loadProgress();
     past=settings().cfufixLastVisitDay;
     today=civil(new Date());
     if(past!==today){
@@ -10766,82 +10915,260 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     arm();
   }
-  function tourOpen(){return step>=0;}
-  function startTour() {
-    if(!enabled()||tourOpen()||!window.fnsNavigator?.open||!didReady) return;
-    tourOpener=document.activeElement;
-    invite.hidden=true;
-    hideGreeting();
-    didWelcome=true;
-    clearTimeout(timer);
-    timer=0;
-    if(settings().cfufixTourDone!==true){
-      settings().cfufixTourDone=true;
-      persistDb();
-    }
-    by('themePanel')?.classList.remove('show');
-    step=0;
-    showStep(true);
+  function tourOpen(){return tour.open;}
+  function chapterSet(){
+    const host=window.fnsWin;
+    const supports=(cap)=>!cap ||
+      (cap==='browser' && window.fnsBrowser?.supported?.()) ||
+      (cap==='android-browser' && host?.platform==='android' && window.fnsBrowser?.supported?.()) ||
+      (cap==='desktop' && ['windows','linux'].includes(host?.platform)) ||
+      (cap==='desktop-glass' && host?.platform==='windows');
+    return window.fnsTourLessons.map(c=>({...c,steps:c.steps.filter(s=>supports(s.cap))})).filter(c=>c.steps.length);
   }
-  function closeTourLayer() {
-    if(typeof tour.close==='function') tour.close();
-    else tour.removeAttribute('open');
+  function loadProgress(){
+    let stored=settings().cfufixTourProgress;
+    // Native Linux intentionally uses an ephemeral WebKit context. The
+    // device-local settings record is primary; HTML-only preview fallback
+    // may use localStorage and never adds this field to a portable backup.
+    if(!stored&&!window.fnsWin?.native){
+      try{stored=JSON.parse(localStorage.getItem('fns.walkthrough.v2'));}catch(_){}
+    }
+    const source=stored && typeof stored==='object'?stored:{};
+    const ids=window.fnsTourLessons.map(c=>c.id);
+    return {
+      offered:source.offered===true||settings().cfufixTourDone===true,
+      done:Array.isArray(source.done)?ids.filter(id=>source.done.includes(id)):[],
+      resume:ids.includes(source.resume?.chapter)&&Number.isSafeInteger(source.resume?.step)&&source.resume.step>=0
+        ?{chapter:source.resume.chapter,step:source.resume.step}:null
+    };
+  }
+  function storeProgress(){
+    settings().cfufixTourProgress=JSON.parse(JSON.stringify(progress));
+    persistDb();
+    if(!window.fnsWin?.native){
+      try{localStorage.setItem('fns.walkthrough.v2',JSON.stringify(progress));}catch(_){}
+    }
+  }
+  const msg=()=>{
+    const lang=currentLocale();
+    // Complete lesson scripts are available in Russian and English. Controls
+    // reuse the application's eight localized labels where possible.
+    const extra={
+      ru:['Обучение FNS','Все главы','Назад','Попробовать','Продолжить','Пройдено','Закрыть','Выбери главу. Можно проходить в любом порядке.','На этом экране подсказка доступна без подсветки.','Учебные карточки не сохраняются','Связь создана. Нажми те же карточки ещё раз, чтобы снять её.'],
+      en:['FNS walkthrough','All chapters','Back','Try it','Resume','Complete','Close','Pick a chapter. You can take them in any order.','This step is available without a highlighted control.','Practice cards are not saved','Connected. Select the same pair again to unlink.'],
+      be:['Навучанне FNS','Усе раздзелы','Назад','Паспрабаваць','Працягнуць','Пройдзена','Закрыць'],
+      de:['FNS-Einführung','Alle Kapitel','Zurück','Ausprobieren','Fortsetzen','Abgeschlossen','Schließen'],
+      fr:['Guide FNS','Tous les chapitres','Retour','Essayer','Reprendre','Terminé','Fermer'],
+      zh:['FNS 使用指南','所有章节','返回','试一试','继续','已完成','关闭'],
+      hi:['FNS मार्गदर्शिका','सभी अध्याय','पीछे','आज़माएँ','जारी रखें','पूरा','बंद करें'],
+      ja:['FNS ガイド','すべての章','戻る','試す','再開','完了','閉じる']
+    };
+    return extra.en.map((fallback,i)=>extra[lang]?.[i]||fallback);
+  };
+  const isRu=()=>currentLocale()==='ru';
+  const chapterTitle=c=>isRu()?c.ru:c.en;
+  const activeStep=()=>chapter?.steps[step]||null;
+  const ownModal=()=>owned?.open===true;
+  function releasePreview() {
+    if(ownModal()) owned.dispatchEvent(new Event('cancel',{cancelable:true}));
+    if(openedSettings) by('themePanel')?.classList.remove('show');
+    owned=null;openedSettings=false;
   }
   function openTourLayer() {
+    if(tour.open)return;
     if(typeof tour.showModal==='function') tour.showModal();
     else {tour.setAttribute('open','');tour.setAttribute('aria-modal','true');}
   }
-  function finishTour() {
-    if(!tourOpen()) return;
-    step=-1;
-    hush();
-    closeTourLayer();
-    spot.hidden=true;
+  function closeTourLayer(){
+    if(!tour.open)return;
+    if(typeof tour.close==='function')tour.close();
+    else tour.removeAttribute('open');
+  }
+  function leaveTutorial() {
     const active=tourOpener;
     tourOpener=null;
-    if(active?.isConnected && active.getBoundingClientRect().width) active.focus({preventScroll:true});
+    closeTourLayer();releasePreview();hush();
+    chapter=null;step=-1;spot.hidden=true;
+    if(active?.isConnected && visibleRect(active)) active.focus({preventScroll:true});
+    else if(focusNote) by('nfBack')?.focus({preventScroll:true});
     else by('navToggle')?.focus({preventScroll:true});
   }
-  function position() {
-    if(!tourOpen()||!tour.open) return;
-    const available=selectTarget[step].map(s=>document.querySelector(s)).filter(Boolean);
-    const r=available.map(e=>e.getBoundingClientRect()).find(r=>
-      r.width>2&&r.height>2&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);
-    if(!r) {spot.hidden=true;return;}
-    const x=Math.max(2,r.left-6),y=Math.max(2,r.top-6);
-    spot.hidden=false;
-    spot.style.left=x+'px';
-    spot.style.top=y+'px';
-    spot.style.width=Math.max(4,Math.min(innerWidth-2,r.right+6)-x)+'px';
-    spot.style.height=Math.max(4,Math.min(innerHeight-2,r.bottom+6)-y)+'px';
-    tourCard.dataset.corner=r.top>=innerHeight*.63?'top':'bottom';
+  function startTutorial(which){
+    if(!didReady||closing||tourOpen()||document.body.inert||
+       document.querySelector('#langPick.show,#cpick.show'))return false;
+    tourOpener=document.activeElement;
+    invite.hidden=true;resumeCard.hidden=true;
+    hideGreeting();didWelcome=true;
+    clearTimeout(timer);timer=0;
+    progress.offered=true;storeProgress();
+    if(which==='start') selectChapter('start',true);
+    else showCatalog();
+    return true;
   }
-  function showStep(go=true) {
-    if(!tourOpen()) return;
-    if(go){
-      // Native HTML dialogs are stacked. Navigate with our layer closed,
-      // because Today/Calendar open their own dialog, then put the tour on top.
-      closeTourLayer();
-      while(tourOpen()&&step<routes.length&&window.fnsNavigator.open(routes[step])===false) step++;
-      if(step>=routes.length){finishTour();return;}
+  function showCatalog(){
+    closeTourLayer();releasePreview();hush();
+    chapter=null;step=-1;
+    renderCatalog();
+    openTourLayer();
+    heading.focus({preventScroll:true});
+  }
+  function renderCatalog(){
+    const t=msg();
+    tour.dataset.view='catalog';
+    catalog.hidden=false;stepBox.hidden=true;spot.hidden=true;
+    count.textContent=`${progress.done.filter(id=>chapterSet().some(c=>c.id===id)).length}/${chapterSet().length}`;
+    heading.textContent=t[0];explanation.textContent=t[7];
+    catalog.replaceChildren();
+    for(const c of chapterSet()){
+      const visited=progress.done.includes(c.id);
+      const b=btn(null,'fns-tour-chapter',()=>{
+        if(progress.resume?.chapter===c.id) selectChapter(c.id);
+        else selectChapter(c.id,true);
+      });
+      b.dataset.chapter=c.id;b.dataset.done=String(visited);
+      const name=make('strong',null,chapterTitle(c));
+      b.append(name,make('span',null,visited?t[5]:String(c.steps.length)));
+      catalog.append(b);
     }
-    const t=lookup();
-    count.textContent=`${profile().name} • ${step+1}/${routes.length}`;
-    heading.textContent=t.tour[step];
-    explanation.textContent=t.steps[step];
-    next.textContent=step+1===routes.length?t.done:t.next;
-    skip.textContent=t.skip;
+    const resume=progress.resume;
+    resumeChoice.hidden=!resume || !chapterSet().some(c=>c.id===resume.chapter);
+    resumeChoice.textContent=t[4];
+    catalogClose.textContent=t[6];
+  }
+  function selectChapter(id,reset=false){
+    const c=chapterSet().find(x=>x.id===id);if(!c)return;
+    chapter=c;
+    step=!reset&&progress.resume?.chapter===id?Math.min(progress.resume.step,c.steps.length-1):0;
+    showStep(true);
+  }
+  function visibleRect(el){
+    const r=el?.getBoundingClientRect();
+    return r && r.width>=3&&r.height>=3&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight &&
+      !el.closest('[hidden],#themePanel:not(.show)')&&getComputedStyle(el).visibility!=='hidden'&&r;
+  }
+  function findTarget(s, requireVisible=true){
+    if(!s)return null;
+    // Preserve the ordered fallback semantics; querySelectorAll on a comma
+    // list would pick document order, not the most specific control.
+    for(const selector of s.target.split(',')){
+      const el=[...document.querySelectorAll(selector)].find(e=>requireVisible?visibleRect(e):
+        e.offsetWidth&&e.offsetHeight&&!e.closest('[hidden],#themePanel:not(.show)'));
+      if(el)return el;
+    }
+    return null;
+  }
+  function proffer(s){
+    // Board and note previews never open someone’s board or note for them.
+    // The catalog can be read without closing an editor in progress.
+    if(!s||focusNote) return;
+    if(s.route==='today'||s.route==='calendar'){
+      const id=s.route==='today'?'fnsDailyDialog':'fnsPlannerDialog',dlg=by(id);
+      if(!dlg?.open&&!document.querySelector('dialog[open]')){
+        if(window.fnsNavigator?.open(s.route)!==false&&dlg?.open)owned=dlg;
+      }
+    }else if(s.route==='notes'||s.route==='note'){
+      if(!document.querySelector('dialog[open]')&&state.id==null)window.fnsNavigator?.open('notes');
+    }else if(s.route==='hub'){
+      if(!document.querySelector('dialog[open]')&&state.id==null)window.fnsNavigator?.open('boards');
+    }else if(s.route==='settings'&&!document.querySelector('dialog[open]')){
+      if(!by('themePanel')?.classList.contains('show')){
+        window.fnsNavigator?.open('settings');openedSettings=by('themePanel')?.classList.contains('show')===true;
+      }
+    }
+  }
+  function setStepContent(){
+    const s=activeStep();if(!s)return;
+    const t=msg(),locale=isRu()?'ru':'en';
+    tour.dataset.view='step';catalog.hidden=true;stepBox.hidden=false;
+    const name=locale==='ru'?s.ruTitle:s.enTitle;
+    const body=locale==='ru'?s.ruText:s.enText;
+    heading.textContent=name;explanation.textContent=body;
+    count.textContent=`${chapterTitle(chapter)} · ${step+1}/${chapter.steps.length}`;
+    back.disabled=step===0;
+    back.textContent=t[2];choose.textContent=t[1];
+    skip.textContent=t[6];tryStep.textContent=t[3];targetHint.textContent=t[8];
+    targetHint.hidden=Boolean(findTarget(s));tryStep.hidden=!findTarget(s)&&!findTarget(s,false);
+    next.textContent=step+1===chapter.steps.length?lookup().done:lookup().next;
+    practice.hidden=s.id!=='board-link';
+    if(!practice.hidden) paintPractice();
+  }
+  function showStep(go){
+    const s=activeStep();if(!s)return;
     if(go){
-      openTourLayer();
-      next.focus({preventScroll:true});
-      hush();
-      say(`${t.tour[step]}. ${t.steps[step]}`);
+      closeTourLayer();releasePreview();hush();
+      if(lastExercise!==s.id){demoPick=null;demoLinked=false;lastExercise=s.id;}
+      proffer(s);
+      if(openedSettings) findTarget(s,false)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+      progress.resume={chapter:chapter.id,step};storeProgress();
+    }
+    setStepContent();
+    if(go){
+      openTourLayer();heading.focus({preventScroll:true});
+      say(heading.textContent+'. '+explanation.textContent);
     }
     requestAnimationFrame(position);
   }
-  tour.addEventListener('cancel',e=>{e.preventDefault(); finishTour();});
-  tour.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finishTour();}});
+  function completeStep(){
+    if(!chapter)return;
+    if(step+1<chapter.steps.length){step++;showStep(true);return;}
+    if(!progress.done.includes(chapter.id))progress.done.push(chapter.id);
+    progress.resume=null;storeProgress();showCatalog();
+  }
+  function position(){
+    const s=activeStep();
+    if(!tour.open||!s)return;
+    const r=visibleRect(findTarget(s));
+    targetHint.hidden=Boolean(r);
+    tryStep.hidden=!r&&!findTarget(s,false);
+    tour.dataset.highlight=r?'yes':'no';
+    if(!r){spot.hidden=true;tourCard.dataset.corner='bottom';return;}
+    const x=Math.max(2,r.left-6),y=Math.max(2,r.top-6);
+    spot.hidden=false;
+    spot.style.left=x+'px';spot.style.top=y+'px';
+    spot.style.width=Math.max(4,Math.min(innerWidth-2,r.right+6)-x)+'px';
+    spot.style.height=Math.max(4,Math.min(innerHeight-2,r.bottom+6)-y)+'px';
+    // Keep responsive cards clear of the indicated control where possible.
+    tourCard.dataset.corner=r.top>=innerHeight*.47?'top':'bottom';
+  }
+  function pauseToTry(){
+    const s=activeStep(),target=findTarget(s)||findTarget(s,false);
+    if(!target)return;
+    closeTourLayer();hush();
+    resumeCard.hidden=false;
+    // A native calendar/day dialog may be below the walkthrough. The resume
+    // control must be inside that dialog to stay focusable on Android as well.
+    const host=owned?.open?owned:target.closest('dialog[open]');
+    if(host){host.append(resumeCard);host.addEventListener('close',()=>document.body.append(resumeCard),{once:true});}
+    else document.body.append(resumeCard);
+    resumeLead.textContent=msg()[4];
+    resumeDismiss.textContent=msg()[6];
+    const focusable=el=>el.matches('button,input,textarea,select,a,[tabindex],[contenteditable=true]');
+    const kids=[...target.querySelectorAll('button,input,textarea,select,a,[tabindex],[contenteditable=true]')];
+    const focusTarget=focusable(target)?target:kids.find(el=>visibleRect(el));
+    if(focusTarget){focusTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});focusTarget.focus({preventScroll:true});}
+    else resumeLead.focus({preventScroll:true});
+  }
+  function resumeLesson(){
+    if(tourOpen()||!chapter)return;
+    resumeCard.hidden=true;
+    setStepContent();openTourLayer();heading.focus({preventScroll:true});
+    requestAnimationFrame(position);
+  }
+  function paintPractice(){
+    demoLeft.setAttribute('aria-pressed',String(demoPick===0));
+    demoRight.setAttribute('aria-pressed',String(demoPick===1));
+    practice.dataset.linked=String(demoLinked);
+    lessonStatus.textContent=msg()[demoLinked?10:9];
+  }
+  function selectDemo(side){
+    if(demoPick===null){demoPick=side;paintPractice();return;}
+    if(demoPick!==side)demoLinked=!demoLinked;
+    demoPick=null;paintPractice();
+  }
+  tour.addEventListener('cancel',e=>{e.preventDefault(); leaveTutorial();});
+  tour.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();leaveTutorial();}});
   addEventListener('resize',position);
+  addEventListener('scroll',position,{capture:true,passive:true});
   addEventListener('fns-panechange',e=>{
     if(e.detail?.route!=='boards'||!document.body.classList.contains('inhub'))invite.hidden=true;
     position();
@@ -10850,7 +11177,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   window.fnsWin?.onBack?.(()=>{
     const keeper=window.fnsAssistantProfile;
     if(keeper?.isOpen?.()){keeper.close();return true;}
-    if(tourOpen()){finishTour();return true;}
+    if(tourOpen()){leaveTutorial();return true;}
+    if(!resumeCard.hidden){resumeDismiss.click();return true;}
     if(!invite.hidden){invite.hidden=true;return true;}
     hideGreeting();
     return false;
@@ -10862,6 +11190,17 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     else arm();
   });
 
+  const helpNav=btn('fnsCfufixHelpNav','',()=>startTutorial());
+  const helpNote=btn('fnsCfufixHelpNote','btn blue',()=>startTutorial());
+  for(const node of [helpNav,helpNote])window.fnsIcons.set(node,'help');
+  const helpNavLabel=make('span');helpNav.append(helpNavLabel);
+  by('navItems')?.append(helpNav);
+  by('nfTop')?.append(helpNote);
+  addEventListener('keydown',e=>{
+    if(e.key==='F1'&&!e.isComposing&&!document.querySelector('dialog[open]')&&startTutorial()){
+      e.preventDefault();
+    }
+  });
   function setup() {
     const panel=by('themePanel');
     if(!panel||by('cfufixEnabled')) return;
@@ -10882,7 +11221,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         settings()[key]=input.checked;
         persistDb();
         if(!enabled()){
-          hideGreeting();hush();finishTour();invite.hidden=true;
+          hideGreeting();hush();
           clearTimeout(timer);timer=0;
         }else if(!spoken()) hush();
         sync();
@@ -10891,7 +11230,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       row.append(text,toggle);
       section.append(row);
     }
-    section.append(btn('cfufixReplay','btn blue',startTour));
+    section.append(btn('cfufixReplay','btn blue',()=>startTutorial()));
     panel.append(section);
     if(!observer) {
       observer=new MutationObserver(sync);
@@ -10901,6 +11240,9 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }
   function sync() {
     const t=lookup();
+    const title=msg()[0];
+    helpNavLabel.textContent=title;
+    for(const node of [helpNav,helpNote]){node.title=title;node.setAttribute('aria-label',title);}
     dismiss.setAttribute('aria-label',t.close);
     dismiss.title=t.close;
     inviteText.textContent=t.invite;
@@ -10915,12 +11257,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       a.checked=enabled();
       v.checked=settings().cfufixSpeech===true;
       v.disabled=!enabled();
-      replay.disabled=!enabled();
-      replay.textContent=t.replay;
+      replay.disabled=false;
+      replay.textContent=msg()[0];
     }
     const p=profile(), keeper=window.fnsAssistantProfile;
     by('fnsCfufixName').textContent=p.name;
-    for(const control of [edit,tourEdit]){
+    for(const control of [edit]){
       control.hidden=!keeper?.open;
       control.textContent=editLabel();
     }
@@ -10933,11 +11275,11 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
       else widget.style.removeProperty('--fns-cfufix-exit');
     }
     renderGreeting();
-    if(tourOpen()) showStep(false);
+    if(tourOpen()){if(chapter)showStep(false);else renderCatalog();}
   }
   setup();
   addEventListener('fns:assistant-profile',sync);
-  Object.defineProperty(window,'fnsOnboarding',{value:Object.freeze({ready(){setup();sync();ready();},enabled})});
+  Object.defineProperty(window,'fnsOnboarding',{value:Object.freeze({ready(){setup();sync();ready();},enabled,open:()=>startTutorial()})});
 })();
 
 /* Launch a separate native web surface. Website content is never loaded into

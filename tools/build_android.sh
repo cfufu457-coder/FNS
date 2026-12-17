@@ -30,7 +30,13 @@ cp -a "$PROJ/licenses" "$WORK/assetroot/"
 MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
-if [[ "${FNS_ANDROID_PUBLIC_GLASS_PREVIEW:-}" == 1 ]]; then
+if [[ "${FNS_ANDROID_TOUR_PREVIEW:-}" == 1 ]]; then
+  # Different package and data directory: keep older installs untouched.
+  sed 's/android:label="@string\/app_name"/android:label="FNS Tour Preview"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  MANIFEST="$WORK/AndroidManifest.xml"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.public38preview --custom-package org.fnsvault.fns)
+  NAME="FNS-3.8.0-Android-Preview"
+elif [[ "${FNS_ANDROID_PUBLIC_GLASS_PREVIEW:-}" == 1 ]]; then
   # The public preview has its own signing identity and data directory.
   sed 's/android:label="@string\/app_name"/android:label="FNS 3.1 Public"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
   MANIFEST="$WORK/AndroidManifest.xml"

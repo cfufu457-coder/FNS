@@ -16,7 +16,7 @@ CORE = ("fonts.css", "icons.css", "icons.js", "sanitize.js", "bridge.js", "stora
 FEATURES = (
     "mobile.css", "touch.js", "card-color.js", "font-picker.js", "planner.css", "planner-core.js",
     "planner.js", "document-export.js", "daily.css", "daily.js",
-    "navigator.css", "navigator.js", "onboarding.css", "onboarding.js",
+    "navigator.css", "navigator.js", "onboarding.css", "tour-lessons.js", "onboarding.js",
     "assistant-profile.css", "assistant-profile.js",
     "browser-launcher.js", "photo-transfer.js", "note-transfer.js", "shortcuts.css", "shortcuts.js",
     "mobile-editor.css",

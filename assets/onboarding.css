@@ -107,3 +107,52 @@
 #fnsCfufix>button,#fnsCfufixEdit,#fnsCfufixInvite button{pointer-events:auto}
 #fnsCfufix[data-phase="exit"] button{pointer-events:none}
 .fns-cfufix-edit{font-family:inherit;font-weight:600;font-size:11px;line-height:1.1}
+
+/* Replayable course. The spotlight is inert; the actual app is accessible
+   after the explicit Try button closes the teaching dialog. */
+#fnsCfufixTour:not([open]),#fnsCfufixTour [hidden],#fnsCfufixResume[hidden]{display:none!important}
+#fnsCfufixTour[data-view="step"] #fnsCfufixCatalogPane{display:none}
+#fnsCfufixTour[data-view="catalog"]{background:#130922a0}
+#fnsCfufixTour[data-view="catalog"] .fns-cfufix-tour-card{
+  position:relative;inset:auto;top:50%;margin:0 auto;transform:translateY(-50%);
+  width:min(600px,calc(100vw - 24px));max-height:calc(100% - 24px);
+}
+#fnsCfufixCatalog{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:7px;margin:12px 0;
+}
+.fns-tour-chapter{
+  display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:start;
+  font:inherit;font-size:.88rem;color:#fcf1ff;cursor:pointer;min-height:44px;
+  min-width:0;padding:7px 10px;border:1px solid #b78ae165;border-radius:10px;background:#ffffff0b;
+}
+.fns-tour-chapter:hover{background:#ffffff1a}
+.fns-tour-chapter strong{overflow-wrap:anywhere}
+.fns-tour-chapter span{font-size:.76em;color:#e5c4ff}
+.fns-tour-chapter[data-done="true"] span{color:#b9efda}
+.fns-cfufix-tour-actions button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#fnsCfufixTargetHint,#fnsCfufixPracticeStatus{font-size:.8rem;color:#eed1ff;margin:3px 0 7px}
+.fns-cfufix-demo{display:flex;align-items:center;justify-content:center;gap:8px}
+.fns-cfufix-demo span{width:3.2em;height:3px;background:#ffffff33}
+#fnsCfufixPractice[data-linked="true"] .fns-cfufix-demo span{background:#aeead2}
+.fns-cfufix-demo button[aria-pressed="true"]{outline:2px solid #f1c0ff}
+#fnsCfufixResume{
+  position:fixed;z-index:100001;right:calc(12px + env(safe-area-inset-right,0px));
+  bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px);
+  display:flex;flex-wrap:wrap;gap:5px;padding:7px;border-radius:12px;
+  background:#28143f;border:1px solid #b78ae193;color:white;box-shadow:0 10px 24px #0007;
+}
+#fnsCfufixResume button{min-height:44px}
+@media(max-width:440px),(max-height:440px){
+  .fns-cfufix-tour-main .fns-cfufix-art{display:none}
+  .fns-cfufix-tour-card{padding:10px}
+  #fnsCfufixTour button{min-height:44px}
+  .fns-cfufix-tour-actions{gap:4px}
+}
+#fnsCfufixHelpNote{flex:0 0 auto;min-width:36px;min-height:36px;padding:4px 8px;margin-inline-start:auto}
+#fnsCfufixHelpNav{width:100%;margin-top:5px;text-align:start}
+#fnsCfufixHelpNav span{margin-inline-start:.5em}
+/* The atlas theme treats other dialogs as solid cards; this layer must reveal
+   the actual interface in its spotlight, even under the default theme. */
+html body.atlas #fnsCfufixTour[open][data-view="step"]{background:transparent;box-shadow:none}
+html body.atlas #fnsCfufixTour[open][data-view="catalog"],
+html body.atlas #fnsCfufixTour[open][data-highlight="no"]{background:#130922a0;box-shadow:none}
