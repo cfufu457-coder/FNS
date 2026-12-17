@@ -79,6 +79,12 @@ body.inhub #toolbar,body.inhub #wrap,body.inhub #zoomer{display:none}
 .fmtb:hover{background:rgba(168,85,247,.45)}
 .note .editor{min-height:64px;outline:none;cursor:text;word-break:break-word;font-family:'Caveat',cursive;font-weight:600;font-size:20px;line-height:1.25;color:#f5efff}
 .note:not(.open) .editor{max-height:150px;overflow:hidden;cursor:pointer}
+/* Keep both parts visible without changing the saved note or card width. */
+#board .note .editor.fns-mixed-preview{display:grid;grid-template-columns:minmax(0,1fr) clamp(36px,32%,84px);align-items:start;gap:8px}
+.fns-board-preview-copy{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#board .note .editor.fns-mixed-preview .fns-photo-thumbnail{width:100%;height:auto;max-height:78px;aspect-ratio:1;object-fit:contain;object-position:center;background:#0002}
+.fns-photo-thumbnail{display:block;max-width:100%;width:100%;height:auto;max-height:140px;object-fit:contain;object-position:left center;border-radius:8px;pointer-events:none}
+
 .note.open .editor:empty:before{content:var(--ph);color:#9d8bc7}
 .note .doc-img,.doc-img{display:block;margin:10px 0;border-radius:12px;overflow:hidden;border:1px solid rgba(196,144,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);position:relative;max-width:100%;clear:both}
 .doc-img img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
@@ -1090,7 +1096,7 @@ function drawLinks(){
 
 /* ===== заметки ===== */
 // Payloads are intentionally kept as portable user text, never interface glyphs.
-let focusNote=null,focusDragImg=null,pendingPhotoTarget=null;
+let focusNote=null,focusDragImg=null;
 
 function labelImageControls(){
   const titles={left:T('alignL'),right:T('alignR'),center:T('alignC'),del:T('del')};
@@ -1332,7 +1338,7 @@ function buildNfToolbar(){
     mkBtn('calendar',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><p><br></p>');}),true),
     mkBtn('photo',T('photo'),()=>{
       if(!useNfMobileTools())focusNfToolSelection();
-      pendingPhotoTarget='focus';fileInput.click();
+      window.fnsPhotoTransfer.pick(focusNote,true);
     },true),
     mkBtn('paste',window.fnsPhotoTransfer?.label()||'Вставить фото',e=>{
       if(!useNfMobileTools())focusNfToolSelection();
@@ -1444,7 +1450,7 @@ function saveFocusNote(){
   focusNote.updated=Date.now();
   markDirty();save();updateNfStats(focusNote.text);
   const el=board.querySelector(`.note[data-id="${focusNote.id}"]`);
-  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const t=focusNote.text;ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(focusNote.updated);}
+  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const copy=ed.querySelector('.fns-board-preview-copy');if(copy){const t=focusNote.text.trimStart();copy.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}}const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(focusNote.updated);}
 }
 
 nfEditor.addEventListener('input',()=>{if(!markerCommand)saveFocusNote();});
@@ -1579,8 +1585,11 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
  mins.append(photoB,mmB,expB,delB);head.append(mins);
  const cardColor=window.fnsCardColor?.trigger(n);if(cardColor)head.append(cardColor);
  const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
- const t=window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
- if(!t.trim())window.fnsPhotoTransfer?.thumbnail(ed,n.html);
+ const t=(window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html)).trimStart();
+ const copy=document.createElement('span');copy.className='fns-board-preview-copy';copy.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
+ if(t.trim())ed.append(copy);
+ const thumb=window.fnsPhotoTransfer?.thumbnail(ed,n);
+ ed.classList.toggle('fns-mixed-preview',!!thumb&&!!t.trim());
  window.fnsFont?.apply(ed,n);
  el.append(head,ed);applyNoteBg(el,n);
  const stamp=document.createElement('div');stamp.className='stamp';window.fnsIcons.set(stamp,'edit');if(n.updated)stamp.textContent=fmtTs(n.updated);el.append(stamp);
@@ -1720,7 +1729,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
      setTimeout(()=>{if(delB.dataset.arm){delB.dataset.arm='';delB.textContent='';}},2500);
    }
  });
- photoB.addEventListener('click',e=>{e.stopPropagation();pendingPhotoTarget=n;openNoteFocus(n,true);fileInput.click();});
+ photoB.addEventListener('click',e=>{e.stopPropagation();openNoteFocus(n,true);window.fnsPhotoTransfer.pick(n,false);});
  el.addEventListener('pointerdown',e=>{
   if(e.button!==0||e.target.closest('.flag-palette,.flag,.mini'))return;
   fp.classList.remove('show');
@@ -1779,23 +1788,25 @@ document.getElementById('add').addEventListener('click',()=>{
 });
 linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){if(!document.querySelector('dialog[open]'))closeTheme(true);return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
-fileInput.addEventListener('change',()=>{
-  const file=fileInput.files[0],target=focusNote,insert=pendingPhotoTarget==='focus';
-  fileInput.value='';pendingPhotoTarget=null;
-  if(!file||!target)return;
-  progress(attachPhoto(file,target,insert)).catch(err=>alert(err instanceof RangeError?err.message:T('importErr')));
-});
 async function attachPhoto(file,target,insert,range=null){
   const src=await shrink(file);
   const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});
   const parent=db.boards.find(b=>b.notes.includes(target));
   if(!parent||!figure)return false;
   if(focusNote===target){
+    // A native picker or async decode may leave *different* text selected.
+    // Never pass that selection to insertHTML: it would replace the text.
     nfEditor.focus();
-    if(range&&nfEditor.contains(range.startContainer)&&nfEditor.contains(range.endContainer)){
+    let inserted=false;
+    if(insert&&range&&nfEditor.contains(range.commonAncestorContainer)&&document.activeElement===nfEditor){
+      range.collapse(false);
       const selected=getSelection();selected.removeAllRanges();selected.addRange(range);
+      if(editorSelection(selected)&&selected.isCollapsed)inserted=document.execCommand('insertHTML',false,figure);
     }
-    if(!insert||!document.execCommand('insertHTML',false,figure))nfEditor.insertAdjacentHTML('beforeend',figure);
+    if(!inserted){
+      nfEditor.insertAdjacentHTML('beforeend',figure);
+      if(document.activeElement===nfEditor)focusEnd(nfEditor);
+    }
     labelImageControls();
     saveFocusNote();
   }else{

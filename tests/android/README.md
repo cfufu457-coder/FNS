@@ -8,19 +8,21 @@ python3 tests/android/verify_apk.py FNS.apk "$ANDROID_HOME/build-tools/35.0.0" \
   --abi arm64-v8a --abi x86_64 --html assets/index.html
 ```
 
-For 3.9 Phone Preview, use `FNS_ANDROID_PHONE_PREVIEW=1` and
-`FNS_TEST_PACKAGE=org.fnsvault.fns.public39phonepreview`. Render and test
-the Android-only document (the desktop bundle is unchanged):
+For 3.9.1 Phone Preview, use `FNS_ANDROID_PHONE_PREVIEW=1` and
+`FNS_TEST_PACKAGE=org.fnsvault.fns.public391phonepreview`. This is a separate
+app: keep 3.9.0 installed until you export and verify your workspace backup.
+Render and test the Android document with its phone-specific interface:
 
 ```sh
 python3 tools/render_ui.py --android --output /tmp/fns-phone-index.html
 python3 tests/ui/android_phone_redesign.py --html /tmp/fns-phone-index.html
-python3 tools/verify_android.py FNS-3.9.0-Android-Preview.apk --phone-preview
+python3 tools/verify_android.py FNS-3.9.1-Android-Preview.apk --phone-preview
 ```
 
 With a clone containing the exact 3.8.0 baseline, the preview can reuse its
 unaltered Rust Android binaries via `FNS_ANDROID_REUSE_38_CORE=/path/to/FNS-3.8.0-Android-Preview.apk`.
-The build checks both the baseline Rust files and the complete published APK
+The build checks both the baseline Rust files (allowing only FNS's own package
+version bump in Cargo.toml and Cargo.lock) and the complete published APK
 hash before reusing only the two native libraries. Java/resources and the
 Android renderer are built from the current source, not copied from the old APK.
 

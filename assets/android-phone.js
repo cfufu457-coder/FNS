@@ -84,14 +84,19 @@
       if(q&&!copy.toLocaleLowerCase(lang()).includes(q))continue;
       if(shown>=limit){hasMore=true;break;}
       const lines=copy.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-      const full=lines[0]||msg(7),title=full.slice(0,120),rest=lines.slice(1).join(' ').slice(0,150);
+      const rest=lines.slice(1).join(' ').slice(0,150);
       const row=button(null,null,()=>{
         if(focusNote||closing||!state.notes.includes(n))return;
         openNoteFocus(n,true);
       });
-      const motif=make('span',null),content=make('span',null),ts=make('time',null,fmtTs(n.updated||n.created)),heading=make('strong',null,title);
+      const motif=make('span',null),content=make('span',null),ts=make('time',null,fmtTs(n.updated||n.created));
       row.className='pocket-note-row';row.dataset.noteId=n.id;
-      motif.className='pocket-note-motif';motif.setAttribute('aria-hidden','true');icons.set(motif,n.editorMode==='presentation'?'board':n.editorMode==='drawing'?'edit':'note');
+      motif.className='pocket-note-motif';
+      const thumb=window.fnsPhotoTransfer?.thumbnail(motif,n);
+      const photoLabel=thumb?.alt;
+      if(thumb){motif.classList.add('pocket-photo-motif');thumb.alt='';}
+      else {motif.setAttribute('aria-hidden','true');icons.set(motif,n.editorMode==='presentation'?'board':n.editorMode==='drawing'?'edit':'note');}
+      const heading=make('strong',null,(lines[0]||photoLabel||msg(7)).slice(0,120));
       if(/^#[a-f0-9]{6}$/i.test(n.bg||n.flag||''))motif.style.setProperty('--pocket-note-tone',n.bg||n.flag);
       content.className='pocket-note-content';
       content.append(heading);

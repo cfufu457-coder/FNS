@@ -638,7 +638,7 @@ body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard h3:not(:focus){
 }
 body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard .meta{margin-block-start:auto}
 /* Note previews: keep explicit line breaks and separate the lead from the excerpt. */
-html:not([data-fns-design]) body.atlas:not(.fns-phone) #board .note:not(.open) .editor{
+html:not([data-fns-design]) body.atlas:not(.fns-phone) #board .note:not(.open) .editor:not(.fns-mixed-preview){
  white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6
 }
 html:not([data-fns-design]) body.atlas :is(#board .note .editor,#fnsNotes .fns-preview-copy)::first-line{font-weight:700}

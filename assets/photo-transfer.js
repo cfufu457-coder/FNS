@@ -53,14 +53,12 @@
   }
   function ownRange(r){
     if(!r||!nfEditor.contains(r.commonAncestorContainer))return null;
-    const node=r.startContainer.nodeType===Node.ELEMENT_NODE?r.startContainer:r.startContainer.parentElement;
-    const figure=node?.closest('.doc-img');
-    if(figure&&nfEditor.contains(figure)){
-      const corrected=document.createRange();corrected.setStartAfter(figure);corrected.collapse(true);return corrected;
-    }
-    // Decoding is asynchronous. Do not remove text that the user edits
-    // while a capture or clipboard request is in flight.
-    const copy=r.cloneRange();copy.collapse(false);return copy;
+    // Photos are additive: anchor after the selected text, never replace it.
+    const copy=r.cloneRange();copy.collapse(false);
+    const end=copy.startContainer,node=end.nodeType===Node.ELEMENT_NODE?end:end.parentElement;
+    const locked=node?.closest('[contenteditable=false]');
+    if(locked&&nfEditor.contains(locked)){copy.setStartAfter(locked);copy.collapse(true);}
+    return copy;
   }
   function caret(e){
     if(e&&document.caretRangeFromPoint)return ownRange(document.caretRangeFromPoint(e.clientX,e.clientY));
@@ -89,6 +87,23 @@
   function stillExists(target){
     return db.boards.includes(target.board)&&(!target.note||target.board.notes.includes(target.note));
   }
+  // Capture the note and insertion point BEFORE opening the system picker.
+  // A delayed reply must not apply to a different note opened in the meantime.
+  let pendingPick=null;
+  function pick(note,atCaret){
+    if(!note||focusNote!==note)return;
+    const target=destination(note,null);
+    if(!target)return;
+    target.range=atCaret?(target.range||ownRange(nfToolRange)):null;
+    pendingPick=target;
+    fileInput.click();
+  }
+  fileInput.addEventListener('cancel',()=>{pendingPick=null;});
+  fileInput.addEventListener('change',()=>{
+    const file=fileInput.files[0],target=pendingPick;
+    fileInput.value='';pendingPick=null;
+    if(file&&target&&!closing)schedule(target,{local:[file]});
+  });
   async function stageOnBoard(local,target){
     const figures=[];
     for(const file of local){
@@ -247,15 +262,23 @@
     new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   }
 
-  function thumbnail(destination,html){
-    // Board photo-notes remain recognizable after reopen/import. Extract
-    // only the first bounded, sanitized inline raster, never apply note HTML.
-    const match=/<img src="([^"]{16,524288})"/.exec(html||'');
-    const src=match&&window.fnsClean.image(match[1]);
-    if(!src)return;
+  const thumbnails=new WeakMap();
+  function thumbnail(destination,note){
+    if(window.fnsNoteMode?.isPresentation(note))return;
+    // Use the sanitized local raster only, not a clone of the note HTML.
+    // Reuse the validated source across board, list and Notes search renders.
+    const html=note.html||'',legacy=note.imgs?.[0]?.src;
+    let candidate=thumbnails.get(note);
+    if(!candidate||candidate.html!==html||candidate.legacy!==legacy){
+      const prefix='<img src="',start=html.indexOf(prefix)+prefix.length;
+      const end=start>=prefix.length?html.indexOf('"',start):-1;
+      const src=window.fnsClean.image(end>start?html.slice(start,end):legacy);
+      candidate={html,legacy,src};thumbnails.set(note,candidate);
+    }
+    if(!candidate.src)return;
     const image=document.createElement('img');image.alt=msg(5);image.loading='lazy';image.draggable=false;
-    image.style.cssText='display:block;width:100%;height:auto;max-height:140px;object-fit:contain;object-position:left center;border-radius:8px;pointer-events:none;';
-    image.src=src;destination.append(image);
+    image.className='fns-photo-thumbnail';image.decoding='async';
+    image.src=candidate.src;destination.append(image);return image;
   }
-  window.fnsPhotoTransfer=Object.freeze({accept,fromClipboard,thumbnail,label:()=>labels()[0]});
+  window.fnsPhotoTransfer=Object.freeze({accept,fromClipboard,pick,thumbnail,label:()=>labels()[0]});
 })();

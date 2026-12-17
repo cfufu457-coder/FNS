@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UUfbVdbfSqeVYBFf+qiz3PBOhPT9xRkcEN31LPhnsx0=' 'sha256-DezBDVbHzMi6GdKep4BMeY5PNOdJbXn1RlUNHFFR4gA=' 'sha256-sIhR/UQ6LpgqIPXAdKR1RF6aF5siTNDUjQ1GKE9j+qQ=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UUfbVdbfSqeVYBFf+qiz3PBOhPT9xRkcEN31LPhnsx0=' 'sha256-DezBDVbHzMi6GdKep4BMeY5PNOdJbXn1RlUNHFFR4gA=' 'sha256-tdhJvdlcTMhzZ/ddSRG8J9Dhln5FnljQzWzhvUUO5jU=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -347,6 +347,12 @@ body.inhub #toolbar,body.inhub #wrap,body.inhub #zoomer{display:none}
 .fmtb:hover{background:rgba(168,85,247,.45)}
 .note .editor{min-height:64px;outline:none;cursor:text;word-break:break-word;font-family:'Caveat',cursive;font-weight:600;font-size:20px;line-height:1.25;color:#f5efff}
 .note:not(.open) .editor{max-height:150px;overflow:hidden;cursor:pointer}
+/* Keep both parts visible without changing the saved note or card width. */
+#board .note .editor.fns-mixed-preview{display:grid;grid-template-columns:minmax(0,1fr) clamp(36px,32%,84px);align-items:start;gap:8px}
+.fns-board-preview-copy{display:block;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#board .note .editor.fns-mixed-preview .fns-photo-thumbnail{width:100%;height:auto;max-height:78px;aspect-ratio:1;object-fit:contain;object-position:center;background:#0002}
+.fns-photo-thumbnail{display:block;max-width:100%;width:100%;height:auto;max-height:140px;object-fit:contain;object-position:left center;border-radius:8px;pointer-events:none}
+
 .note.open .editor:empty:before{content:var(--ph);color:#9d8bc7}
 .note .doc-img,.doc-img{display:block;margin:10px 0;border-radius:12px;overflow:hidden;border:1px solid rgba(196,144,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.35);position:relative;max-width:100%;clear:both}
 .doc-img img{display:block;width:100%;height:auto;pointer-events:none;user-select:none}
@@ -909,6 +915,7 @@ body.fns-notes #hub,body.fns-notes #toolbar,body.fns-notes #wrap,body.fns-notes 
 .fns-note-preview{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;overflow:hidden;text-align:start;min-height:126px;padding:13px 15px 11px;color:#f5efff;background:linear-gradient(160deg,#3b2465,#291847);border:1px solid #2c183d;border-radius:12px;box-shadow:inset 4px 0 0 var(--note-mark,#9c69e7),0 6px 21px #11072375;font:600 14px/1.5 Montserrat,system-ui,sans-serif;cursor:pointer;min-width:0}
 .fns-note-preview:hover,.fns-note-preview:focus-visible{outline:2px solid #e1baff;outline-offset:1px}
 .fns-note-preview .fns-preview-copy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;font-family:var(--fns-note-font,'Caveat'),cursive;font-size:19px}
+.fns-note-preview .fns-photo-thumbnail{margin-top:5px;max-height:84px}
 .fns-note-preview .fns-preview-time{display:block;margin-top:auto;padding-top:8px;font-size:10px;color:#ddd0ee}
 #notesMore{margin-top:16px;min-height:41px}
 #navPrefs .tp-row{min-height:31px;gap:8px}
@@ -1235,7 +1242,10 @@ body[data-note-font]:not([data-note-font=classic]) #noteFocus.pocket #nfEditor{f
 #noteFocus.pocket #nfEditor img{max-width:100%;height:auto}
 #noteFocus.pocket #nfEditor pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #noteFocus.pocket #nfEditor .todo-chk{display:inline-block;padding-inline:5px;min-width:32px}
-#noteFocus.pocket #nfEditor .doc-img{min-width:min(100%,152px);max-width:100%;margin-inline:0!important}
+/* Without float, mobile captions use the whole row instead of a narrow column. */
+#noteFocus.pocket #nfEditor .doc-img{float:none;clear:both;min-width:min(100%,152px);max-width:100%;margin-inline:0!important}
+#noteFocus.pocket #nfEditor .doc-img.align-left{margin-left:0!important;margin-right:auto!important}
+#noteFocus.pocket #nfEditor .doc-img.align-right{margin-right:0!important;margin-left:auto!important}
 #noteFocus.pocket #nfEditor .doc-img.align-center{margin-inline:auto!important}
 #noteFocus.pocket .img-bar{flex-wrap:wrap}
 #noteFocus.pocket .img-bar button{min-width:44px;min-height:44px}
@@ -1293,7 +1303,6 @@ body[data-note-font]:not([data-note-font=classic]) #noteFocus.pocket #nfEditor{f
 #noteFocus.pocket.nf-short #nfTools,#noteFocus.pocket.nf-short #nfTplPanel{padding-block:1px}
 #noteFocus.pocket.nf-short #nfDock button span{display:none}
 #noteFocus.pocket.nf-short #nfPaper{padding-bottom:10px}
-
 
 /* Phone board. The layout is outside the saved note HTML; use viewport units
    for the controls but leave the cards in the same board coordinate system. */
@@ -3609,7 +3618,7 @@ body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard h3:not(:focus){
 }
 body.atlas:not(.fns-phone) #hub:not(.fm-map) .bcard .meta{margin-block-start:auto}
 /* Note previews: keep explicit line breaks and separate the lead from the excerpt. */
-html:not([data-fns-design]) body.atlas:not(.fns-phone) #board .note:not(.open) .editor{
+html:not([data-fns-design]) body.atlas:not(.fns-phone) #board .note:not(.open) .editor:not(.fns-mixed-preview){
  white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6
 }
 html:not([data-fns-design]) body.atlas :is(#board .note .editor,#fnsNotes .fns-preview-copy)::first-line{font-weight:700}
@@ -6577,7 +6586,7 @@ function drawLinks(){
 
 /* ===== заметки ===== */
 // Payloads are intentionally kept as portable user text, never interface glyphs.
-let focusNote=null,focusDragImg=null,pendingPhotoTarget=null;
+let focusNote=null,focusDragImg=null;
 
 function labelImageControls(){
   const titles={left:T('alignL'),right:T('alignR'),center:T('alignC'),del:T('del')};
@@ -6819,7 +6828,7 @@ function buildNfToolbar(){
     mkBtn('calendar',T('insertDate'),()=>nfCmd(()=>{const d=new Date().toLocaleDateString(lang()==='ru'?'ru-RU':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'});document.execCommand('insertHTML',false,'<div class="date-stamp">'+d+'</div><p><br></p>');}),true),
     mkBtn('photo',T('photo'),()=>{
       if(!useNfMobileTools())focusNfToolSelection();
-      pendingPhotoTarget='focus';fileInput.click();
+      window.fnsPhotoTransfer.pick(focusNote,true);
     },true),
     mkBtn('paste',window.fnsPhotoTransfer?.label()||'Вставить фото',e=>{
       if(!useNfMobileTools())focusNfToolSelection();
@@ -6931,7 +6940,7 @@ function saveFocusNote(){
   focusNote.updated=Date.now();
   markDirty();save();updateNfStats(focusNote.text);
   const el=board.querySelector(`.note[data-id="${focusNote.id}"]`);
-  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const t=focusNote.text;ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(focusNote.updated);}
+  if(el){const ed=el.querySelector('.editor');if(ed&&!el.classList.contains('open')){const copy=ed.querySelector('.fns-board-preview-copy');if(copy){const t=focusNote.text.trimStart();copy.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;}}const st=el.querySelector('.stamp');if(st)st.textContent=fmtTs(focusNote.updated);}
 }
 
 nfEditor.addEventListener('input',()=>{if(!markerCommand)saveFocusNote();});
@@ -7066,8 +7075,11 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
  mins.append(photoB,mmB,expB,delB);head.append(mins);
  const cardColor=window.fnsCardColor?.trigger(n);if(cardColor)head.append(cardColor);
  const ed=document.createElement('div');ed.className='editor';ed.contentEditable='false';
- const t=window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html);ed.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
- if(!t.trim())window.fnsPhotoTransfer?.thumbnail(ed,n.html);
+ const t=(window.fnsNoteMode?.preview(n)??n.text??stripHtmlPreview(n.html)).trimStart();
+ const copy=document.createElement('span');copy.className='fns-board-preview-copy';copy.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
+ if(t.trim())ed.append(copy);
+ const thumb=window.fnsPhotoTransfer?.thumbnail(ed,n);
+ ed.classList.toggle('fns-mixed-preview',!!thumb&&!!t.trim());
  window.fnsFont?.apply(ed,n);
  el.append(head,ed);applyNoteBg(el,n);
  const stamp=document.createElement('div');stamp.className='stamp';window.fnsIcons.set(stamp,'edit');if(n.updated)stamp.textContent=fmtTs(n.updated);el.append(stamp);
@@ -7207,7 +7219,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
      setTimeout(()=>{if(delB.dataset.arm){delB.dataset.arm='';delB.textContent='';}},2500);
    }
  });
- photoB.addEventListener('click',e=>{e.stopPropagation();pendingPhotoTarget=n;openNoteFocus(n,true);fileInput.click();});
+ photoB.addEventListener('click',e=>{e.stopPropagation();openNoteFocus(n,true);window.fnsPhotoTransfer.pick(n,false);});
  el.addEventListener('pointerdown',e=>{
   if(e.button!==0||e.target.closest('.flag-palette,.flag,.mini'))return;
   fp.classList.remove('show');
@@ -7266,23 +7278,25 @@ document.getElementById('add').addEventListener('click',()=>{
 });
 linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){if(!document.querySelector('dialog[open]'))closeTheme(true);return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
-fileInput.addEventListener('change',()=>{
-  const file=fileInput.files[0],target=focusNote,insert=pendingPhotoTarget==='focus';
-  fileInput.value='';pendingPhotoTarget=null;
-  if(!file||!target)return;
-  progress(attachPhoto(file,target,insert)).catch(err=>alert(err instanceof RangeError?err.message:T('importErr')));
-});
 async function attachPhoto(file,target,insert,range=null){
   const src=await shrink(file);
   const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});
   const parent=db.boards.find(b=>b.notes.includes(target));
   if(!parent||!figure)return false;
   if(focusNote===target){
+    // A native picker or async decode may leave *different* text selected.
+    // Never pass that selection to insertHTML: it would replace the text.
     nfEditor.focus();
-    if(range&&nfEditor.contains(range.startContainer)&&nfEditor.contains(range.endContainer)){
+    let inserted=false;
+    if(insert&&range&&nfEditor.contains(range.commonAncestorContainer)&&document.activeElement===nfEditor){
+      range.collapse(false);
       const selected=getSelection();selected.removeAllRanges();selected.addRange(range);
+      if(editorSelection(selected)&&selected.isCollapsed)inserted=document.execCommand('insertHTML',false,figure);
     }
-    if(!insert||!document.execCommand('insertHTML',false,figure))nfEditor.insertAdjacentHTML('beforeend',figure);
+    if(!inserted){
+      nfEditor.insertAdjacentHTML('beforeend',figure);
+      if(document.activeElement===nfEditor)focusEnd(nfEditor);
+    }
     labelImageControls();
     saveFocusNote();
   }else{
@@ -10234,10 +10248,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
         card.style.setProperty('--note-mark',n.flag||n.bg||'#9c69e7');
         if(n.bg)card.style.background=noteBgCss(n.bg);
         const excerpt=make('span',null,'fns-preview-copy'),date=make('span',null,'fns-preview-time');
-        excerpt.textContent=copy.trim().slice(0,320)||L[12];
+        excerpt.textContent=copy.trim().slice(0,320);
         window.fnsFont?.apply(excerpt,n);
         date.textContent=fmtTs(n.updated||n.created);
-        card.append(excerpt,date);stack.append(card);shown++;
+        if(excerpt.textContent)card.append(excerpt);
+        const thumb=window.fnsPhotoTransfer?.thumbnail(card,n);
+        if(!thumb&&!excerpt.textContent){excerpt.textContent=L[12];card.append(excerpt);}
+        card.append(date);stack.append(card);shown++;
       }
     }
     groups.replaceChildren(frag);
@@ -11388,14 +11405,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   }
   function ownRange(r){
     if(!r||!nfEditor.contains(r.commonAncestorContainer))return null;
-    const node=r.startContainer.nodeType===Node.ELEMENT_NODE?r.startContainer:r.startContainer.parentElement;
-    const figure=node?.closest('.doc-img');
-    if(figure&&nfEditor.contains(figure)){
-      const corrected=document.createRange();corrected.setStartAfter(figure);corrected.collapse(true);return corrected;
-    }
-    // Decoding is asynchronous. Do not remove text that the user edits
-    // while a capture or clipboard request is in flight.
-    const copy=r.cloneRange();copy.collapse(false);return copy;
+    // Photos are additive: anchor after the selected text, never replace it.
+    const copy=r.cloneRange();copy.collapse(false);
+    const end=copy.startContainer,node=end.nodeType===Node.ELEMENT_NODE?end:end.parentElement;
+    const locked=node?.closest('[contenteditable=false]');
+    if(locked&&nfEditor.contains(locked)){copy.setStartAfter(locked);copy.collapse(true);}
+    return copy;
   }
   function caret(e){
     if(e&&document.caretRangeFromPoint)return ownRange(document.caretRangeFromPoint(e.clientX,e.clientY));
@@ -11424,6 +11439,23 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   function stillExists(target){
     return db.boards.includes(target.board)&&(!target.note||target.board.notes.includes(target.note));
   }
+  // Capture the note and insertion point BEFORE opening the system picker.
+  // A delayed reply must not apply to a different note opened in the meantime.
+  let pendingPick=null;
+  function pick(note,atCaret){
+    if(!note||focusNote!==note)return;
+    const target=destination(note,null);
+    if(!target)return;
+    target.range=atCaret?(target.range||ownRange(nfToolRange)):null;
+    pendingPick=target;
+    fileInput.click();
+  }
+  fileInput.addEventListener('cancel',()=>{pendingPick=null;});
+  fileInput.addEventListener('change',()=>{
+    const file=fileInput.files[0],target=pendingPick;
+    fileInput.value='';pendingPick=null;
+    if(file&&target&&!closing)schedule(target,{local:[file]});
+  });
   async function stageOnBoard(local,target){
     const figures=[];
     for(const file of local){
@@ -11582,17 +11614,25 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   }
 
-  function thumbnail(destination,html){
-    // Board photo-notes remain recognizable after reopen/import. Extract
-    // only the first bounded, sanitized inline raster, never apply note HTML.
-    const match=/<img src="([^"]{16,524288})"/.exec(html||'');
-    const src=match&&window.fnsClean.image(match[1]);
-    if(!src)return;
+  const thumbnails=new WeakMap();
+  function thumbnail(destination,note){
+    if(window.fnsNoteMode?.isPresentation(note))return;
+    // Use the sanitized local raster only, not a clone of the note HTML.
+    // Reuse the validated source across board, list and Notes search renders.
+    const html=note.html||'',legacy=note.imgs?.[0]?.src;
+    let candidate=thumbnails.get(note);
+    if(!candidate||candidate.html!==html||candidate.legacy!==legacy){
+      const prefix='<img src="',start=html.indexOf(prefix)+prefix.length;
+      const end=start>=prefix.length?html.indexOf('"',start):-1;
+      const src=window.fnsClean.image(end>start?html.slice(start,end):legacy);
+      candidate={html,legacy,src};thumbnails.set(note,candidate);
+    }
+    if(!candidate.src)return;
     const image=document.createElement('img');image.alt=msg(5);image.loading='lazy';image.draggable=false;
-    image.style.cssText='display:block;width:100%;height:auto;max-height:140px;object-fit:contain;object-position:left center;border-radius:8px;pointer-events:none;';
-    image.src=src;destination.append(image);
+    image.className='fns-photo-thumbnail';image.decoding='async';
+    image.src=candidate.src;destination.append(image);return image;
   }
-  window.fnsPhotoTransfer=Object.freeze({accept,fromClipboard,thumbnail,label:()=>labels()[0]});
+  window.fnsPhotoTransfer=Object.freeze({accept,fromClipboard,pick,thumbnail,label:()=>labels()[0]});
 })();
 
 /* Move one portable note, never a workspace or board. Plain text and

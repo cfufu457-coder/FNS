@@ -22,8 +22,21 @@ if [[ "${FNS_ANDROID_JAVA_ONLY:-}" != 1 ]]; then
     # and disallow reusing its native code if the corresponding Rust inputs changed.
     [[ "${FNS_ANDROID_PHONE_PREVIEW:-}" == 1 ]]
     BASE="ec44bf5c5f04413d4a3b59b578119c333a41ff01"
-    test -z "$(git status --porcelain --untracked-files=all -- src Cargo.lock Cargo.toml build.rs)"
-    git diff --quiet "$BASE" -- src Cargo.lock Cargo.toml build.rs
+    test -z "$(git status --porcelain --untracked-files=all -- src build.rs assets/doc-export)"
+    git diff --quiet "$BASE" -- src build.rs assets/doc-export
+    # A release-number bump is not a dependency change. Compare both files
+    # byte-for-byte against the pinned tree except for FNS's own version.
+    python3 - "$BASE" <<'PY'
+from pathlib import Path
+import subprocess, sys
+
+for name in ("Cargo.toml", "Cargo.lock"):
+    original = subprocess.check_output(["git", "show", f"{sys.argv[1]}:{name}"])
+    old = b'name = "fns"\nversion = "3.8.0"\n'
+    new = b'name = "fns"\nversion = "3.9.1"\n'
+    if original.count(old) != 1 or Path(name).read_bytes() != original.replace(old, new):
+        sys.exit(f"{name} changed beyond FNS's release version; rebuild with the NDK")
+PY
     printf '%s  %s\n' 91202d5fec75592e111c1ac079650306ae1f1242e088c947fec8024f4dad1d7f "$BASE_APK" | sha256sum --check --status
     "$BT/apksigner" verify "$BASE_APK"
   else
@@ -43,11 +56,11 @@ MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
 if [[ "${FNS_ANDROID_PHONE_PREVIEW:-}" == 1 ]]; then
-  # The old signing key is not available; never replace the existing workspace.
-  sed 's/android:label="@string\/app_name"/android:label="FNS Phone Preview"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  # Distinct label and ID: the 3.9.0 signer is unavailable. Leave its data intact.
+  sed 's/android:label="@string\/app_name"/android:label="FNS 3.9.1"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
   MANIFEST="$WORK/AndroidManifest.xml"
-  LINK+=(--rename-manifest-package org.fnsvault.fns.public39phonepreview --custom-package org.fnsvault.fns --version-code 30900 --version-name 3.9.0 --replace-version)
-  NAME="FNS-3.9.0-Android-Preview"
+  LINK+=(--rename-manifest-package org.fnsvault.fns.public391phonepreview --custom-package org.fnsvault.fns --version-code 30901 --version-name 3.9.1 --replace-version)
+  NAME="FNS-3.9.1-Android-Preview"
 elif [[ "${FNS_ANDROID_TOUR_PREVIEW:-}" == 1 ]]; then
   # Different package and data directory: keep older installs untouched.
   sed 's/android:label="@string\/app_name"/android:label="FNS Tour Preview"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"

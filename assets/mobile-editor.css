@@ -52,7 +52,10 @@ body[data-note-font]:not([data-note-font=classic]) #noteFocus.pocket #nfEditor{f
 #noteFocus.pocket #nfEditor img{max-width:100%;height:auto}
 #noteFocus.pocket #nfEditor pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #noteFocus.pocket #nfEditor .todo-chk{display:inline-block;padding-inline:5px;min-width:32px}
-#noteFocus.pocket #nfEditor .doc-img{min-width:min(100%,152px);max-width:100%;margin-inline:0!important}
+/* Without float, mobile captions use the whole row instead of a narrow column. */
+#noteFocus.pocket #nfEditor .doc-img{float:none;clear:both;min-width:min(100%,152px);max-width:100%;margin-inline:0!important}
+#noteFocus.pocket #nfEditor .doc-img.align-left{margin-left:0!important;margin-right:auto!important}
+#noteFocus.pocket #nfEditor .doc-img.align-right{margin-right:0!important;margin-left:auto!important}
 #noteFocus.pocket #nfEditor .doc-img.align-center{margin-inline:auto!important}
 #noteFocus.pocket .img-bar{flex-wrap:wrap}
 #noteFocus.pocket .img-bar button{min-width:44px;min-height:44px}
@@ -110,4 +113,3 @@ body[data-note-font]:not([data-note-font=classic]) #noteFocus.pocket #nfEditor{f
 #noteFocus.pocket.nf-short #nfTools,#noteFocus.pocket.nf-short #nfTplPanel{padding-block:1px}
 #noteFocus.pocket.nf-short #nfDock button span{display:none}
 #noteFocus.pocket.nf-short #nfPaper{padding-bottom:10px}
-

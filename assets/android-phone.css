@@ -199,6 +199,8 @@ body.atlas.fns-pocket .pocket-note-motif{
  background:color-mix(in srgb,var(--pocket-note-tone,var(--p-accent)) 20%,var(--p-panel));color:var(--p-text);
  --fns-icon-size:21px;--fns-icon-gap:0px;
 }
+body.atlas.fns-pocket .pocket-note-motif.pocket-photo-motif{flex-basis:54px;overflow:hidden}
+body.atlas.fns-pocket .pocket-photo-motif .fns-photo-thumbnail{width:54px;height:54px;object-fit:cover;object-position:center;border-radius:inherit}
 body.atlas.fns-pocket .pocket-note-content{min-width:0;display:grid;gap:4px}
 body.atlas.fns-pocket .pocket-note-content strong{font:690 16px/1.25 var(--p-font)}
 body.atlas.fns-pocket .pocket-note-content :is(strong,span,time){

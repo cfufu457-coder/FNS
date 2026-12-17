@@ -7,7 +7,7 @@ FNS — бесплатная локальная доска для заметок
 
 ## Запуск
 
-- **Android:** [FNS 3.9.0 Phone Preview](https://raw.githubusercontent.com/cfufu457-coder/FNS/builds/3.9.0/downloads/FNS-3.9.0-Android-Preview.apk) для Android 7.0+ (ARM64
+- **Android:** [FNS 3.9.1](https://raw.githubusercontent.com/cfufu457-coder/FNS/builds/3.9.1/downloads/FNS-3.9.1-Android-Preview.apk) для Android 7.0+ (ARM64
   и x86_64; нужен обновляемый Android System WebView). Эта сборка
   ставится рядом с предыдущими FNS и не переносит записи автоматически.
   Не удаляйте прежнюю версию: экспортируйте `.fns-backup.json` в её
@@ -15,12 +15,12 @@ FNS — бесплатная локальная доска для заметок
   встроенного браузера не входят в резервную копию.
   Системное разрешение уведомлений
   требуется для будильников, но не для досок и редактора.
-- **Windows x64:** запустите `FNS.exe`. Нужен установленный Microsoft Edge
+- **Windows x64:** запустите [FNS 3.9.1.exe](https://raw.githubusercontent.com/cfufu457-coder/FNS/builds/3.9.1/downloads/FNS-3.9.1.exe). Нужен установленный Microsoft Edge
   WebView2 Runtime ([официальная загрузка](https://developer.microsoft.com/microsoft-edge/webview2/)).
   Установщик FNS не нужен. При первом запуске Windows может предупредить,
   что издатель не подтверждён: сборка не подписана. Не отключайте системную
   защиту ради запуска.
-- **Linux x86_64:** для готовой сборки нужна glibc 2.34 или новее. Распакуйте архив, выполните `chmod +x FNS` и `./FNS`
+- **Linux x86_64:** для [готовой сборки 3.9.1](https://raw.githubusercontent.com/cfufu457-coder/FNS/builds/3.9.1/downloads/FNS-3.9.1-Linux-x64.tar.gz) нужна glibc 2.34 или новее. Распакуйте архив, выполните `chmod +x FNS` и `./FNS`
   в графическом сеансе. Нужны GTK 3 и WebKitGTK 4.1.
   Нужен WebKitGTK версии 2.40 или новее. На современных Debian/Ubuntu это пакеты `libgtk-3-0` (в некоторых
   выпусках `libgtk-3-0t64`) и `libwebkit2gtk-4.1-0`. Прозрачность окна

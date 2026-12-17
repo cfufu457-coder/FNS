@@ -357,10 +357,13 @@
         card.style.setProperty('--note-mark',n.flag||n.bg||'#9c69e7');
         if(n.bg)card.style.background=noteBgCss(n.bg);
         const excerpt=make('span',null,'fns-preview-copy'),date=make('span',null,'fns-preview-time');
-        excerpt.textContent=copy.trim().slice(0,320)||L[12];
+        excerpt.textContent=copy.trim().slice(0,320);
         window.fnsFont?.apply(excerpt,n);
         date.textContent=fmtTs(n.updated||n.created);
-        card.append(excerpt,date);stack.append(card);shown++;
+        if(excerpt.textContent)card.append(excerpt);
+        const thumb=window.fnsPhotoTransfer?.thumbnail(card,n);
+        if(!thumb&&!excerpt.textContent){excerpt.textContent=L[12];card.append(excerpt);}
+        card.append(date);stack.append(card);shown++;
       }
     }
     groups.replaceChildren(frag);

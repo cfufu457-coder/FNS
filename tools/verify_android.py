@@ -57,10 +57,10 @@ def main():
         suffix = ".public38preview"
         assert "application-label:'FNS Tour Preview'" in badging
     if args.phone_preview:
-        suffix = ".public39phonepreview"
-        assert "application-label:'FNS Phone Preview'" in badging
+        suffix = ".public391phonepreview"
+        assert "application-label:'FNS 3.9.1'" in badging
     pkg = "org.fnsvault.fns" + suffix
-    version_code, version = ("30900", "3.9.0") if args.phone_preview else ("30800", "3.8.0")
+    version_code, version = ("30901", "3.9.1") if args.phone_preview else ("30800", "3.8.0")
     assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='{version_code}'.*versionName='{re.escape(version)}'", badging)
     if args.preview:
         assert "application-label:'FNS Preview'" in badging
