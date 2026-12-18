@@ -175,7 +175,7 @@
   const num=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
   const color=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
   function paint(canvas,b){
-    const notes=b.notes;
+    const notes=window.fnsWin.desktopSlim?[]:b.notes;
     const strokes=window.fnsSketch?.visibleSketch(b)||(Array.isArray(b.sketch)?b.sketch:[]);
     const objects=notes.length+strokes.length;
     canvas.parentElement.classList.toggle('atlas-clear',objects===0);
@@ -312,7 +312,7 @@
       canvas.dataset.board=id;canvas.dataset.tone=String(tone);
       row.style.setProperty('--atlas-tint',palette[tone]);
       preview.append(canvas);
-      if(!b.notes.length&&!b.sketch?.length){
+      if(!(window.fnsWin.desktopSlim?0:b.notes.length)&&!b.sketch?.length&&!b.modules?.length){
         const placeholder=el('span',null,'atlas-surface');
         icons?.set(placeholder,'board');preview.append(placeholder);
       }
@@ -327,7 +327,7 @@
       const open=row.querySelector('.bopen'),name=row.querySelector('h3'),meta=row.querySelector('.meta');
       // Deliberately separate presentation from note counts. Sketch-only boards
       // must not look empty in a gallery even if they contain no text.
-      const objects=b.notes.length+(Array.isArray(b.sketch)?b.sketch.length:0);
+      const objects=(window.fnsWin.desktopSlim?0:b.notes.length)+(Array.isArray(b.sketch)?b.sketch.length:0)+(b.modules?.length||0);
       const countText=objects?word(13)+': '+objects:word(12);
       const date=fmtTs(b.updated||b.created);
       meta.dataset.atlasCount=countText;

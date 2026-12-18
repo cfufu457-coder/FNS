@@ -2,6 +2,7 @@
    text; only the trusted FNS Android document can consume that durable queue. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return;
   const android=window.fnsWin.platform==='android'&&
     location.origin==='https://appassets.androidplatform.net'&&location.pathname==='/index.html'&&
     !location.search&&!location.hash;

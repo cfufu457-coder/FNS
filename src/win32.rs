@@ -365,7 +365,7 @@ impl Host {
             return false;
         }
         let browser = self.browser_opening.get() || browser_win::is_open();
-        let supported = can_compose();
+        let supported = !crate::desktop_window::OPAQUE_BOARD_SURFACE && can_compose();
         let mut next = WindowsSurface::plan(
             self.glass_requested.get(),
             self.desktop_requested.get(),

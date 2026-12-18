@@ -1,6 +1,7 @@
 /* Device-local workspace backdrop. Separate from notes, backups and themes. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Keep wallpaper records; do not activate them in the desktop workspace.
   const desktop=window.fnsWin.platform==='windows',web=!window.fnsWin.native;
   const supportsMedia=desktop||web;
   // Built-ins always work, including where original custom media is not

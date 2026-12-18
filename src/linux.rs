@@ -315,7 +315,8 @@ unsafe fn apply_surface(window: Ptr, view: Ptr, desktop_blocked: bool) -> bool {
     unsafe {
         let screen = gtk_widget_get_screen(window);
         let visual = gdk_screen_get_rgba_visual(screen);
-        let clear = !desktop_blocked
+        let clear = !crate::desktop_window::OPAQUE_BOARD_SURFACE
+            && !desktop_blocked
             && !visual.is_null()
             && gtk_widget_get_visual(window) == visual
             && gdk_screen_is_composited(screen) != 0
@@ -806,7 +807,7 @@ pub fn run(app: App) -> Result<(), String> {
         let screen = gtk_widget_get_screen(window);
         size_for_work_area(window, screen);
         let visual = gdk_screen_get_rgba_visual(screen);
-        if !visual.is_null() {
+        if !crate::desktop_window::OPAQUE_BOARD_SURFACE && !visual.is_null() {
             gtk_widget_set_visual(window, visual);
             gtk_widget_set_app_paintable(window, 1);
         }

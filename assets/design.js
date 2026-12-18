@@ -269,6 +269,7 @@
   };
   const FROST=Object.freeze({fill:22,panels:94,blur:18});
   function requestedMaterial(){
+    if(window.fnsWin.desktopSlim)return 'solid';
     const saved=db?.settings?.windowMaterial;
     if(saved==='solid'||saved==='frosted')return saved;
     // Preserve the intent of old glass preferences without applying their

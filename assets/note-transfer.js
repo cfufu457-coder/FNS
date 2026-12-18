@@ -2,6 +2,7 @@
    Markdown sources are imported literally by the trusted local renderer. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return;
   const FORMAT='fns-note', VERSION=1, SLIDE_VERSION=2, TEXT_LIMIT=1024*1024;
   const labels={
     ru:['Импорт заметки','Сохранить заметку в файл','Заметка добавлена.','Нужен файл .fns-note.json, .txt или .md. Текст до 1 МиБ.','Исходная доска удалена. Заметка не добавлена.','Не удалось сохранить заметку.'],

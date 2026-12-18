@@ -1,0 +1,103 @@
+/* Desktop FNS: boards and drawing share one fully opaque workspace. */
+html.fns-slim-desktop{
+  --slim-bg:#181b22;--slim-panel:#20252e;--slim-raised:#292f39;--slim-border:#444b58;
+  --slim-ink:#f2f4f8;--slim-muted:#bac0cd;--slim-accent:#f5cf8b;--slim-on:#231b12;
+  color-scheme:dark!important;background:var(--slim-bg)!important;
+}
+html.fns-slim-desktop body,html.fns-slim-desktop body.atlas{
+  background:var(--slim-bg)!important;color:var(--slim-ink);color-scheme:dark!important;
+  --at-nav:0px;--at-base:var(--slim-bg);--at-panel:var(--slim-panel);--at-raised:var(--slim-raised);
+  --at-ink:var(--slim-ink);--at-sub:var(--slim-muted);--at-border:var(--slim-border);
+  --at-sun:var(--slim-accent);--at-on:var(--slim-on);
+  --des-base:var(--slim-bg);--des-panel:var(--slim-panel);--des-card:var(--slim-raised);--des-text:var(--slim-ink);
+  --des-border:var(--slim-border);--des-muted:var(--slim-muted);--des-accent:var(--slim-accent);--des-on:var(--slim-on);
+  --des-font:system-ui,-apple-system,"Segoe UI",sans-serif;--des-scale:1;
+}
+html.fns-slim-desktop body::after,html.fns-slim-desktop #bgGrad::after{
+  content:none!important;display:none!important;background:none!important;box-shadow:none!important;
+}
+html.fns-slim-desktop body :is(#bgGrad,#bg,.blob,#fnsWallpaperLayer,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator,.atlas-art){
+  display:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+/* Do not remove any actual notes or links from the workspace database. */
+html.fns-slim-desktop body :is(
+ #fnsNotes,#noteFocus,#fnsDailyDialog,#fnsPlannerDialog,#fnsQuickNote,
+ #fnsAssistantEditor,#fnsAssistantSettings,#fnsAbout,#navExtras,#atlasSettings,
+ #guide,#helpBtn,#helpBtnHub,#fnsCfufix,#fnsCfufixInvite,#fnsCfufixTour,#fnsCfufixSpot,#fnsTour,#fnsGreeting,#trainAsk,
+ #toolbar #add,#toolbar #link,#toolbar #wipe,#toolbar #search,#toolbar #count,
+ #fnsDocBoard,#fnsDocNote,#linkBoards,#quickNoteBoard,#quickNoteHub,#planner-launch-toolbar,#planner-launch-hubBtns,
+ #board .note,#board #lines
+){display:none!important}
+html.fns-slim-desktop body :is(#hub,#wrap){
+  background:var(--slim-bg)!important;color:var(--slim-ink)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+}
+html.fns-slim-desktop body #hub{left:0!important}
+html.fns-slim-desktop body :is(#toolbar,#wrap){margin-inline-start:0!important}
+html.fns-slim-desktop body :is(#toolbar,#hubTop){background:var(--slim-panel)!important;border-bottom:1px solid var(--slim-border)!important;
+  min-height:53px;padding:7px clamp(8px,2vw,20px)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.fns-slim-desktop body:not(.inhub) #toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
+html.fns-slim-desktop body #toolbar #logo{
+  min-width:55px;flex:1 1 98px;color:var(--slim-ink);
+  -webkit-text-fill-color:var(--slim-ink);font:650 15px/1.3 system-ui,sans-serif;
+}
+html.fns-slim-desktop body #hubTitle{color:var(--slim-ink);font:720 21px/1 system-ui,sans-serif}
+html.fns-slim-desktop body #hubTop #atlasBrowser:not([hidden]),
+html.fns-slim-desktop body #toolbar #atlasBoardBrowser:not([hidden]),
+html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;width:auto!important;
+  min-width:36px;max-width:100%;padding:5px 10px;
+  color:var(--slim-ink);background:var(--slim-raised);border:1px solid var(--slim-border);border-radius:8px;
+  font:650 12px/1.2 system-ui,sans-serif;--fns-icon-size:16px;--fns-icon-gap:5px;
+  box-shadow:none;white-space:nowrap;transform:none;
+}
+html.fns-slim-desktop body :is(#hubTop #themeBtnHub,#toolbar #themeBtn):not([hidden]){
+  display:grid;place-items:center;min-height:36px!important;min-width:36px;height:36px;width:36px!important;padding:0!important;
+  font-size:0;background:var(--slim-raised);color:var(--slim-muted);border:1px solid var(--slim-border);border-radius:8px;
+  --fns-icon-size:17px;--fns-icon-gap:0px;box-shadow:none;
+}
+html.fns-slim-desktop body :is(#hubTop,#toolbar) button:not([hidden]):is(:hover,:focus-visible){border-color:var(--slim-accent)}
+html.fns-slim-desktop body #board,html.fns-slim-desktop body #hub.fm-map #hubInner{
+  background-color:transparent!important;
+  background-image:radial-gradient(#8790a043 .85px,transparent 1.15px)!important;
+  background-size:24px 24px!important;background-repeat:repeat!important;
+}
+html.fns-slim-desktop body #board::after,html.fns-slim-desktop body #wrap::after{
+  content:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.fns-slim-desktop body #hub .bcard:not([hidden]){
+  background:var(--slim-panel)!important;box-shadow:none!important;border-color:var(--slim-border);
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.fns-slim-desktop body #hub .atlas-preview{background-color:var(--slim-raised)!important}
+html.fns-slim-desktop body #toolbar #hint:not(:empty){
+  display:block;position:fixed;bottom:8px;left:8px;z-index:23;pointer-events:none;max-width:min(440px,65vw);
+  margin:0;padding:0;font:500 11px/1.3 system-ui,sans-serif;color:var(--slim-muted);overflow-wrap:anywhere;
+}
+html.fns-slim-desktop body #fnsSketchTools :is(.sketch-tool-row,button[data-sketch=tool]),
+html.fns-slim-desktop body #zoomer,
+html.fns-slim-desktop body #themePanel{
+  background:var(--slim-panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.fns-slim-desktop body #fnsSketchTools button[data-sketch=tool]{min-height:36px;border-radius:8px;box-shadow:none}
+html.fns-slim-desktop body #fnsSketchTools .sketch-tool-row{box-shadow:0 6px 12px #08080c55}
+html.fns-slim-desktop body #themePanel{
+  margin:0;max-width:calc(100vw - 20px);color:var(--slim-ink);box-shadow:0 14px 30px #08090dac;
+  border-color:var(--slim-border);border-radius:10px;
+}
+html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus)){
+  display:none!important;
+}
+html.fns-slim-desktop body #themePanel .fns-slim-essential{display:flex}
+html.fns-slim-desktop body #fnsSlimTransfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html.fns-slim-desktop body #fnsSlimTransfer > button{min-width:0;min-height:36px;line-height:1.28;padding:5px;font-size:12px;overflow-wrap:anywhere}
+html.fns-slim-desktop body .fns-slim-panel-note{margin:0;color:var(--slim-muted);font:12px/1.45 system-ui,sans-serif}
+@media (max-width:550px){
+  html.fns-slim-desktop body #toolbar #logo{order:10;flex-basis:100%}
+  html.fns-slim-desktop body #toolbar #hint:not(:empty){bottom:50px}
+}
+@media (forced-colors:active){
+  html.fns-slim-desktop{--slim-bg:Canvas;--slim-panel:Canvas;--slim-raised:ButtonFace;--slim-ink:CanvasText;--slim-border:ButtonText;--slim-accent:Highlight}
+}

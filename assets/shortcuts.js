@@ -109,6 +109,7 @@
   const special='@quick';
   function boardById(id){return db.boards.find(b=>b.id===id);}
   function open(origin=document.activeElement){
+    if(window.fnsWin.desktopSlim)return false;
     if(!ready()||modal.open||document.querySelector('dialog[open]'))return false;
     from=origin;
     if(pending&&persisted>=pending.revision&&draft===pending.draft){pending=null;draft='';}
@@ -250,6 +251,7 @@
   }
 
   function run(action){
+    if(window.fnsWin.desktopSlim&&!['newBoard','browser'].includes(action))return false;
     if(action==='quickNote')return open();
     if(action==='today')return window.fnsNavigator?.open('today')===true;
     if(action==='browser'&&typeof window.fnsBrowser?.open==='function'){window.fnsBrowser.open();return true;}

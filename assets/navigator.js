@@ -292,7 +292,7 @@
     didOpen('boards');
   }
   function open(key,origin=document.activeElement){
-    if(!visible()||!Object.hasOwn(targets,key))return false;
+    if(!visible()||!Object.hasOwn(targets,key)||window.fnsWin.desktopSlim&&key!=='boards')return false;
     if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
         (key==='calendar'&&!permitted('showCalendar')))return false;
     for (const [id,kind] of [['fnsDailyDialog','today'],['fnsPlannerDialog','calendar']]){

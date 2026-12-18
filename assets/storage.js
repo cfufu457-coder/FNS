@@ -226,7 +226,7 @@ async function flushDb() {
     }
     const target = revision;
     snapshotEditor();
-    const reminders = window.fnsPlanner?.remindersForSave(db);
+    const reminders = window.fnsWin.desktopSlim ? null : window.fnsPlanner?.remindersForSave(db);
     const flight = (FNS_NATIVE ? window.fnsWin.save(db) : idbSet('db', db)).then(() => {
       document.getElementById('storageIssue')?.remove();
       persisted = target;

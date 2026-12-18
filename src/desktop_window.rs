@@ -3,6 +3,10 @@
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
+// The streamlined desktop edition uses a fully opaque board surface. Do not
+// reapply DWM/GTK alpha from historical workspace preferences or callbacks.
+pub(crate) const OPAQUE_BOARD_SURFACE: bool = true;
+
 /// A clear web surface and an actual desktop blur are different capabilities.
 /// Keep legacy GTK / WebView2 alpha replies unchanged: they don't imply
 /// that the operating system can blur the other windows behind this one.

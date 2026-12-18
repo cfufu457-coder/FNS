@@ -8,6 +8,7 @@
   const platform = typeof android?.postMessage === 'function' ? 'android' :
                    typeof webview?.postMessage === 'function' ? 'windows' :
                    typeof webkit?.postMessage === 'function' ? 'linux' : 'web';
+  const desktopSlim = platform === 'windows' || platform === 'linux';
   const transport = {android, windows:webview, linux:webkit}[platform] || null;
   const calls = new Map(), events = new Map(), previous = new Map();
   let next = 0;
@@ -104,7 +105,7 @@
     }},
     fnsWin: { value: Object.freeze({
       native: !!transport,
-      platform,
+      platform, desktopSlim,
       openFontCatalog: () => post('fontCatalog'),
       listSystemFonts: () => platform === 'windows' ? post('listSystemFonts') : Promise.resolve([]),
       onSystemFontsChanged: fn => on('fontsChanged', fn),
@@ -132,11 +133,11 @@
       openExactAlarmSettings: () => post('openExactAlarmSettings'),
       import: data => post('import', data),
       export: (name, content, format) => post('export', {name, content, format}),
-      setAlwaysOnTop: v => setWindow('top', !!v),
-      setWindowOpacity: v => setWindow('opacity', Math.max(.12, Math.min(1, v))),
+      setAlwaysOnTop: v => setWindow('top', desktopSlim ? false : !!v),
+      setWindowOpacity: v => setWindow('opacity', desktopSlim ? 1 : Math.max(.12, Math.min(1, v))),
       setGlass: (enabled, blur, desktop=false) => transport ? post('glass', {
-        enabled: enabled === true, blur: Number.isInteger(blur) ? Math.min(32, Math.max(0, blur)) : 0,
-        ...(enabled===true&&desktop===true&&platform==='windows'?{desktop:true}:{})
+        enabled: !desktopSlim && enabled === true, blur: Number.isInteger(blur) ? Math.min(32, Math.max(0, blur)) : 0,
+        ...(!desktopSlim&&enabled===true&&desktop===true&&platform==='windows'?{desktop:true}:{})
       }) : Promise.resolve({supported:false, enabled:false, blur:false}),
       onGlassChanged: fn => on('glassChanged', fn),
       onWindowBlur: fn => on('blur', fn),

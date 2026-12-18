@@ -1,6 +1,7 @@
 /* Export readable documents without replacing the lossless .fns.json route. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return;
   if (!FNS_NATIVE) return;
   const terms = {
     ru: ['Документ', 'Экспорт доски', 'Экспорт заметки', 'Выбери формат', 'Сохранить', 'Отмена', 'Заметка', 'Не удалось сохранить файл'],
