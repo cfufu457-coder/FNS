@@ -434,7 +434,7 @@ impl Host {
             "committed":committed,"debug":debug,"partial":fast})
     }
     fn catalog(&self) -> Vec<Value> {
-        self.registry.entries().map(|t| json!({"kind":t.kind,"title":t.title})).collect()
+        self.registry.entries().map(|t| json!({"kind":t.kind,"title":t.title,"trust":t.trust_level()})).collect()
     }
     pub fn handle(&mut self, text: &str) -> Reply<Value> {
         if text.len() > 37 * 1024 * 1024 {
@@ -753,7 +753,9 @@ mod tests {
     #[test]
     fn catalog_and_snapshot_are_read_only_and_invalid_addition_does_not_block_sibling() {
         let mut h = Host::new();
-        assert_eq!(call(&mut h, json!({"op":"catalog"}))["kinds"][0]["kind"], "raster_editor");
+        let catalog = call(&mut h, json!({"op":"catalog"}));
+        assert_eq!(catalog["kinds"][0]["kind"], "raster_editor");
+        assert_eq!(catalog["kinds"][0]["trust"], "builtin_native");
         begin(&mut h);
         create(&mut h, "one");
         let before = create(&mut h, "two");
