@@ -275,6 +275,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:sketch.css -->
 <!-- include:canvas_modules.css -->
 <!-- include:slim-desktop.css -->
+<!-- include:extensions.css -->
 <!-- include:presentation.css -->
 <!-- include:redesign.css -->
 <!-- include:note-mode.css -->
@@ -884,6 +885,7 @@ function mountCanvasModules(){
   canvasModulesController=window.FnsCanvasModules?.mount({wrap,board,toBoard:moduleViewportPosition,
     getBoardId:()=>state.id,getCamera:()=>({pan:{x:panX,y:panY},zoom}),getNoteTargets:canvasTargets,
     getExternalOwner:()=>!!(panDrag||drag),
+    isEnabled:kind=>window.fnsExtensions?.enabled(kind)??true,
     invoke:(_command,data)=>window.fnsWin.canvas(data),onCommit:commitCanvasBoard,
     onError:e=>{hint.textContent=String(e?.message||e).slice(0,220);}});
   window.fnsCanvasModules=canvasModulesController;
@@ -1945,6 +1947,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:sketch.js -->
 <!-- include:canvas_modules.js -->
 <!-- include:slim-desktop.js -->
+<!-- include:extensions.js -->
 <!-- include:presentation.js -->
 <!-- include:redesign.js -->
 <!-- include:note-mode.js -->

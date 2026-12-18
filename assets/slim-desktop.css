@@ -1,22 +1,22 @@
 /* Desktop FNS: boards and drawing share one fully opaque workspace. */
 html.fns-slim-desktop{
-  --slim-bg:#181b22;--slim-panel:#20252e;--slim-raised:#292f39;--slim-border:#444b58;
-  --slim-ink:#f2f4f8;--slim-muted:#bac0cd;--slim-accent:#f5cf8b;--slim-on:#231b12;
-  color-scheme:dark!important;background:var(--slim-bg)!important;
+  --slim-bg:var(--fns-design-base,#181b22);--slim-panel:var(--fns-design-panel,#20252e);--slim-raised:var(--fns-design-card,#292f39);--slim-border:var(--fns-design-border,#444b58);
+  --slim-ink:var(--fns-design-text,#f2f4f8);--slim-muted:var(--fns-design-muted,#bac0cd);--slim-accent:var(--fns-design-accent,#f5cf8b);--slim-on:var(--fns-design-on-accent,#231b12);
+  color-scheme:var(--fns-design-scheme,dark)!important;background:var(--slim-bg)!important;
 }
 html.fns-slim-desktop body,html.fns-slim-desktop body.atlas{
-  background:var(--slim-bg)!important;color:var(--slim-ink);color-scheme:dark!important;
+  background:var(--slim-bg)!important;color:var(--slim-ink);color-scheme:var(--fns-design-scheme,dark)!important;
   --at-nav:0px;--at-base:var(--slim-bg);--at-panel:var(--slim-panel);--at-raised:var(--slim-raised);
   --at-ink:var(--slim-ink);--at-sub:var(--slim-muted);--at-border:var(--slim-border);
   --at-sun:var(--slim-accent);--at-on:var(--slim-on);
   --des-base:var(--slim-bg);--des-panel:var(--slim-panel);--des-card:var(--slim-raised);--des-text:var(--slim-ink);
   --des-border:var(--slim-border);--des-muted:var(--slim-muted);--des-accent:var(--slim-accent);--des-on:var(--slim-on);
-  --des-font:system-ui,-apple-system,"Segoe UI",sans-serif;--des-scale:1;
+  --des-font:var(--fns-design-font,system-ui,-apple-system,"Segoe UI",sans-serif);--des-scale:var(--fns-design-scale,1);
 }
 html.fns-slim-desktop body::after,html.fns-slim-desktop #bgGrad::after{
   content:none!important;display:none!important;background:none!important;box-shadow:none!important;
 }
-html.fns-slim-desktop body :is(#bgGrad,#bg,.blob,#fnsWallpaperLayer,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator,.atlas-art){
+html.fns-slim-desktop body :is(#bg,.blob,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator,.atlas-art){
   display:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 /* Do not remove any actual notes or links from the workspace database. */
@@ -46,11 +46,12 @@ html.fns-slim-desktop body #toolbar #logo{
 html.fns-slim-desktop body #hubTitle{color:var(--slim-ink);font:720 21px/1 system-ui,sans-serif}
 html.fns-slim-desktop body #hubTop #atlasBrowser:not([hidden]),
 html.fns-slim-desktop body #toolbar #atlasBoardBrowser:not([hidden]),
-html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){
+html.fns-slim-desktop body #toolbar :is(#home,#shareBtn),
+html.fns-slim-desktop body :is(#hubTop,#toolbar) .fns-extensions-launch{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;width:auto!important;
   min-width:36px;max-width:100%;padding:5px 10px;
   color:var(--slim-ink);background:var(--slim-raised);border:1px solid var(--slim-border);border-radius:8px;
-  font:650 12px/1.2 system-ui,sans-serif;--fns-icon-size:16px;--fns-icon-gap:5px;
+  font:650 calc(12px * var(--des-scale))/1.2 var(--des-font);--fns-icon-size:16px;--fns-icon-gap:5px;
   box-shadow:none;white-space:nowrap;transform:none;
 }
 html.fns-slim-desktop body :is(#hubTop #themeBtnHub,#toolbar #themeBtn):not([hidden]){
@@ -87,7 +88,7 @@ html.fns-slim-desktop body #themePanel{
   margin:0;max-width:calc(100vw - 20px);color:var(--slim-ink);box-shadow:0 14px 30px #08090dac;
   border-color:var(--slim-border);border-radius:10px;
 }
-html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus)){
+html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus,#fnsThemeLaunch,#fnsWallpaperControls)){
   display:none!important;
 }
 html.fns-slim-desktop body #themePanel .fns-slim-essential{display:flex}
@@ -100,4 +101,26 @@ html.fns-slim-desktop body .fns-slim-panel-note{margin:0;color:var(--slim-muted)
 }
 @media (forced-colors:active){
   html.fns-slim-desktop{--slim-bg:Canvas;--slim-panel:Canvas;--slim-raised:ButtonFace;--slim-ink:CanvasText;--slim-border:ButtonText;--slim-accent:Highlight}
+}
+
+/* Theme media is composited inside the opaque shell, never into DWM. */
+html.fns-slim-desktop body{isolation:isolate}
+html.fns-slim-desktop body #bgGrad{display:none!important}
+html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{
+  display:block!important;visibility:visible!important;opacity:1!important;transition:none;animation:none;
+  background-color:var(--fns-preset-base,var(--slim-bg))!important;
+}
+html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){
+  background:transparent!important;
+}
+html.fns-slim-desktop[data-fns-design] body :is(#board,#hub.fm-map #hubInner){
+  background-image:var(--fns-design-board-pattern,none)!important;
+}
+html.fns-slim-desktop[data-fns-design] body :is(.bcard,#themePanel,#hubTop .btn,#toolbar .btn){
+  border-radius:var(--fns-design-radius,8px);
+}
+html.fns-slim-desktop body #themePanel #fnsThemeLaunch{width:100%;margin-bottom:4px}
+@media (forced-colors:active){
+  html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{display:none!important}
+  html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){background:Canvas!important}
 }

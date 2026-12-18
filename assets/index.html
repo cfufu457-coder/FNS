@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-N7aZWy++RHcJSczAYZck/oyCLi8AHUxINKOPPALsoHE=' 'sha256-cd7wXNC12B6lOVZRY3PpgiPDDhuR/+7XfFzexa3xeTs=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-xNeiAOZ3J5bA+4GFaZk+w0oIpXuEIAoKGIc1HCXZicw=' 'sha256-X/nWsXB/TyldsnGMmwFZkcfo08B4Z3zQ4qPuJTSF1tc=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -2760,23 +2760,23 @@ body.light .fns-canvas-module{--cm-surface:#fcf8ff;--cm-toolbar:#f3ebfb;--cm-edg
 
 /* Desktop FNS: boards and drawing share one fully opaque workspace. */
 html.fns-slim-desktop{
-  --slim-bg:#181b22;--slim-panel:#20252e;--slim-raised:#292f39;--slim-border:#444b58;
-  --slim-ink:#f2f4f8;--slim-muted:#bac0cd;--slim-accent:#f5cf8b;--slim-on:#231b12;
-  color-scheme:dark!important;background:var(--slim-bg)!important;
+  --slim-bg:var(--fns-design-base,#181b22);--slim-panel:var(--fns-design-panel,#20252e);--slim-raised:var(--fns-design-card,#292f39);--slim-border:var(--fns-design-border,#444b58);
+  --slim-ink:var(--fns-design-text,#f2f4f8);--slim-muted:var(--fns-design-muted,#bac0cd);--slim-accent:var(--fns-design-accent,#f5cf8b);--slim-on:var(--fns-design-on-accent,#231b12);
+  color-scheme:var(--fns-design-scheme,dark)!important;background:var(--slim-bg)!important;
 }
 html.fns-slim-desktop body,html.fns-slim-desktop body.atlas{
-  background:var(--slim-bg)!important;color:var(--slim-ink);color-scheme:dark!important;
+  background:var(--slim-bg)!important;color:var(--slim-ink);color-scheme:var(--fns-design-scheme,dark)!important;
   --at-nav:0px;--at-base:var(--slim-bg);--at-panel:var(--slim-panel);--at-raised:var(--slim-raised);
   --at-ink:var(--slim-ink);--at-sub:var(--slim-muted);--at-border:var(--slim-border);
   --at-sun:var(--slim-accent);--at-on:var(--slim-on);
   --des-base:var(--slim-bg);--des-panel:var(--slim-panel);--des-card:var(--slim-raised);--des-text:var(--slim-ink);
   --des-border:var(--slim-border);--des-muted:var(--slim-muted);--des-accent:var(--slim-accent);--des-on:var(--slim-on);
-  --des-font:system-ui,-apple-system,"Segoe UI",sans-serif;--des-scale:1;
+  --des-font:var(--fns-design-font,system-ui,-apple-system,"Segoe UI",sans-serif);--des-scale:var(--fns-design-scale,1);
 }
 html.fns-slim-desktop body::after,html.fns-slim-desktop #bgGrad::after{
   content:none!important;display:none!important;background:none!important;box-shadow:none!important;
 }
-html.fns-slim-desktop body :is(#bgGrad,#bg,.blob,#fnsWallpaperLayer,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator,.atlas-art){
+html.fns-slim-desktop body :is(#bg,.blob,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator,.atlas-art){
   display:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 /* Do not remove any actual notes or links from the workspace database. */
@@ -2806,11 +2806,12 @@ html.fns-slim-desktop body #toolbar #logo{
 html.fns-slim-desktop body #hubTitle{color:var(--slim-ink);font:720 21px/1 system-ui,sans-serif}
 html.fns-slim-desktop body #hubTop #atlasBrowser:not([hidden]),
 html.fns-slim-desktop body #toolbar #atlasBoardBrowser:not([hidden]),
-html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){
+html.fns-slim-desktop body #toolbar :is(#home,#shareBtn),
+html.fns-slim-desktop body :is(#hubTop,#toolbar) .fns-extensions-launch{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;width:auto!important;
   min-width:36px;max-width:100%;padding:5px 10px;
   color:var(--slim-ink);background:var(--slim-raised);border:1px solid var(--slim-border);border-radius:8px;
-  font:650 12px/1.2 system-ui,sans-serif;--fns-icon-size:16px;--fns-icon-gap:5px;
+  font:650 calc(12px * var(--des-scale))/1.2 var(--des-font);--fns-icon-size:16px;--fns-icon-gap:5px;
   box-shadow:none;white-space:nowrap;transform:none;
 }
 html.fns-slim-desktop body :is(#hubTop #themeBtnHub,#toolbar #themeBtn):not([hidden]){
@@ -2847,7 +2848,7 @@ html.fns-slim-desktop body #themePanel{
   margin:0;max-width:calc(100vw - 20px);color:var(--slim-ink);box-shadow:0 14px 30px #08090dac;
   border-color:var(--slim-border);border-radius:10px;
 }
-html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus)){
+html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus,#fnsThemeLaunch,#fnsWallpaperControls)){
   display:none!important;
 }
 html.fns-slim-desktop body #themePanel .fns-slim-essential{display:flex}
@@ -2861,6 +2862,41 @@ html.fns-slim-desktop body .fns-slim-panel-note{margin:0;color:var(--slim-muted)
 @media (forced-colors:active){
   html.fns-slim-desktop{--slim-bg:Canvas;--slim-panel:Canvas;--slim-raised:ButtonFace;--slim-ink:CanvasText;--slim-border:ButtonText;--slim-accent:Highlight}
 }
+
+/* Theme media is composited inside the opaque shell, never into DWM. */
+html.fns-slim-desktop body{isolation:isolate}
+html.fns-slim-desktop body #bgGrad{display:none!important}
+html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{
+  display:block!important;visibility:visible!important;opacity:1!important;transition:none;animation:none;
+  background-color:var(--fns-preset-base,var(--slim-bg))!important;
+}
+html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){
+  background:transparent!important;
+}
+html.fns-slim-desktop[data-fns-design] body :is(#board,#hub.fm-map #hubInner){
+  background-image:var(--fns-design-board-pattern,none)!important;
+}
+html.fns-slim-desktop[data-fns-design] body :is(.bcard,#themePanel,#hubTop .btn,#toolbar .btn){
+  border-radius:var(--fns-design-radius,8px);
+}
+html.fns-slim-desktop body #themePanel #fnsThemeLaunch{width:100%;margin-bottom:4px}
+@media (forced-colors:active){
+  html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{display:none!important}
+  html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){background:Canvas!important}
+}
+
+#fnsExtensionsDialog{
+  width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;
+  padding:18px;border:1px solid var(--slim-border);border-radius:var(--fns-design-radius,12px);
+  color:var(--slim-ink);background:var(--slim-panel);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
+}
+#fnsExtensionsDialog::backdrop{background:#12131bc4}
+#fnsExtensionsDialog header,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fnsExtensionsDialog h2{margin:0;font-size:1.2em;overflow-wrap:anywhere}
+#fnsExtensionsDialog p{color:var(--slim-muted);margin:10px 0}
+#fnsExtensionsDialog [role=status]:empty{display:none}
+.fns-extension-row{padding:10px 12px;border:1px solid var(--slim-border);border-radius:8px;cursor:pointer;background:var(--slim-raised);margin-block:5px}
+.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0}
 
 /* Presentation editing is a separate, local pane; never restyle note HTML. */
 #fnsPresentation[hidden],#fnsSlideConfirm[hidden]{display:none!important}
@@ -5283,6 +5319,12 @@ body.atlas #fnsNoteDrawDialog #fnsNoteDrawWandToleranceValue{
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    // Device-local extension switches; deliberately not in portable settings.
+    if (Array.isArray(s.disabledExtensions)) {
+      const ids = [...new Set(s.disabledExtensions.slice(0,128)
+        .filter(id => typeof id === 'string' && /^[a-z0-9_]{1,64}$/.test(id)))];
+      if (ids.length) settings.disabledExtensions = ids;
+    }
     // Built-in workspace backgrounds, like a personal wallpaper, stay on
     // this device. Interchange deliberately does not include this key.
     if (['arctic','dunes','tide','moss','orbit','twilight','desktop'].includes(s.backgroundPreset))
@@ -6109,6 +6151,7 @@ function mountCanvasModules(){
   canvasModulesController=window.FnsCanvasModules?.mount({wrap,board,toBoard:moduleViewportPosition,
     getBoardId:()=>state.id,getCamera:()=>({pan:{x:panX,y:panY},zoom}),getNoteTargets:canvasTargets,
     getExternalOwner:()=>!!(panDrag||drag),
+    isEnabled:kind=>window.fnsExtensions?.enabled(kind)??true,
     invoke:(_command,data)=>window.fnsWin.canvas(data),onCommit:commitCanvasBoard,
     onError:e=>{hint.textContent=String(e?.message||e).slice(0,220);}});
   window.fnsCanvasModules=canvasModulesController;
@@ -13925,13 +13968,13 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 /* Device-local workspace backdrop. Separate from notes, backups and themes. */
 (() => {
   'use strict';
-  if(window.fnsWin.desktopSlim)return; // Keep wallpaper records; do not activate them in the desktop workspace.
+  const slim=window.fnsWin.desktopSlim;
   const desktop=window.fnsWin.platform==='windows',web=!window.fnsWin.native;
   const supportsMedia=desktop||web;
   // Built-ins always work, including where original custom media is not
   // supported. Theme Studio's separate local photo control is unmodified.
   const PRESETS=['','arctic','dunes','tide','moss','orbit','twilight'];
-  const DESKTOP='desktop',CHOICES=desktop?[...PRESETS,DESKTOP]:PRESETS;
+  const DESKTOP='desktop',CHOICES=desktop&&!slim?[...PRESETS,DESKTOP]:PRESETS;
   const desktopCopy={
     ru:['За окном','Показывает рабочий стол и другие окна, если Windows поддерживает эффект. Своё фото или видео сохранится.'],
     en:['Behind the window','Shows the desktop and other windows when Windows supports it. Your photo or video is kept.'],
@@ -14033,7 +14076,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     presetLabel.textContent=copy[0];
     PRESETS.forEach((_,i)=>{preset.options[i].textContent=copy[i+1];});
     const behind=desktopCopy[lang]||desktopCopy.en;
-    if(desktop)preset.options[PRESETS.length].textContent=behind[0];
+    if(CHOICES.includes(DESKTOP))preset.options[PRESETS.length].textContent=behind[0];
     presetHelp.textContent=selectedPreset()===DESKTOP?behind[1]:copy[8];
     [heading,choose,clear,help].forEach((e,i)=>e.textContent=t[i]);
     status.textContent=notice?t[notice]:reduce.matches&&currentKind==='motion'?t[8]:'';
@@ -15282,7 +15325,7 @@ window.FnsCanvasModules=(()=>{
   const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
   const ownPng=value=>typeof value==='string'&&value.startsWith(PNG)&&value.length<=22*1024*1024;
   const rgb=color=>Array.isArray(color)?'#'+color.slice(0,3).map(v=>clamp(v|0,0,255).toString(16).padStart(2,'0')).join(''):'#202030';
-  function mount({wrap,board,toBoard,getBoardId,getCamera,invoke,getExternalOwner,onError=()=>{},onCommit=()=>{},getLang,getNoteTargets=()=>[]}){
+  function mount({wrap,board,toBoard,getBoardId,getCamera,invoke,getExternalOwner,onError=()=>{},onCommit=()=>{},getLang,getNoteTargets=()=>[],isEnabled=()=>true}){
     if(!wrap||!board||typeof invoke!=='function')throw Error('Missing canvas adapter host');
     const plane=make('div','fns-canvas-plane'),links=svg('svg',{class:'fns-canvas-links','aria-hidden':'true'});
     const debug=make('div','fns-canvas-debug'),outer=make('div','fns-canvas-debug-bounds'),bodyRect=make('div','fns-canvas-debug-body'),debugCaption=make('div','fns-canvas-debug-caption');
@@ -15318,8 +15361,13 @@ window.FnsCanvasModules=(()=>{
       const viewMap=new Map((payload.views||[]).map(v=>[v.id,v])),seen=new Set();
       for(const s of snapshots){
         seen.add(s.id);
-        const r=records.get(s.id)||create(s);r.snap=s;r.descriptor=viewMap.get(s.id)??r.descriptor;
-        sync(r);
+        if(!isEnabled(s.kind)){
+          records.get(s.id)?.el.remove();records.delete(s.id);continue;
+        }
+        let r;
+        try{
+          r=records.get(s.id)||create(s);r.snap=s;r.descriptor=viewMap.get(s.id)??r.descriptor;sync(r);
+        }catch(error){r?.el.remove();records.delete(s.id);onError(error);}
       }
       for(const [id,r] of records)if(!seen.has(id)){if(owner?.record===r)dropOwner(false);r.el.remove();records.delete(id);}
       if(selected&&!records.has(selected))selected=null;
@@ -15658,18 +15706,18 @@ window.FnsCanvasModules=(()=>{
     }
     function context(e){
       if(!activeBoard||owner||e.target.closest('.fns-canvas-module,.note,#lines line,.fns-canvas-links path,.fns-canvas-popup'))return;
-      if(!wrap.contains(e.target))return;
+      const available=kinds.filter(kind=>isEnabled(kind.kind));
+      if(!wrap.contains(e.target)||!available.length)return;
       stop(e);menuAnchor=world(e);
       menu.replaceChildren();const h=make('strong');text(h,w().add);menu.append(h);
-      for(const kind of kinds){
+      for(const kind of available){
         const b=button(null,'raster',()=>{
-          const p=menuAnchor;if(!p)return;closeMenus();
+          const p=menuAnchor;if(!p||!isEnabled(kind.kind))return;closeMenus();
           const id=typeof crypto.randomUUID==='function'?crypto.randomUUID():'module-'+Date.now()+'-'+Math.random().toString(36).slice(2);
           void queue({op:'create',kind:kind.kind,id,pos:p},{persist:true}).then(result=>{if(result)pick(records.get(id),true);});
         });
         b.dataset.kind=kind.kind;b.append(document.createTextNode(kind.kind==='raster_editor'?w().raster:kind.title||kind.kind));menu.append(b);
       }
-      if(!kinds.length){const unavailable=make('p','fns-canvas-module-status');text(unavailable,w().unknown);menu.append(unavailable);}
       menu.hidden=false;
       const b=menu.getBoundingClientRect();
       menu.style.left=clamp(e.clientX,8,Math.max(8,innerWidth-b.width-8))+'px';menu.style.top=clamp(e.clientY,8,Math.max(8,innerHeight-b.height-8))+'px';
@@ -15759,7 +15807,12 @@ window.FnsCanvasModules=(()=>{
     if(typeof ResizeObserver==='function')new ResizeObserver(layout).observe(wrap);
     if(typeof MutationObserver==='function')new MutationObserver(layout).observe(board,{attributes:true,attributeFilter:['style']});
     return Object.freeze({refresh,render,cancel,clear:()=>{cancel();epoch++;activeBoard=null;selected=null;snapshots=[];moduleLinks=[];assets.clear();for(const r of records.values())r.el.remove();records.clear();links.replaceChildren();layout();},
-      owns:()=>!!owner,closeMenus,layout,flush:()=>tail,setNoteTargets:targets=>{noteTargets=Array.isArray(targets)?targets:[];if(activeBoard)return queue({op:'targets',noteTargets},{persist:true});}});
+      owns:()=>!!owner,closeMenus,layout,
+      syncExtensions:()=>{
+        cancel();selected=null;
+        for(const [id,r] of records)if(!isEnabled(r.snap.kind)){r.el.remove();records.delete(id);}
+        layout();return queue({op:'snapshot'});
+      },flush:()=>tail,setNoteTargets:targets=>{noteTargets=Array.isArray(targets)?targets:[];if(activeBoard)return queue({op:'targets',noteTargets},{persist:true});}});
   }
   return Object.freeze({mount});
 })();
@@ -15821,6 +15874,75 @@ window.FnsCanvasModules=(()=>{
     }
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+
+/* Desktop extension manager, backed only by the trusted Rust module catalog. */
+(() => {
+  'use strict';
+  if(!window.fnsWin.desktopSlim)return;
+  const valid=id=>typeof id==='string'&&/^[a-z0-9_]{1,64}$/.test(id);
+  const disabled=()=>Array.isArray(db?.settings?.disabledExtensions)?db.settings.disabledExtensions:[];
+  window.fnsExtensions=Object.freeze({enabled:id=>!disabled().includes(id)});
+  const copy={
+    ru:['Расширения','Дополнительные инструменты для досок. Браузер и базовое рисование всегда доступны.','Закрыть','Загрузка…','Не удалось открыть список расширений. Закрой окно и попробуй снова.','Рисование со слоями','Окна отключённых расширений скрываются, но не удаляются.','Список расширений заполнен.','Нет установленных расширений.'],
+    en:['Extensions','Optional board tools. Browser and basic drawing are always available.','Close','Loading…','Could not load extensions. Close and reopen this window to retry.','Layered drawing','Disabled extensions hide their windows without deleting their data.','The extension list is full.','No extensions installed.']
+  };
+  const labels=()=>copy[document.documentElement.lang]||copy.en;
+  const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
+  function init(){
+    const refs=[];
+    const d=make('dialog');d.id='fnsExtensionsDialog';d.setAttribute('aria-labelledby','fnsExtensionsTitle');
+    const header=make('header'),h=make('h2'),close=make('button','btn'),about=make('p'),help=make('p'),list=make('div'),status=make('p');
+    h.id='fnsExtensionsTitle';close.type='button';close.addEventListener('click',()=>d.close());
+    status.setAttribute('role','status');list.id='fnsExtensionsList';header.append(h,close);d.append(header,about,list,help,status);
+    document.body.append(d);
+    let kinds=null,reason=3,limitReached=false;
+    const slot=(node,i)=>refs.push([node,i]);slot(h,0);slot(about,1);slot(close,2);slot(help,6);
+    function paint(){
+      const t=labels();
+      for(const [node,i] of refs)node.textContent=t[i];
+      status.textContent=reason!==null?t[reason]:limitReached?t[7]:'';
+      list.replaceChildren();
+      for(const kind of kinds||[]){
+        const row=make('label','fns-extension-row'),title=make('span'),toggle=make('input');
+        title.textContent=kind.kind==='raster_editor'?t[5]:kind.title;
+        toggle.type='checkbox';toggle.checked=window.fnsExtensions.enabled(kind.kind);toggle.dataset.extension=kind.kind;
+        toggle.addEventListener('change',()=>{
+          if(!started||closing){toggle.checked=window.fnsExtensions.enabled(kind.kind);return;}
+          const next=new Set(disabled());
+          if(toggle.checked)next.delete(kind.kind);else next.add(kind.kind);
+          limitReached=next.size>128;
+          status.textContent=limitReached?t[7]:'';
+          if(limitReached){toggle.checked=true;return;}
+          if(next.size)db.settings.disabledExtensions=[...next];else delete db.settings.disabledExtensions;
+          persistDb();
+          window.fnsCanvasModules?.syncExtensions();
+        });
+        row.append(title,toggle);list.append(row);
+      }
+    }
+    let opener;
+    async function open(event){
+      if(d.open)return;
+      opener=event.currentTarget;kinds=null;reason=3;paint();d.showModal();
+      try{
+        const result=await window.fnsWin.canvas({op:'catalog'});
+        if(!Array.isArray(result?.kinds))throw Error('catalog');
+        kinds=result.kinds.filter(x=>valid(x?.kind)&&typeof x.title==='string');
+        reason=kinds.length?null:8;
+      }catch{reason=4;}
+      paint();
+    }
+    d.addEventListener('close',()=>opener?.focus({preventScroll:true}));
+    for(const [before,id] of [['themeBtnHub','fnsExtensionsHub'],['themeBtn','fnsExtensionsBoard']]){
+      const target=document.getElementById(before);if(!target)continue;
+      const button=make('button','btn fns-extensions-launch');
+      button.type='button';button.id=id;button.setAttribute('aria-haspopup','dialog');button.addEventListener('click',open);
+      target.before(button);slot(button,0);
+    }
+    new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});paint();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 
 /* Editable local slides. The rich-text document stays in note.html; the

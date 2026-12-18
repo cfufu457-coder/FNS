@@ -1,0 +1,12 @@
+#fnsExtensionsDialog{
+  width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;
+  padding:18px;border:1px solid var(--slim-border);border-radius:var(--fns-design-radius,12px);
+  color:var(--slim-ink);background:var(--slim-panel);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
+}
+#fnsExtensionsDialog::backdrop{background:#12131bc4}
+#fnsExtensionsDialog header,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fnsExtensionsDialog h2{margin:0;font-size:1.2em;overflow-wrap:anywhere}
+#fnsExtensionsDialog p{color:var(--slim-muted);margin:10px 0}
+#fnsExtensionsDialog [role=status]:empty{display:none}
+.fns-extension-row{padding:10px 12px;border:1px solid var(--slim-border);border-radius:8px;cursor:pointer;background:var(--slim-raised);margin-block:5px}
+.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0}

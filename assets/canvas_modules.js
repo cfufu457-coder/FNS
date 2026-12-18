@@ -36,7 +36,7 @@ window.FnsCanvasModules=(()=>{
   const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
   const ownPng=value=>typeof value==='string'&&value.startsWith(PNG)&&value.length<=22*1024*1024;
   const rgb=color=>Array.isArray(color)?'#'+color.slice(0,3).map(v=>clamp(v|0,0,255).toString(16).padStart(2,'0')).join(''):'#202030';
-  function mount({wrap,board,toBoard,getBoardId,getCamera,invoke,getExternalOwner,onError=()=>{},onCommit=()=>{},getLang,getNoteTargets=()=>[]}){
+  function mount({wrap,board,toBoard,getBoardId,getCamera,invoke,getExternalOwner,onError=()=>{},onCommit=()=>{},getLang,getNoteTargets=()=>[],isEnabled=()=>true}){
     if(!wrap||!board||typeof invoke!=='function')throw Error('Missing canvas adapter host');
     const plane=make('div','fns-canvas-plane'),links=svg('svg',{class:'fns-canvas-links','aria-hidden':'true'});
     const debug=make('div','fns-canvas-debug'),outer=make('div','fns-canvas-debug-bounds'),bodyRect=make('div','fns-canvas-debug-body'),debugCaption=make('div','fns-canvas-debug-caption');
@@ -72,8 +72,13 @@ window.FnsCanvasModules=(()=>{
       const viewMap=new Map((payload.views||[]).map(v=>[v.id,v])),seen=new Set();
       for(const s of snapshots){
         seen.add(s.id);
-        const r=records.get(s.id)||create(s);r.snap=s;r.descriptor=viewMap.get(s.id)??r.descriptor;
-        sync(r);
+        if(!isEnabled(s.kind)){
+          records.get(s.id)?.el.remove();records.delete(s.id);continue;
+        }
+        let r;
+        try{
+          r=records.get(s.id)||create(s);r.snap=s;r.descriptor=viewMap.get(s.id)??r.descriptor;sync(r);
+        }catch(error){r?.el.remove();records.delete(s.id);onError(error);}
       }
       for(const [id,r] of records)if(!seen.has(id)){if(owner?.record===r)dropOwner(false);r.el.remove();records.delete(id);}
       if(selected&&!records.has(selected))selected=null;
@@ -412,18 +417,18 @@ window.FnsCanvasModules=(()=>{
     }
     function context(e){
       if(!activeBoard||owner||e.target.closest('.fns-canvas-module,.note,#lines line,.fns-canvas-links path,.fns-canvas-popup'))return;
-      if(!wrap.contains(e.target))return;
+      const available=kinds.filter(kind=>isEnabled(kind.kind));
+      if(!wrap.contains(e.target)||!available.length)return;
       stop(e);menuAnchor=world(e);
       menu.replaceChildren();const h=make('strong');text(h,w().add);menu.append(h);
-      for(const kind of kinds){
+      for(const kind of available){
         const b=button(null,'raster',()=>{
-          const p=menuAnchor;if(!p)return;closeMenus();
+          const p=menuAnchor;if(!p||!isEnabled(kind.kind))return;closeMenus();
           const id=typeof crypto.randomUUID==='function'?crypto.randomUUID():'module-'+Date.now()+'-'+Math.random().toString(36).slice(2);
           void queue({op:'create',kind:kind.kind,id,pos:p},{persist:true}).then(result=>{if(result)pick(records.get(id),true);});
         });
         b.dataset.kind=kind.kind;b.append(document.createTextNode(kind.kind==='raster_editor'?w().raster:kind.title||kind.kind));menu.append(b);
       }
-      if(!kinds.length){const unavailable=make('p','fns-canvas-module-status');text(unavailable,w().unknown);menu.append(unavailable);}
       menu.hidden=false;
       const b=menu.getBoundingClientRect();
       menu.style.left=clamp(e.clientX,8,Math.max(8,innerWidth-b.width-8))+'px';menu.style.top=clamp(e.clientY,8,Math.max(8,innerHeight-b.height-8))+'px';
@@ -513,7 +518,12 @@ window.FnsCanvasModules=(()=>{
     if(typeof ResizeObserver==='function')new ResizeObserver(layout).observe(wrap);
     if(typeof MutationObserver==='function')new MutationObserver(layout).observe(board,{attributes:true,attributeFilter:['style']});
     return Object.freeze({refresh,render,cancel,clear:()=>{cancel();epoch++;activeBoard=null;selected=null;snapshots=[];moduleLinks=[];assets.clear();for(const r of records.values())r.el.remove();records.clear();links.replaceChildren();layout();},
-      owns:()=>!!owner,closeMenus,layout,flush:()=>tail,setNoteTargets:targets=>{noteTargets=Array.isArray(targets)?targets:[];if(activeBoard)return queue({op:'targets',noteTargets},{persist:true});}});
+      owns:()=>!!owner,closeMenus,layout,
+      syncExtensions:()=>{
+        cancel();selected=null;
+        for(const [id,r] of records)if(!isEnabled(r.snap.kind)){r.el.remove();records.delete(id);}
+        layout();return queue({op:'snapshot'});
+      },flush:()=>tail,setNoteTargets:targets=>{noteTargets=Array.isArray(targets)?targets:[];if(activeBoard)return queue({op:'targets',noteTargets},{persist:true});}});
   }
   return Object.freeze({mount});
 })();

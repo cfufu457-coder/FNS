@@ -1,13 +1,13 @@
 /* Device-local workspace backdrop. Separate from notes, backups and themes. */
 (() => {
   'use strict';
-  if(window.fnsWin.desktopSlim)return; // Keep wallpaper records; do not activate them in the desktop workspace.
+  const slim=window.fnsWin.desktopSlim;
   const desktop=window.fnsWin.platform==='windows',web=!window.fnsWin.native;
   const supportsMedia=desktop||web;
   // Built-ins always work, including where original custom media is not
   // supported. Theme Studio's separate local photo control is unmodified.
   const PRESETS=['','arctic','dunes','tide','moss','orbit','twilight'];
-  const DESKTOP='desktop',CHOICES=desktop?[...PRESETS,DESKTOP]:PRESETS;
+  const DESKTOP='desktop',CHOICES=desktop&&!slim?[...PRESETS,DESKTOP]:PRESETS;
   const desktopCopy={
     ru:['За окном','Показывает рабочий стол и другие окна, если Windows поддерживает эффект. Своё фото или видео сохранится.'],
     en:['Behind the window','Shows the desktop and other windows when Windows supports it. Your photo or video is kept.'],
@@ -109,7 +109,7 @@
     presetLabel.textContent=copy[0];
     PRESETS.forEach((_,i)=>{preset.options[i].textContent=copy[i+1];});
     const behind=desktopCopy[lang]||desktopCopy.en;
-    if(desktop)preset.options[PRESETS.length].textContent=behind[0];
+    if(CHOICES.includes(DESKTOP))preset.options[PRESETS.length].textContent=behind[0];
     presetHelp.textContent=selectedPreset()===DESKTOP?behind[1]:copy[8];
     [heading,choose,clear,help].forEach((e,i)=>e.textContent=t[i]);
     status.textContent=notice?t[notice]:reduce.matches&&currentKind==='motion'?t[8]:'';

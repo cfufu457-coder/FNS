@@ -1,7 +1,6 @@
 //! Single active board, single pointer owner. Worker-side only; the WebView
 //! paints cheap previews and saves only committed snapshots through Storage.
 use super::{module::*, registry::ModuleRegistry, window::*};
-use crate::modules::raster_editor;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -122,9 +121,7 @@ pub struct Host {
 impl Host {
     pub fn new() -> Self {
         let mut registry = ModuleRegistry::default();
-        registry
-            .register(raster_editor::module_type())
-            .expect("one built-in raster type");
+        crate::modules::register_builtins(&mut registry);
         Self {
             registry,
             board: String::new(),
@@ -196,18 +193,12 @@ impl Host {
                     if module.hydrate(&|id| assets.get(id).cloned()).is_err() {
                         None
                     } else {
-                        Some(CanvasWindow::restore(module, &row)?)
+                        CanvasWindow::restore(module, &row).ok()
                     }
                 }
-                Err(_)
-                    if !self
-                        .registry
-                        .entries()
-                        .any(|e| e.kind == row.kind && row.version <= e.version) =>
-                {
-                    None
-                }
-                Err(e) => return Err(e),
+                // Leave incompatible or damaged module data as an inert row.
+                // Its original state and assets remain available for recovery.
+                Err(_) => None,
             };
             let opaque = window.is_none().then(|| original.clone());
             entries.push(Entry {
@@ -438,9 +429,12 @@ impl Host {
                 .collect()
         };
         json!({"boardId":self.board,"modules":self.entries.iter().map(|e|e.opaque.clone().unwrap_or_else(||json!(e.saved))).collect::<Vec<_>>(),
-            "moduleLinks":self.links,"views":views,"kinds":self.registry.entries().map(|t|json!({"kind":t.kind,"title":t.title})).collect::<Vec<_>>(),
+            "moduleLinks":self.links,"views":views,"kinds":self.catalog(),
             "assets":delta,"assetIds":self.assets.keys().collect::<Vec<_>>(),"noteOutputs":notes,
             "committed":committed,"debug":debug,"partial":fast})
+    }
+    fn catalog(&self) -> Vec<Value> {
+        self.registry.entries().map(|t| json!({"kind":t.kind,"title":t.title})).collect()
     }
     pub fn handle(&mut self, text: &str) -> Reply<Value> {
         if text.len() > 37 * 1024 * 1024 {
@@ -448,6 +442,9 @@ impl Host {
         }
         let r: Value = serde_json::from_str(text).map_err(|_| "Некорректный запрос модуля")?;
         let op = super::host::text(&r, "op")?;
+        if op == "catalog" {
+            return Ok(json!({"kinds": self.catalog()}));
+        }
         let board = req_id(&r, "boardId")?;
         let mut delta = BTreeMap::new();
         let mut notes = Vec::new();
@@ -467,6 +464,7 @@ impl Host {
             return Err("Доска уже закрыта".into());
         }
         match op {
+            "snapshot" => {}
             "create" => {
                 let name = super::host::text(&r, "kind")?;
                 let i = req_id(&r, "id")?;
@@ -751,6 +749,24 @@ mod tests {
             host,
             json!({"op":"create","boardId":"board","kind":"raster_editor","id":id,"pos":{"x":200.,"y":100.}}),
         )
+    }
+    #[test]
+    fn catalog_and_snapshot_are_read_only_and_invalid_addition_does_not_block_sibling() {
+        let mut h = Host::new();
+        assert_eq!(call(&mut h, json!({"op":"catalog"}))["kinds"][0]["kind"], "raster_editor");
+        begin(&mut h);
+        create(&mut h, "one");
+        let before = create(&mut h, "two");
+        let snapshot = call(&mut h, json!({"op":"snapshot","boardId":"board"}));
+        assert_eq!(snapshot["committed"], false);
+        assert_eq!(snapshot["modules"], before["modules"]);
+        let mut modules = before["modules"].clone();
+        modules[0]["state"] = json!({"invalid": true});
+        let view = call(&mut h, json!({"op":"open","boardId":"board",
+            "modules":modules,"moduleLinks":[],"assets":{}}));
+        assert_eq!(view["modules"], modules);
+        assert!(view["views"][0]["view"].is_null());
+        assert_eq!(view["views"][1]["view"]["component"], "raster_editor");
     }
     #[test]
     fn corner_controls_precede_both_resize_edges() {

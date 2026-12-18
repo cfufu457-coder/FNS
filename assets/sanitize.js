@@ -452,6 +452,12 @@
     for (const key of ['bgOpacity', 'appOpacity']) {
       if (s[key] != null) settings[key] = number(s[key], 100, 0, 100);
     }
+    // Device-local extension switches; deliberately not in portable settings.
+    if (Array.isArray(s.disabledExtensions)) {
+      const ids = [...new Set(s.disabledExtensions.slice(0,128)
+        .filter(id => typeof id === 'string' && /^[a-z0-9_]{1,64}$/.test(id)))];
+      if (ids.length) settings.disabledExtensions = ids;
+    }
     // Built-in workspace backgrounds, like a personal wallpaper, stay on
     // this device. Interchange deliberately does not include this key.
     if (['arctic','dunes','tide','moss','orbit','twilight','desktop'].includes(s.backgroundPreset))
