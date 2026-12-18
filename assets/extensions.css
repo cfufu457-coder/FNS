@@ -1,12 +1,41 @@
-#fnsExtensionsDialog{
-  width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;
-  padding:18px;border:1px solid var(--slim-border);border-radius:var(--fns-design-radius,12px);
-  color:var(--slim-ink);background:var(--slim-panel);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
+/* A single desktop rail over the workspace. Closed, only the handle hits the mouse. */
+#fnsDesktopSidebar{
+  --sidebar-handle:32px;--sidebar-width:min(320px,calc(100vw - var(--sidebar-handle) - 12px));
+  position:fixed;inset:68px auto 16px 0;width:calc(var(--sidebar-width) + var(--sidebar-handle));z-index:24;pointer-events:none;
+  color:var(--slim-ink);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
 }
-#fnsExtensionsDialog::backdrop{background:#12131bc4}
-#fnsExtensionsDialog header,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#fnsExtensionsDialog h2{margin:0;font-size:1.2em;overflow-wrap:anywhere}
-#fnsExtensionsDialog p{color:var(--slim-muted);margin:10px 0}
-#fnsExtensionsDialog [role=status]:empty{display:none}
+#fnsSidebarHandle{
+  position:absolute;z-index:1;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;
+  min-height:86px;width:var(--sidebar-handle);padding:8px 4px;writing-mode:vertical-rl;
+  border:1px solid var(--slim-border);border-right:0;border-radius:8px 0 0 8px;
+  color:var(--slim-ink);background:var(--slim-panel);font:650 13px/1 var(--fns-design-font,system-ui,sans-serif);cursor:pointer;
+}
+#fnsSidebarDrawer{
+  position:absolute;inset:0 auto 0 var(--sidebar-handle);width:var(--sidebar-width);
+  padding:12px;overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--slim-border);border-radius:0 12px 12px 0;
+  background:var(--slim-panel);box-shadow:0 12px 35px #0e10155e;
+  opacity:0;visibility:hidden;transform:translateX(calc(-100% - var(--sidebar-handle)));pointer-events:none;
+  transition:transform 150ms ease,opacity 150ms ease,visibility 150ms;
+}
+#fnsDesktopSidebar[data-open=true] #fnsSidebarDrawer{visibility:visible;transform:none;opacity:1;pointer-events:auto}
+#fnsDesktopSidebar :is(button,input,select):focus-visible{outline:2px solid var(--slim-accent);outline-offset:2px}
+.fns-sidebar-head,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fns-sidebar-head strong{font-size:16px}
+.fns-sidebar-actions{display:grid;gap:6px;margin-block:12px}
+#fnsDesktopSidebar .btn{min-height:37px;padding:7px 10px;border:1px solid var(--slim-border);border-radius:8px;color:var(--slim-ink);background:var(--slim-raised);box-shadow:none}
+#fnsDesktopSidebar .btn:is(:hover,[aria-expanded=true]){border-color:var(--slim-accent)}
+.fns-sidebar-actions button{display:flex;align-items:center;text-align:start;gap:8px}
+.fns-sidebar-icon{--fns-icon-size:16px;--fns-icon-gap:0px}
+#fnsDesktopSidebar #themePanel{
+  position:relative;inset:auto;width:auto;max-height:none;overflow:visible;padding:10px;box-shadow:none;
+  border-radius:8px;border-color:var(--slim-border);background:var(--slim-bg)!important;
+}
+#fnsDesktopSidebar #themePanel :is(.tp-row,.seg){flex-wrap:wrap}
+#fnsDesktopSidebar #themePanel #setT{color:var(--slim-ink);background:none}
+#fnsSidebarExtensionPage[hidden]{display:none}
+#fnsSidebarExtensionPage p{color:var(--slim-muted);margin:10px 0}
+#fnsSidebarExtensionPage [role=status]:empty{display:none}
 .fns-extension-row{padding:10px 12px;border:1px solid var(--slim-border);border-radius:8px;cursor:pointer;background:var(--slim-raised);margin-block:5px}
-.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0}
+.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0;flex:none}
+@media (prefers-reduced-motion:reduce){#fnsSidebarDrawer{transition:none}}

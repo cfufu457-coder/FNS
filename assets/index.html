@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-xNeiAOZ3J5bA+4GFaZk+w0oIpXuEIAoKGIc1HCXZicw=' 'sha256-X/nWsXB/TyldsnGMmwFZkcfo08B4Z3zQ4qPuJTSF1tc=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-xNeiAOZ3J5bA+4GFaZk+w0oIpXuEIAoKGIc1HCXZicw=' 'sha256-cM6P//oh0wALguFSUOBr1BkW+clvv975pLEIiLvHqAc=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -2804,20 +2804,13 @@ html.fns-slim-desktop body #toolbar #logo{
   -webkit-text-fill-color:var(--slim-ink);font:650 15px/1.3 system-ui,sans-serif;
 }
 html.fns-slim-desktop body #hubTitle{color:var(--slim-ink);font:720 21px/1 system-ui,sans-serif}
-html.fns-slim-desktop body #hubTop #atlasBrowser:not([hidden]),
-html.fns-slim-desktop body #toolbar #atlasBoardBrowser:not([hidden]),
-html.fns-slim-desktop body #toolbar :is(#home,#shareBtn),
-html.fns-slim-desktop body :is(#hubTop,#toolbar) .fns-extensions-launch{
+html.fns-slim-desktop body :is(#atlasBrowser,#atlasBoardBrowser,#themeBtn,#themeBtnHub){display:none!important}
+html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){
   display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;width:auto!important;
   min-width:36px;max-width:100%;padding:5px 10px;
   color:var(--slim-ink);background:var(--slim-raised);border:1px solid var(--slim-border);border-radius:8px;
   font:650 calc(12px * var(--des-scale))/1.2 var(--des-font);--fns-icon-size:16px;--fns-icon-gap:5px;
   box-shadow:none;white-space:nowrap;transform:none;
-}
-html.fns-slim-desktop body :is(#hubTop #themeBtnHub,#toolbar #themeBtn):not([hidden]){
-  display:grid;place-items:center;min-height:36px!important;min-width:36px;height:36px;width:36px!important;padding:0!important;
-  font-size:0;background:var(--slim-raised);color:var(--slim-muted);border:1px solid var(--slim-border);border-radius:8px;
-  --fns-icon-size:17px;--fns-icon-gap:0px;box-shadow:none;
 }
 html.fns-slim-desktop body :is(#hubTop,#toolbar) button:not([hidden]):is(:hover,:focus-visible){border-color:var(--slim-accent)}
 html.fns-slim-desktop body #board,html.fns-slim-desktop body #hub.fm-map #hubInner{
@@ -2885,18 +2878,47 @@ html.fns-slim-desktop body #themePanel #fnsThemeLaunch{width:100%;margin-bottom:
   html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){background:Canvas!important}
 }
 
-#fnsExtensionsDialog{
-  width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;
-  padding:18px;border:1px solid var(--slim-border);border-radius:var(--fns-design-radius,12px);
-  color:var(--slim-ink);background:var(--slim-panel);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
+/* A single desktop rail over the workspace. Closed, only the handle hits the mouse. */
+#fnsDesktopSidebar{
+  --sidebar-handle:32px;--sidebar-width:min(320px,calc(100vw - var(--sidebar-handle) - 12px));
+  position:fixed;inset:68px auto 16px 0;width:calc(var(--sidebar-width) + var(--sidebar-handle));z-index:24;pointer-events:none;
+  color:var(--slim-ink);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
 }
-#fnsExtensionsDialog::backdrop{background:#12131bc4}
-#fnsExtensionsDialog header,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#fnsExtensionsDialog h2{margin:0;font-size:1.2em;overflow-wrap:anywhere}
-#fnsExtensionsDialog p{color:var(--slim-muted);margin:10px 0}
-#fnsExtensionsDialog [role=status]:empty{display:none}
+#fnsSidebarHandle{
+  position:absolute;z-index:1;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;
+  min-height:86px;width:var(--sidebar-handle);padding:8px 4px;writing-mode:vertical-rl;
+  border:1px solid var(--slim-border);border-right:0;border-radius:8px 0 0 8px;
+  color:var(--slim-ink);background:var(--slim-panel);font:650 13px/1 var(--fns-design-font,system-ui,sans-serif);cursor:pointer;
+}
+#fnsSidebarDrawer{
+  position:absolute;inset:0 auto 0 var(--sidebar-handle);width:var(--sidebar-width);
+  padding:12px;overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--slim-border);border-radius:0 12px 12px 0;
+  background:var(--slim-panel);box-shadow:0 12px 35px #0e10155e;
+  opacity:0;visibility:hidden;transform:translateX(calc(-100% - var(--sidebar-handle)));pointer-events:none;
+  transition:transform 150ms ease,opacity 150ms ease,visibility 150ms;
+}
+#fnsDesktopSidebar[data-open=true] #fnsSidebarDrawer{visibility:visible;transform:none;opacity:1;pointer-events:auto}
+#fnsDesktopSidebar :is(button,input,select):focus-visible{outline:2px solid var(--slim-accent);outline-offset:2px}
+.fns-sidebar-head,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fns-sidebar-head strong{font-size:16px}
+.fns-sidebar-actions{display:grid;gap:6px;margin-block:12px}
+#fnsDesktopSidebar .btn{min-height:37px;padding:7px 10px;border:1px solid var(--slim-border);border-radius:8px;color:var(--slim-ink);background:var(--slim-raised);box-shadow:none}
+#fnsDesktopSidebar .btn:is(:hover,[aria-expanded=true]){border-color:var(--slim-accent)}
+.fns-sidebar-actions button{display:flex;align-items:center;text-align:start;gap:8px}
+.fns-sidebar-icon{--fns-icon-size:16px;--fns-icon-gap:0px}
+#fnsDesktopSidebar #themePanel{
+  position:relative;inset:auto;width:auto;max-height:none;overflow:visible;padding:10px;box-shadow:none;
+  border-radius:8px;border-color:var(--slim-border);background:var(--slim-bg)!important;
+}
+#fnsDesktopSidebar #themePanel :is(.tp-row,.seg){flex-wrap:wrap}
+#fnsDesktopSidebar #themePanel #setT{color:var(--slim-ink);background:none}
+#fnsSidebarExtensionPage[hidden]{display:none}
+#fnsSidebarExtensionPage p{color:var(--slim-muted);margin:10px 0}
+#fnsSidebarExtensionPage [role=status]:empty{display:none}
 .fns-extension-row{padding:10px 12px;border:1px solid var(--slim-border);border-radius:8px;cursor:pointer;background:var(--slim-raised);margin-block:5px}
-.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0}
+.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0;flex:none}
+@media (prefers-reduced-motion:reduce){#fnsSidebarDrawer{transition:none}}
 
 /* Presentation editing is a separate, local pane; never restyle note HTML. */
 #fnsPresentation[hidden],#fnsSlideConfirm[hidden]{display:none!important}
@@ -5977,17 +5999,17 @@ function closeTheme(restoreFocus=false){
   // A menu that led here may already have collapsed. Use the visible
   // Settings entry point for the current view instead of focusing a hidden button.
   const scene=document.getElementById(state.id?'themeBtn':'themeBtnHub');
-  const target=[opener,scene,document.getElementById('navToggle')].find(el=>
+  const target=[opener,scene,document.getElementById('fnsSidebarHandle'),document.getElementById('navToggle')].find(el=>
     el?.isConnected&&!el.disabled&&!el.closest('[inert]')&&el.getClientRects().length&&
     getComputedStyle(el).visibility==='visible');
   target?.focus({preventScroll:true});
 }
 function toggleTheme(opener=document.activeElement){
-  if(window.fnsWin.desktopSlim&&!['themeBtn','themeBtnHub'].includes(opener?.id))return;
+  if(window.fnsWin.desktopSlim&&!['themeBtn','themeBtnHub','fnsSidebarSettings'].includes(opener?.id))return;
   if(themePanel.classList.contains('show')){closeTheme(true);return;}
   themePanel.classList.add('show');
   if(document.body.classList.contains('fns-phone'))return;
-  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
+  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings,#fnsSidebarSettings')?opener:null;
   themePanel.scrollTop=0;
   document.getElementById('atlasSettingsClose')?.focus({preventScroll:true});
 }
@@ -13856,7 +13878,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(!started)return;
     const opener=document.getElementById(document.body.classList.contains('inhub')?'themeBtnHub':'themeBtn');
     const shown=opener?.getClientRects().length&&getComputedStyle(opener).visibility==='visible';
-    (shown?opener:document.getElementById('navToggle'))?.focus({preventScroll:true});
+    (shown?opener:document.getElementById('fnsSidebarHandle')||document.getElementById('navToggle'))?.focus({preventScroll:true});
   }
   function discard(){if(!ui?.d.open)return false;if(committing)return true;cancelState();closeEditor();return true;}
   window.fnsWin.onBack(discard);
@@ -15845,7 +15867,7 @@ window.FnsCanvasModules=(()=>{
     const t=words[root.lang]||words.en;
     for(const [key,i] of [['home',0],['atlasBrowser',1],['atlasBoardBrowser',1],['shareBtn',2]])label(id(key),t[i],true);
     for(const key of ['themeBtn','themeBtnHub']){
-      const b=id(key);if(!b)continue;b.hidden=false;label(b,t[3]);
+      const b=id(key);if(!b)continue;b.hidden=true;label(b,t[3]);
     }
     const empty=id('atlasBlank')?.querySelector('p');if(empty&&empty.textContent!==t[4])empty.textContent=t[4];
     const hint=id('hint');
@@ -15884,28 +15906,55 @@ window.FnsCanvasModules=(()=>{
   const disabled=()=>Array.isArray(db?.settings?.disabledExtensions)?db.settings.disabledExtensions:[];
   window.fnsExtensions=Object.freeze({enabled:id=>!disabled().includes(id)});
   const copy={
-    ru:['Расширения','Дополнительные инструменты для досок. Браузер и базовое рисование всегда доступны.','Закрыть','Загрузка…','Не удалось открыть список расширений. Закрой окно и попробуй снова.','Рисование со слоями','Окна отключённых расширений скрываются, но не удаляются.','Список расширений заполнен.','Нет установленных расширений.'],
-    en:['Extensions','Optional board tools. Browser and basic drawing are always available.','Close','Loading…','Could not load extensions. Close and reopen this window to retry.','Layered drawing','Disabled extensions hide their windows without deleting their data.','The extension list is full.','No extensions installed.']
+    ru:['Модули','Дополнительные инструменты для досок. Браузер и базовое рисование всегда доступны.','Закрыть','Загрузка…','Не удалось открыть список модулей. Закрой окно и попробуй снова.','Рисование со слоями','Окна отключённых модулей скрываются, но не удаляются.','Список модулей заполнен.','Нет установленных модулей.'],
+    en:['Modules','Optional board tools. Browser and basic drawing are always available.','Close','Loading…','Could not load modules. Close and reopen this window to retry.','Layered drawing','Disabled modules hide their windows without deleting their data.','The module list is full.','No modules installed.']
   };
   const labels=()=>copy[document.documentElement.lang]||copy.en;
   const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
   function init(){
-    const refs=[];
-    const d=make('dialog');d.id='fnsExtensionsDialog';d.setAttribute('aria-labelledby','fnsExtensionsTitle');
-    const header=make('header'),h=make('h2'),close=make('button','btn'),about=make('p'),help=make('p'),list=make('div'),status=make('p');
-    h.id='fnsExtensionsTitle';close.type='button';close.addEventListener('click',()=>d.close());
-    status.setAttribute('role','status');list.id='fnsExtensionsList';header.append(h,close);d.append(header,about,list,help,status);
-    document.body.append(d);
-    let kinds=null,reason=3,limitReached=false;
-    const slot=(node,i)=>refs.push([node,i]);slot(h,0);slot(about,1);slot(close,2);slot(help,6);
+    const sidebar=make('aside');sidebar.id='fnsDesktopSidebar';
+    const handle=make('button');handle.type='button';handle.id='fnsSidebarHandle';
+    handle.setAttribute('aria-controls','fnsSidebarDrawer');
+    const drawer=make('div');drawer.id='fnsSidebarDrawer';
+    const header=make('header','fns-sidebar-head'),title=make('strong'),close=make('button','btn');
+    close.type='button';close.id='fnsSidebarClose';header.append(title,close);
+    const actions=make('nav','fns-sidebar-actions'),action=(id,icon)=>{
+      const b=make('button','btn');b.type='button';b.id=id;
+      const glyph=make('span','fns-sidebar-icon');glyph.setAttribute('aria-hidden','true');
+      window.fnsIcons?.set(glyph,icon);b.append(glyph,make('span'));actions.append(b);
+      return b;
+    };
+    const browser=action('fnsSidebarBrowser','browser'),settings=action('fnsSidebarSettings','settings'),
+      extensions=action('fnsSidebarExtensions','grid');
+    const settingsPanel=document.getElementById('themePanel');
+    settings.setAttribute('aria-controls','themePanel');
+    const page=make('section');page.id='fnsSidebarExtensionPage';page.hidden=true;
+    extensions.setAttribute('aria-controls',page.id);
+    const about=make('p'),help=make('p'),list=make('div'),status=make('p');
+    status.setAttribute('role','status');list.id='fnsExtensionsList';page.append(about,list,help,status);
+    drawer.append(header,actions,settingsPanel,page);sidebar.append(handle,drawer);document.body.append(sidebar);
+    let kinds=null,reason=3,limitReached=false,loadId=0,pinned=false,hover=false,suppressHover=false,view='';
+    const common=()=>{
+      const lang=document.documentElement.lang;
+      return ({
+        ru:['Меню','Браузер','Настройки'],
+        be:['Меню','Браўзер','Налады'],de:['Menü','Browser','Einstellungen'],
+        fr:['Menu','Navigateur','Réglages'],zh:['菜单','浏览器','设置'],hi:['मेनू','ब्राउज़र','सेटिंग्स'],ja:['メニュー','ブラウザー','設定']
+      })[lang]||['Menu','Browser','Settings'];
+    };
+    function updateText(){
+      const t=labels(),names=common();
+      handle.textContent=title.textContent=names[0];drawer.setAttribute('aria-label',names[0]);
+      close.textContent=t[2];about.textContent=t[1];help.textContent=t[6];
+      browser.lastChild.textContent=names[1];settings.lastChild.textContent=names[2];extensions.lastChild.textContent=t[0];
+    }
     function paint(){
-      const t=labels();
-      for(const [node,i] of refs)node.textContent=t[i];
+      const t=labels();updateText();
       status.textContent=reason!==null?t[reason]:limitReached?t[7]:'';
       list.replaceChildren();
       for(const kind of kinds||[]){
-        const row=make('label','fns-extension-row'),title=make('span'),toggle=make('input');
-        title.textContent=kind.kind==='raster_editor'?t[5]:kind.title;
+        const row=make('label','fns-extension-row'),name=make('span'),toggle=make('input');
+        name.textContent=kind.kind==='raster_editor'?t[5]:kind.title;
         toggle.type='checkbox';toggle.checked=window.fnsExtensions.enabled(kind.kind);toggle.dataset.extension=kind.kind;
         toggle.addEventListener('change',()=>{
           if(!started||closing){toggle.checked=window.fnsExtensions.enabled(kind.kind);return;}
@@ -15915,32 +15964,72 @@ window.FnsCanvasModules=(()=>{
           status.textContent=limitReached?t[7]:'';
           if(limitReached){toggle.checked=true;return;}
           if(next.size)db.settings.disabledExtensions=[...next];else delete db.settings.disabledExtensions;
-          persistDb();
-          window.fnsCanvasModules?.syncExtensions();
+          persistDb();window.fnsCanvasModules?.syncExtensions();
         });
-        row.append(title,toggle);list.append(row);
+        row.append(name,toggle);list.append(row);
       }
     }
-    let opener;
-    async function open(event){
-      if(d.open)return;
-      opener=event.currentTarget;kinds=null;reason=3;paint();d.showModal();
+    function sync(){
+      const open=pinned||(hover&&!suppressHover);
+      if(!open&&view){
+        view='';loadId++;closeTheme();page.hidden=true;
+      }
+      sidebar.dataset.open=String(open);handle.setAttribute('aria-expanded',String(open));drawer.inert=!open;
+      settings.setAttribute('aria-expanded',String(open&&view==='settings'&&settingsPanel.classList.contains('show')));
+      extensions.setAttribute('aria-expanded',String(open&&view==='extensions'));
+    }
+    function hide(focus=false){
+      if(focus||drawer.contains(document.activeElement))handle.focus({preventScroll:true});
+      pinned=false;suppressHover=true;sync();
+    }
+    async function showExtensions(){
+      closeTheme();
+      if(view==='extensions'){view='';page.hidden=true;++loadId;sync();return;}
+      pinned=true;view='extensions';page.hidden=false;sync();
+      const seq=++loadId;kinds=null;reason=3;limitReached=false;paint();
       try{
         const result=await window.fnsWin.canvas({op:'catalog'});
+        if(seq!==loadId)return;
         if(!Array.isArray(result?.kinds))throw Error('catalog');
         kinds=result.kinds.filter(x=>valid(x?.kind)&&typeof x.title==='string');
         reason=kinds.length?null:8;
-      }catch{reason=4;}
+      }catch{if(seq!==loadId)return;reason=4;}
       paint();
     }
-    d.addEventListener('close',()=>opener?.focus({preventScroll:true}));
-    for(const [before,id] of [['themeBtnHub','fnsExtensionsHub'],['themeBtn','fnsExtensionsBoard']]){
-      const target=document.getElementById(before);if(!target)continue;
-      const button=make('button','btn fns-extensions-launch');
-      button.type='button';button.id=id;button.setAttribute('aria-haspopup','dialog');button.addEventListener('click',open);
-      target.before(button);slot(button,0);
-    }
-    new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});paint();
+    handle.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='mouse'&&!e.buttons){hover=true;suppressHover=false;sync();}
+    });
+    sidebar.addEventListener('pointerleave',e=>{
+      if(e.pointerType!=='mouse')return;
+      hover=false;suppressHover=false;sync();
+    });
+    handle.addEventListener('click',()=>{
+      if(pinned){hide(true);return;}
+      pinned=true;suppressHover=false;sync();
+      if(!hover)browser.focus({preventScroll:true});
+    });
+    sidebar.addEventListener('click',e=>e.stopPropagation());
+    close.addEventListener('click',()=>hide(true));
+    browser.addEventListener('click',()=>{hide(true);void window.fnsBrowser?.open();});
+    settings.addEventListener('click',()=>{
+      pinned=true;page.hidden=true;++loadId;view='settings';toggleTheme(settings);sync();
+    });
+    extensions.addEventListener('click',()=>void showExtensions());
+    new MutationObserver(sync).observe(settingsPanel,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('pointerdown',e=>{
+      if(sidebar.dataset.open==='true'&&!sidebar.contains(e.target)&&!e.target.closest?.('dialog[open],#cpick.show'))hide();
+    },true);
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&sidebar.dataset.open==='true'&&!document.querySelector('dialog[open],#cpick.show')){
+        e.preventDefault();e.stopImmediatePropagation();hide(true);
+      }
+    },true);
+    const modal=new MutationObserver(()=>{
+      if(document.getElementById('fnsThemeDialog')?.open)hide();
+    });
+    modal.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+    new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+    paint();sync();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -15949,6 +16038,7 @@ window.FnsCanvasModules=(()=>{
  * slide editor never uses that HTML as markup or as a source to overwrite. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const MAX_SLIDES=40,TITLE_LIMIT=160,BODY_LIMIT=8000;
   const labels={
     ru:['Слайды','Новый слайд','Выше','Ниже','Слайды заметки','Слайд','Без заголовка','Заголовок','Текст слайда','Удалить слайд','Удалить выбранный слайд?','Удалить','Отмена','Сохранено'],
@@ -16841,6 +16931,7 @@ window.FnsCanvasModules=(()=>{
  * retroactively to imported or existing notes. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const words={
     ru:['Режим заметки','Документ','Презентация','Режим новых заметок'],
     be:['Рэжым нататкі','Дакумент','Прэзентацыя','Рэжым новых нататак'],
@@ -17000,6 +17091,7 @@ window.FnsCanvasModules=(()=>{
    document as a standard raster figure, not as executable or vector data. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const W=640,H=400,UNDO=12,MAX_LAYERS=6,MAX_URI=1024*1024;
   const blends=['source-over','multiply','screen','overlay'];
   const words={
@@ -18083,6 +18175,7 @@ window.FnsCanvasModules=(()=>{
 /* Local layer effects. No preview mutates the layer; only Apply is undoable. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const effects = [
     ['grayscale','Чёрно-белый','Grayscale'], ['invert','Инверсия','Invert'],
     ['brightness','Яркость','Brightness','%'],
@@ -18177,6 +18270,7 @@ window.FnsCanvasModules=(()=>{
 /* A read-only local slide show. Never stores notes or fetches slide media. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const labels={
     ru:['Показ слайдов','Закрыть показ','Назад','Дальше','На весь экран','Выйти из полноэкранного режима','Слайд','Изображение на слайде'],
     be:['Паказ слайдаў','Закрыць паказ','Назад','Далей','На ўвесь экран','Выйсці з поўнаэкраннага рэжыму','Слайд','Выява на слайдзе'],

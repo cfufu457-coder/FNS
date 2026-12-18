@@ -1,6 +1,7 @@
 /* Local layer effects. No preview mutates the layer; only Apply is undoable. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const effects = [
     ['grayscale','Чёрно-белый','Grayscale'], ['invert','Инверсия','Invert'],
     ['brightness','Яркость','Brightness','%'],

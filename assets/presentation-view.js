@@ -1,6 +1,7 @@
 /* A read-only local slide show. Never stores notes or fetches slide media. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const labels={
     ru:['Показ слайдов','Закрыть показ','Назад','Дальше','На весь экран','Выйти из полноэкранного режима','Слайд','Изображение на слайде'],
     be:['Паказ слайдаў','Закрыць паказ','Назад','Далей','На ўвесь экран','Выйсці з поўнаэкраннага рэжыму','Слайд','Выява на слайдзе'],

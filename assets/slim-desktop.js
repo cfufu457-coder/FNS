@@ -26,7 +26,7 @@
     const t=words[root.lang]||words.en;
     for(const [key,i] of [['home',0],['atlasBrowser',1],['atlasBoardBrowser',1],['shareBtn',2]])label(id(key),t[i],true);
     for(const key of ['themeBtn','themeBtnHub']){
-      const b=id(key);if(!b)continue;b.hidden=false;label(b,t[3]);
+      const b=id(key);if(!b)continue;b.hidden=true;label(b,t[3]);
     }
     const empty=id('atlasBlank')?.querySelector('p');if(empty&&empty.textContent!==t[4])empty.textContent=t[4];
     const hint=id('hint');

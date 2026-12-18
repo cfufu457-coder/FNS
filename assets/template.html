@@ -711,17 +711,17 @@ function closeTheme(restoreFocus=false){
   // A menu that led here may already have collapsed. Use the visible
   // Settings entry point for the current view instead of focusing a hidden button.
   const scene=document.getElementById(state.id?'themeBtn':'themeBtnHub');
-  const target=[opener,scene,document.getElementById('navToggle')].find(el=>
+  const target=[opener,scene,document.getElementById('fnsSidebarHandle'),document.getElementById('navToggle')].find(el=>
     el?.isConnected&&!el.disabled&&!el.closest('[inert]')&&el.getClientRects().length&&
     getComputedStyle(el).visibility==='visible');
   target?.focus({preventScroll:true});
 }
 function toggleTheme(opener=document.activeElement){
-  if(window.fnsWin.desktopSlim&&!['themeBtn','themeBtnHub'].includes(opener?.id))return;
+  if(window.fnsWin.desktopSlim&&!['themeBtn','themeBtnHub','fnsSidebarSettings'].includes(opener?.id))return;
   if(themePanel.classList.contains('show')){closeTheme(true);return;}
   themePanel.classList.add('show');
   if(document.body.classList.contains('fns-phone'))return;
-  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
+  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings,#fnsSidebarSettings')?opener:null;
   themePanel.scrollTop=0;
   document.getElementById('atlasSettingsClose')?.focus({preventScroll:true});
 }

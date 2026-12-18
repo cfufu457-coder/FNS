@@ -2,6 +2,7 @@
  * slide editor never uses that HTML as markup or as a source to overwrite. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const MAX_SLIDES=40,TITLE_LIMIT=160,BODY_LIMIT=8000;
   const labels={
     ru:['Слайды','Новый слайд','Выше','Ниже','Слайды заметки','Слайд','Без заголовка','Заголовок','Текст слайда','Удалить слайд','Удалить выбранный слайд?','Удалить','Отмена','Сохранено'],

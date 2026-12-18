@@ -3,6 +3,7 @@
  * retroactively to imported or existing notes. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const words={
     ru:['Режим заметки','Документ','Презентация','Режим новых заметок'],
     be:['Рэжым нататкі','Дакумент','Прэзентацыя','Рэжым новых нататак'],

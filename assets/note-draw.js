@@ -2,6 +2,7 @@
    document as a standard raster figure, not as executable or vector data. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // Desktop documents will return as modules.
   const W=640,H=400,UNDO=12,MAX_LAYERS=6,MAX_URI=1024*1024;
   const blends=['source-over','multiply','screen','overlay'];
   const words={

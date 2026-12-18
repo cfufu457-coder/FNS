@@ -552,7 +552,7 @@
     if(!started)return;
     const opener=document.getElementById(document.body.classList.contains('inhub')?'themeBtnHub':'themeBtn');
     const shown=opener?.getClientRects().length&&getComputedStyle(opener).visibility==='visible';
-    (shown?opener:document.getElementById('navToggle'))?.focus({preventScroll:true});
+    (shown?opener:document.getElementById('fnsSidebarHandle')||document.getElementById('navToggle'))?.focus({preventScroll:true});
   }
   function discard(){if(!ui?.d.open)return false;if(committing)return true;cancelState();closeEditor();return true;}
   window.fnsWin.onBack(discard);

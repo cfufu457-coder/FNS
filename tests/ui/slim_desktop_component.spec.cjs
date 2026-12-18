@@ -30,8 +30,8 @@ html[data-fns-material=frosted] body.atlas #bgGrad::after{content:"";position:ab
   for(const platform of ['windows','linux']){
    const p=await mount(platform),q=id=>p.locator('#'+id);
    assert.ok(await p.evaluate(()=>document.documentElement.classList.contains('fns-slim-desktop')));
-   for(const id of ['atlasBrowser','atlasBoardBrowser','home','shareBtn','newBoard','importBtn','themeBtn','themeBtnHub','langSeg','workspaceExport','workspaceImport','fnsSketchTools'])assert.ok(await q(id).isVisible(),id);
-   for(const id of ['fnsNavigator','navNotes','navToday','linkBoards','add','onTopToggle','bg','bgGrad','blurOverlay','lines'])assert.ok(!await q(id).isVisible(),id);
+   for(const id of ['home','shareBtn','newBoard','importBtn','langSeg','workspaceExport','workspaceImport','fnsSketchTools'])assert.ok(await q(id).isVisible(),id);
+   for(const id of ['atlasBrowser','atlasBoardBrowser','themeBtn','themeBtnHub','fnsNavigator','navNotes','navToday','linkBoards','add','onTopToggle','bg','bgGrad','blurOverlay','lines'])assert.ok(!await q(id).isVisible(),id);
    assert.equal(await p.locator('.note').isVisible(),false);assert.equal(await p.locator('.note').textContent(),'Preserved legacy note');
    assert.equal(await q('atlasBrowser').textContent(),'Браузер');assert.equal(await q('home').textContent(),'Доски');
    assert.match(await q('hint').textContent(),/Правый клик/);
@@ -42,7 +42,7 @@ html[data-fns-material=frosted] body.atlas #bgGrad::after{content:"";position:ab
    assert.equal(await q('wrap').evaluate(n=>getComputedStyle(n).backdropFilter),'none');
    await p.evaluate(()=>{document.documentElement.lang='en';document.getElementById('home').textContent='Legacy';});
    await p.waitForFunction(()=>document.getElementById('home').textContent==='Boards');
-   await p.setViewportSize({width:320,height:660});assert.equal(await q('atlasBoardBrowser').isVisible(),true);assert.ok(await p.locator('.fns-canvas-module').isVisible());
+   await p.setViewportSize({width:320,height:660});assert.equal(await q('atlasBoardBrowser').isVisible(),false);assert.ok(await p.locator('.fns-canvas-module').isVisible());
    await p.close();
   }
   const android=await mount('android');assert.equal(await android.evaluate(()=>document.documentElement.classList.contains('fns-slim-desktop')),false);
