@@ -15,6 +15,18 @@ export CARGO_TARGET_DIR="$(cd "$CARGO_TARGET_DIR" && pwd)"
 test -x "$BT/aapt2"
 test -f "$SDK"
 BASE_APK="${FNS_ANDROID_REUSE_38_CORE:-}"
+HOTFIX="${FNS_ANDROID_PHONE_HOTFIX:-}"
+if [[ -n "$HOTFIX" ]]; then
+  [[ "$HOTFIX" == parallel || "$HOTFIX" == in-place ]] || {
+    echo "FNS_ANDROID_PHONE_HOTFIX must be parallel or in-place" >&2; exit 2;
+  }
+  [[ -z "$BASE_APK" ]] || {
+    echo "The hotfix requires rebuilding the native code." >&2; exit 2;
+  }
+  if [[ "$HOTFIX" == in-place && -z "${FNS_SIGNING_KEY:-}" ]]; then
+    echo "An in-place update requires the original 3.9.1 signing key." >&2; exit 2
+  fi
+fi
 if [[ "${FNS_ANDROID_JAVA_ONLY:-}" != 1 ]]; then
   for cmd in d8 zipalign apksigner; do test -x "$BT/$cmd"; done
   if [[ -n "$BASE_APK" ]]; then
@@ -55,7 +67,14 @@ cp -a "$PROJ/licenses" "$WORK/assetroot/"
 MANIFEST="$SRC/AndroidManifest.xml"
 NAME="FNS"
 LINK=()
-if [[ "${FNS_ANDROID_PHONE_PREVIEW:-}" == 1 ]]; then
+if [[ -n "$HOTFIX" ]]; then
+  PKG=org.fnsvault.fns.public392phonepreview
+  if [[ "$HOTFIX" == in-place ]]; then PKG=org.fnsvault.fns.public391phonepreview; fi
+  sed 's/android:label="@string\/app_name"/android:label="FNS 3.9.2"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
+  MANIFEST="$WORK/AndroidManifest.xml"
+  LINK+=(--rename-manifest-package "$PKG" --custom-package org.fnsvault.fns --version-code 30902 --version-name 3.9.2 --replace-version)
+  NAME="FNS-3.9.2-Android-Hotfix"
+elif [[ "${FNS_ANDROID_PHONE_PREVIEW:-}" == 1 ]]; then
   # Distinct label and ID: the 3.9.0 signer is unavailable. Leave its data intact.
   sed 's/android:label="@string\/app_name"/android:label="FNS 3.9.1"/' "$MANIFEST" > "$WORK/AndroidManifest.xml"
   MANIFEST="$WORK/AndroidManifest.xml"
@@ -143,6 +162,13 @@ if [[ -n "${FNS_SIGNING_KEY:-}" ]]; then
     --ks-pass env:FNS_SIGNING_PASSWORD --v1-signing-enabled true --v2-signing-enabled true \
     --v3-signing-enabled true --v4-signing-enabled false --out "$WORK/signed.apk" "$WORK/aligned.apk"
   "$BT/apksigner" verify --verbose "$WORK/signed.apk"
+  if [[ "$HOTFIX" == in-place ]]; then
+    CERT="$("$BT/apksigner" verify --print-certs "$WORK/signed.apk" |
+      sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+    [[ "$CERT" == 5aa3ad2d6eafba4c943219a88d32334c6c62e97a2f72864bdd22bccbad25484a ]] || {
+      echo "Signer does not match the 3.9.1 release; refusing to publish an in-place APK." >&2; exit 2;
+    }
+  fi
   "$BT/zipalign" -c -P 16 4 "$WORK/signed.apk"
   mv "$WORK/signed.apk" "$OUT/$NAME.apk"
   printf '%s\n' "$OUT/$NAME.apk"

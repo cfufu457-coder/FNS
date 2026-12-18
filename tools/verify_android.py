@@ -43,6 +43,7 @@ def main():
     flavor.add_argument("--public-glass-preview", action="store_true")
     flavor.add_argument("--tour-preview", action="store_true")
     flavor.add_argument("--phone-preview", action="store_true")
+    flavor.add_argument("--phone-hotfix", choices=("parallel", "in-place"))
     args = parser.parse_args()
     sdk = Path(os.environ["ANDROID_HOME"]).resolve()
     tools = sdk / "build-tools/35.0.0"
@@ -59,8 +60,13 @@ def main():
     if args.phone_preview:
         suffix = ".public391phonepreview"
         assert "application-label:'FNS 3.9.1'" in badging
+    if args.phone_hotfix:
+        suffix = ".public391phonepreview" if args.phone_hotfix == "in-place" else ".public392phonepreview"
+        assert "application-label:'FNS 3.9.2'" in badging
     pkg = "org.fnsvault.fns" + suffix
     version_code, version = ("30901", "3.9.1") if args.phone_preview else ("30800", "3.8.0")
+    if args.phone_hotfix:
+        version_code, version = "30902", "3.9.2"
     assert re.search(rf"name='{re.escape(pkg)}'.*versionCode='{version_code}'.*versionName='{re.escape(version)}'", badging)
     if args.preview:
         assert "application-label:'FNS Preview'" in badging
@@ -93,12 +99,16 @@ def main():
             p = f"lib/{abi}/libfns_native.so"
             assert z.getinfo(p).compress_type == zipfile.ZIP_STORED
             check_elf(z.read(p), machine)
+            if args.phone_hotfix:
+                assert b"\0flock\0" in z.read(p), "Android flock backend is missing"
         assert any(p.startswith("assets/licenses/") for p in z.namelist())
     print(run([tools / "zipalign", "-c", "-P", "16", "4", args.apk]), end="")
     if not args.unsigned:
         sig = run([tools / "apksigner", "verify", "--verbose", "--print-certs", args.apk])
         assert re.search(r"Verified using v2 scheme .*: true", sig)
         assert re.search(r"Verified using v3 scheme .*: true", sig)
+        if args.phone_hotfix == "in-place":
+            assert "Signer #1 certificate SHA-256 digest: 5aa3ad2d6eafba4c943219a88d32334c6c62e97a2f72864bdd22bccbad25484a" in sig
         print(sig, end="")
     print("UI SHA-256:", hashlib.sha256(ui).hexdigest())
     print(args.apk.name, args.apk.stat().st_size, hashlib.sha256(args.apk.read_bytes()).hexdigest())

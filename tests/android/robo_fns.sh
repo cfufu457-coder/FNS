@@ -17,7 +17,7 @@ sdk="$ANDROID_HOME/platforms/android-35/android.jar"
 package=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$p" |
     sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p")
 case "$package" in
-    org.fnsvault.fns|org.fnsvault.fns.preview|org.fnsvault.fns.studiopreview|org.fnsvault.fns.glasspreview|org.fnsvault.fns.publicglasspreview|org.fnsvault.fns.public38preview|org.fnsvault.fns.public39phonepreview|org.fnsvault.fns.public391phonepreview) ;;
+    org.fnsvault.fns|org.fnsvault.fns.preview|org.fnsvault.fns.studiopreview|org.fnsvault.fns.glasspreview|org.fnsvault.fns.publicglasspreview|org.fnsvault.fns.public38preview|org.fnsvault.fns.public39phonepreview|org.fnsvault.fns.public391phonepreview|org.fnsvault.fns.public392phonepreview) ;;
     *) echo "Unexpected Android package: $package" >&2; exit 1 ;;
 esac
 if [[ -n "${FNS_TEST_PACKAGE:-}" && "$FNS_TEST_PACKAGE" != "$package" ]]; then

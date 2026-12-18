@@ -40,9 +40,27 @@ fn db() -> Value {
 fn one_writer_until_drop() {
     let dir = Temp::new();
     let first = Storage::open(&dir.0).unwrap();
-    assert!(Storage::open(&dir.0).is_err());
+    assert_eq!(Storage::open(&dir.0).err().as_deref(), Some(BUSY));
     drop(first);
     assert!(Storage::open(&dir.0).is_ok());
+}
+
+#[test]
+fn existing_lock_file_and_busy_session_leave_workspace_bytes_intact() {
+    let dir = Temp::new();
+    let (data, previous) = (dir.0.join(DATA), dir.0.join(PREVIOUS));
+    let first = serde_json::to_vec(&db()).unwrap();
+    let second = b"{\"boards\":[]}";
+    fs::write(&previous, second).unwrap();
+    fs::write(&data, &first).unwrap();
+    fs::write(dir.0.join(LOCK), b"").unwrap(); // File left by a closed session.
+    let mut session = Storage::open(&dir.0).unwrap();
+    assert_eq!(session.load().unwrap(), Some(db()));
+    assert_eq!(Storage::open(&dir.0).err().as_deref(), Some(BUSY));
+    drop(session);
+    assert_eq!(Storage::open(&dir.0).unwrap().load().unwrap(), Some(db()));
+    assert_eq!(fs::read(data).unwrap(), first);
+    assert_eq!(fs::read(previous).unwrap(), second);
 }
 
 #[cfg(unix)]

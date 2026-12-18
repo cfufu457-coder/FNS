@@ -238,6 +238,42 @@ fn same_file(path: &Path, expected: &[u8]) -> io::Result<bool> {
         && latest.modified().ok() == opened.modified().ok())
 }
 
+const BUSY: &str = "FNS уже открыт. Используй запущенное окно.";
+
+fn lock_error(err: io::Error) -> String {
+    format!("Нельзя заблокировать хранилище FNS: {err}")
+}
+
+#[cfg(not(target_os = "android"))]
+fn try_lock_workspace(file: &File) -> Result<(), String> {
+    file.try_lock().map_err(|err| match err {
+        fs::TryLockError::WouldBlock => BUSY.to_string(),
+        fs::TryLockError::Error(err) => lock_error(err),
+    })
+}
+
+#[cfg(target_os = "android")]
+fn try_lock_workspace(file: &File) -> Result<(), String> {
+    use std::os::fd::AsRawFd;
+
+    // Rust 1.89's std File::try_lock is unsupported on Android. Bionic
+    // exposes flock; the exclusive lock is released when Storage drops
+    // its File (or the app process dies). Never infer ownership from the
+    // existence of workspace.lock, which is deliberately not deleted.
+    loop {
+        // SAFETY: file owns this valid fd for the duration of the call.
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            return Ok(());
+        }
+        let err = io::Error::last_os_error();
+        match err.kind() {
+            io::ErrorKind::Interrupted => continue,
+            io::ErrorKind::WouldBlock => return Err(BUSY.to_string()),
+            _ => return Err(lock_error(err)),
+        }
+    }
+}
+
 impl Storage {
     pub fn open(root: &Path) -> Result<Self, String> {
         let mut builder = fs::DirBuilder::new();
@@ -265,12 +301,7 @@ impl Storage {
             .truncate(false)
             .open(&lock_path)
             .map_err(|e| format!("{}: {e}", lock_path.display()))?;
-        lock.try_lock().map_err(|e| match e {
-            fs::TryLockError::WouldBlock => {
-                "FNS уже открыт. Используй запущенное окно.".to_string()
-            }
-            fs::TryLockError::Error(err) => format!("Нельзя заблокировать хранилище FNS: {err}"),
-        })?;
+        try_lock_workspace(&lock)?;
         Ok(Self {
             root: root.into(),
             _lock: lock,

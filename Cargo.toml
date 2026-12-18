@@ -1,6 +1,6 @@
 [package]
 name = "fns"
-version = "3.9.1"
+version = "3.9.2"
 edition = "2024"
 rust-version = "1.89"
 description = "FNS • Детективная доска"
@@ -24,6 +24,9 @@ ttf-parser = "0.25.1"
 flate2 = "1.1"
 zip = { version = "=4.6.1", default-features = false, features = ["deflate-flate2"] }
 
+
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "=0.39.1"

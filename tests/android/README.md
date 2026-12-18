@@ -90,3 +90,14 @@ The cross-device test also needs `python-docx`, `python-pptx`, `pypdf`, and
 Poppler `pdftotext` for opening generated files. Set `CHROMIUM` to an explicit
 test browser path when not using a Playwright-managed browser. The fixture
 uses local temporary files, no real sync service or user's data.
+# Android 3.9.2 hotfix
+
+Build with `FNS_ANDROID_PHONE_HOTFIX=parallel` for the independently signed
+`org.fnsvault.fns.public392phonepreview` APK. It installs next to 3.9.1.
+Only `FNS_ANDROID_PHONE_HOTFIX=in-place`, with the original 3.9.1 signing
+certificate verified by the build, produces an update for that installation.
+Both variants rebuild the native library; do not reuse the 3.8.0 core.
+
+```sh
+python3 tools/verify_android.py FNS-3.9.2-Android-Hotfix.apk --phone-hotfix parallel
+```
