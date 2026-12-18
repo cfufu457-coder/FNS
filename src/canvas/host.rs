@@ -70,9 +70,10 @@ fn pixel_layer(state: &Value) -> usize {
     w * h * 4
 }
 fn pixels(e: &WindowSnapshot) -> usize {
-    if e.kind != "raster_editor" || e.version != 1 {
+    if !matches!(e.kind.as_str(),"raster_editor"|"fls_editor") || e.version != 1 {
         return 0;
     }
+    if e.kind=="fls_editor" { return e.state["layers"].as_array().into_iter().flatten().take(17).map(|l|pixel_layer(&l["meta"])).sum(); }
     pixel_layer(&e.state) * e.state["layers"].as_array().map_or(0, |v| v.len().min(16))
 }
 fn png_input(s: &str) -> Reply<Vec<u8>> {
@@ -110,6 +111,7 @@ enum Owner {
     Body(String, u32),
 }
 pub struct Host {
+    binary: Option<super::binary::BinaryAssets>,
     registry: ModuleRegistry,
     board: String,
     entries: Vec<Entry>,
@@ -124,6 +126,7 @@ impl Host {
         crate::modules::register_builtins(&mut registry);
         Self {
             registry,
+            binary: None,
             board: String::new(),
             entries: vec![],
             links: vec![],
@@ -132,6 +135,7 @@ impl Host {
             owner: None,
         }
     }
+    pub fn with_binary(pool:super::binary::BinaryAssets)->Self{let mut h=Self::new();h.binary=Some(pool);h}
     fn index(&self, id: &str) -> Reply<usize> {
         self.entries
             .iter()
@@ -165,7 +169,13 @@ impl Host {
             if !key(&id) {
                 return Err("Неверный ID растрового ресурса".into());
             }
-            let b = png_input(&s)?;
+            let b = if super::binary::is_id(&id) && s == super::binary::BinaryAssets::marker(&id) {
+                self.binary.as_ref().and_then(|p|p.get(&id)).ok_or("Нет ресурса холста")?.to_vec()
+            } else {
+                let b=png_input(&s)?;
+                if super::binary::is_id(&id) && let Some(pool)=&self.binary {pool.put(&id,&b)?;}
+                b
+            };
             total += b.len();
             if total > MAX_ASSETS {
                 return Err("Слишком много растровых ресурсов".into());
@@ -269,22 +279,40 @@ impl Host {
             w.update(&bounded);
             (w.take_asset_writes(), w.take_outputs())
         };
-        for (k, b) in writes {
-            if !key(&k) || !b.starts_with(b"\x89PNG\r\n\x1a\n") || b.len() > 4 * 1024 * 1024 {
-                return Err("Неверный PNG слоя".into());
+        // A module emits a batch of immutable PNGs for a single document edit.
+        // Never publish a partial batch or advance its saved metadata on failure.
+        let staged = (|| -> Reply<BTreeMap<String,(Vec<u8>,String)>> {
+            let e=&self.entries[i];
+            let candidate=e.window.as_ref().ok_or("Недоступный модуль")?.snapshot(&e.saved.kind,e.saved.version);
+            let peers=self.entries.iter().enumerate().filter(|(index,_)|*index!=i).map(|(_,e)|pixels(&e.saved)).sum::<usize>();
+            if peers.saturating_add(pixels(&candidate))>MAX_BOARD_PIXELS_BYTES{return Err("Слишком много растровых слоёв на доске".into())}
+            let mut staged:BTreeMap<String,(Vec<u8>,String)>=BTreeMap::new();
+            for (k,b) in writes {
+                if !key(&k) || !b.starts_with(b"\x89PNG\r\n\x1a\n") || b.len()>4*1024*1024 {return Err("Неверный PNG слоя".into())}
+                if let Some(old)=self.assets.get(&k).or_else(||staged.get(&k).map(|v|&v.0)){
+                    if old==&b{continue}
+                    return Err("Растровый ID уже занят".into())
+                }
+                total+=b.len();
+                if total>MAX_ASSETS||self.assets.len()+staged.len()>=512{return Err("Хранилище растровых ресурсов заполнено".into())}
+                let wire=if super::binary::is_id(&k) && let Some(pool)=&self.binary {pool.put(&k,&b)?}else{png_output(&b)};
+                staged.insert(k,(b,wire));
             }
-            match self.assets.get(&k) {
-                Some(old) if *old == b => continue,
-                Some(_) => return Err("Растровый ID уже занят".into()),
-                None => {}
+            Ok(staged)
+        })();
+        let staged=match staged{
+            Ok(rows)=>rows,
+            Err(error)=>{
+                let old=&self.entries[i].saved;
+                let restored=self.registry.restore(&old.kind,old.id.clone(),old.version,old.state.clone()).and_then(|mut module|{
+                    module.hydrate(&|id|self.assets.get(id).cloned())?;
+                    CanvasWindow::restore(module,old).map_err(str::to_owned)
+                });
+                self.entries[i].window=restored.ok();
+                return Err(error)
             }
-            total += b.len();
-            if total > MAX_ASSETS || self.assets.len() >= 512 {
-                return Err("Хранилище растровых ресурсов заполнено".into());
-            }
-            delta.insert(k.clone(), png_output(&b));
-            self.assets.insert(k, b);
-        }
+        };
+        for (k,(b,wire)) in staged {delta.insert(k.clone(),wire);self.assets.insert(k,b);}
         self.sync_entry(i);
         if route {
             let from_ports = self.w_mut(i)?.ports();
@@ -333,7 +361,7 @@ impl Host {
                         });
                         next.asset_inputs.push((asset_id.clone(), b));
                         self.updates(target, &next, delta, notes, false)?;
-                    } else if self.note_targets.get(&link.to.module_id) == Some(&link.to.port_key) {
+                    } else if !(self.binary.is_some() && super::binary::is_id(asset_id)) && self.note_targets.get(&link.to.module_id) == Some(&link.to.port_key) {
                         notes.push(json!({"id":link.to.module_id,"kind":link.to.port_key,"asset_id":asset_id,"png":png_output(&b)}));
                     }
                 }
@@ -402,6 +430,7 @@ impl Host {
             self.cleanup();
             delta.retain(|id, _| self.assets.contains_key(id));
         }
+        if let Some(pool) = &self.binary {pool.active(&self.board,self.assets.keys());}
         let views: Vec<_> = if fast {
             vec![]
         } else {
@@ -456,7 +485,7 @@ impl Host {
             delta.extend(
                 self.assets
                     .iter()
-                    .map(|(id, b)| (id.clone(), png_output(b))),
+                    .map(|(id, b)| (id.clone(), if self.binary.is_some() && super::binary::is_id(id) {super::binary::BinaryAssets::marker(id)}else{png_output(b)})),
             );
             return Ok(self.response(delta, notes, false, None, false));
         }
@@ -656,7 +685,7 @@ impl Host {
                 let i = self.index(req_id(&r, "id")?)?;
                 let name = req_id(&r, "name")?;
                 let e = &self.entries[i].saved;
-                let growth = if e.kind != "raster_editor" {
+                let growth = if !matches!(e.kind.as_str(),"raster_editor"|"fls_editor") {
                     0
                 } else if matches!(name, "layer_add" | "undo" | "redo") {
                     pixel_layer(&e.state)
@@ -754,8 +783,13 @@ mod tests {
     fn catalog_and_snapshot_are_read_only_and_invalid_addition_does_not_block_sibling() {
         let mut h = Host::new();
         let catalog = call(&mut h, json!({"op":"catalog"}));
-        assert_eq!(catalog["kinds"][0]["kind"], "raster_editor");
-        assert_eq!(catalog["kinds"][0]["trust"], "builtin_native");
+        let raster = catalog["kinds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["kind"] == "raster_editor")
+            .expect("built-in raster editor in catalog");
+        assert_eq!(raster["trust"], "builtin_native");
         begin(&mut h);
         create(&mut h, "one");
         let before = create(&mut h, "two");

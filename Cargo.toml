@@ -18,6 +18,7 @@ crate-type = ["cdylib", "rlib"]
 android-jni = ["dep:jni"]
 
 [dependencies]
+sha2 = "0.10"
 fns-canvas-sdk = { path = "crates/fns-canvas-sdk", version = "=0.1.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }

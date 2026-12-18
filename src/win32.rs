@@ -144,7 +144,7 @@ impl Host {
             // .invalid origin has no public DNS endpoint. Do not mount any
             // files, share an origin with the browser, or start a web server.
             let environment = view.cast::<ICoreWebView2_2>()?.Environment()?;
-            let document = SHCreateMemStream(Some(HTML.as_bytes()))
+            let document = SHCreateMemStream(Some(crate::modules::document(HTML).as_bytes()))
                 .ok_or_else(|| Error::from_hresult(E_POINTER))?;
             let page = environment.CreateWebResourceResponse(
                 &document,
@@ -169,6 +169,7 @@ impl Host {
             }
             let served = Rc::new(Cell::new(false));
             let did_serve = Rc::clone(&served);
+            let assets = self.app.borrow().binary.clone();
             view.add_WebResourceRequested(
                 &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
                     let Some(args) = args else {
@@ -179,18 +180,19 @@ impl Host {
                     args.SetResponse(&denied)?;
                     let mut context = COREWEBVIEW2_WEB_RESOURCE_CONTEXT::default();
                     args.ResourceContext(&mut context)?;
-                    if did_serve.get() || context != COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT {
-                        return Ok(());
-                    }
                     let request = args.Request()?;
-                    let mut uri = PWSTR::null();
-                    request.Uri(&mut uri)?;
-                    if take_pwstr(uri) != HOME_URL {
-                        return Ok(());
+                    let mut uri = PWSTR::null(); request.Uri(&mut uri)?;
+                    let uri = take_pwstr(uri);
+                    let mut method = PWSTR::null(); request.Method(&mut method)?;
+                    if take_pwstr(method) != "GET" {return Ok(())}
+                    if context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE && did_serve.get()
+                        && let Some(path)=uri.strip_prefix("https://workspace.fns.invalid/")
+                        && let Some(bytes)=assets.image(path) {
+                        let stream=SHCreateMemStream(Some(&bytes)).ok_or_else(|| Error::from_hresult(E_POINTER))?;
+                        let png=environment.CreateWebResourceResponse(&stream,200,w!("OK"),w!("Content-Type: image/png\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff"))?;
+                        args.SetResponse(&png)?; return Ok(())
                     }
-                    let mut method = PWSTR::null();
-                    request.Method(&mut method)?;
-                    if take_pwstr(method) == "GET" {
+                    if !did_serve.get() && context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT && uri == HOME_URL {
                         args.SetResponse(&page)?;
                         did_serve.set(true);
                     }

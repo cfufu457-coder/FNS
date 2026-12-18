@@ -249,6 +249,8 @@ fn export_action(id: u64, raw: &str) -> Result<Action, String> {
 }
 
 pub(crate) struct App {
+    #[cfg(not(feature = "android-jni"))]
+    pub(crate) binary: crate::canvas::binary::BinaryAssets,
     jobs: Option<SyncSender<(u64, Job)>>,
     results: Receiver<Action>,
     pending: VecDeque<String>,
@@ -262,15 +264,41 @@ impl App {
         // Bound the command queue even if the renderer floods us with images.
         let (jobs, input) = mpsc::sync_channel::<(u64, Job)>(3);
         let (output, results) = mpsc::channel();
+        #[cfg(not(feature = "android-jni"))]
+        let binary = crate::canvas::binary::BinaryAssets::default();
+        #[cfg(not(feature = "android-jni"))]
+        let pool = binary.clone();
         let worker = thread::Builder::new()
             .name("fns-storage".into())
             .spawn(move || {
                 #[cfg(not(feature = "android-jni"))]
-                let mut canvas = crate::canvas::host::Host::new();
+                let mut canvas = crate::canvas::host::Host::with_binary(pool.clone());
                 for (id, job) in input {
                     let response = match job {
                         #[cfg(not(feature = "android-jni"))]
                         Job::Canvas(text) => Action::Eval(reply(id, canvas.handle(&text))),
+                        #[cfg(not(feature = "android-jni"))]
+                        Job::Load => Action::Eval(reply(id, store.load().and_then(|v|{
+                            let mut v=v.unwrap_or(Value::Null);let refs=pool.compact(&mut v)?;pool.checkpoint(refs); Ok(v)
+                        }))),
+                        #[cfg(not(feature = "android-jni"))]
+                        Job::Save(text) => Action::Eval(reply(id,(||{
+                            let mut v:Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
+                            let refs=pool.expand(&mut v)?;store.save(v)?;pool.checkpoint(refs);Ok(Value::Null)
+                        })())),
+                        #[cfg(not(feature = "android-jni"))]
+                        Job::Import(text) => Action::Eval(reply(id,(||{
+                            let mut data:Import=serde_json::from_str(&text).map_err(|e|e.to_string())?;
+                            pool.expand(&mut data.current)?;
+                            let mut out=store.import(data.current,data.incoming,data.name,data.x,data.y)?;
+                            pool.compact(&mut out)?;Ok(out)
+                        })())),
+                        #[cfg(not(feature = "android-jni"))]
+                        Job::PrepareExport(text) => (||{
+                            let mut v:Value=serde_json::from_str(&text).map_err(|e|e.to_string())?;
+                            pool.expand(&mut v)?;export_action(id,&v.to_string())
+                        })().unwrap_or_else(|error| Action::Eval(reply(id, Err(error)))),
+                        #[cfg(feature = "android-jni")]
                         Job::PrepareExport(text) => export_action(id, &text)
                             .unwrap_or_else(|error| Action::Eval(reply(id, Err(error)))),
                         _ => Action::Eval(reply(id, perform(&mut store, job))),
@@ -282,6 +310,8 @@ impl App {
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
+            #[cfg(not(feature = "android-jni"))]
+            binary,
             jobs: Some(jobs),
             results,
             pending: VecDeque::new(),

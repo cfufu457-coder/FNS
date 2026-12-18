@@ -102,6 +102,7 @@ unsafe extern "C" {
         len: isize,
         destroy: Option<Callback>,
     ) -> Ptr;
+    fn g_memory_input_stream_new_from_bytes(bytes:Ptr)->Ptr;
     fn g_io_error_quark() -> c_uint;
     fn g_app_info_launch_default_for_uri(
         uri: *const c_char,
@@ -127,6 +128,8 @@ unsafe extern "C" {
 }
 #[link(name = "libglib-2.0.so.0", kind = "dylib", modifiers = "+verbatim")]
 unsafe extern "C" {
+    fn g_bytes_new(data:*const c_void,size:usize)->Ptr;
+    fn g_bytes_unref(bytes:Ptr);
     fn g_free(p: Ptr);
     fn g_error_new_literal(domain: c_uint, code: c_int, message: *const c_char) -> Ptr;
     fn g_error_free(p: Ptr);
@@ -157,8 +160,9 @@ unsafe extern "C" {
         scheme: *const c_char,
         cb: unsafe extern "C" fn(Ptr, Ptr),
         data: Ptr,
-        destroy: Option<Callback>,
+        destroy: Option<unsafe extern "C" fn(Ptr)>,
     );
+    fn webkit_uri_scheme_request_get_http_method(req: Ptr)->*const c_char;
     fn webkit_uri_scheme_request_get_uri(req: Ptr) -> *const c_char;
     fn webkit_uri_scheme_request_finish(req: Ptr, stream: Ptr, len: i64, mime: *const c_char);
     fn webkit_uri_scheme_request_finish_error(req: Ptr, error: Ptr);
@@ -359,17 +363,30 @@ unsafe extern "C" fn theme_changed(_: Ptr, _: Ptr, data: Ptr) {
 
 // The only resource served is the embedded application document. Security is
 // independent of the process working directory or filenames supplied by page JS.
-unsafe extern "C" fn resource(req: Ptr, _: Ptr) {
+unsafe extern "C" fn drop_binary_pool(data: Ptr){
+    unsafe{drop(Box::from_raw(data.cast::<crate::canvas::binary::BinaryAssets>()))}
+}
+unsafe extern "C" fn resource(req: Ptr, data: Ptr) {
     unsafe {
-        if equals_home(webkit_uri_scheme_request_get_uri(req)) {
+        let uri=webkit_uri_scheme_request_get_uri(req);
+        if equals_home(uri) {
+            let html=crate::modules::document(HTML);
             let stream = g_memory_input_stream_new_from_data(
-                HTML.as_ptr().cast(),
-                HTML.len() as isize,
+                html.as_ptr().cast(),
+                html.len() as isize,
                 None,
             );
-            webkit_uri_scheme_request_finish(req, stream, HTML.len() as i64, c"text/html".as_ptr());
+            webkit_uri_scheme_request_finish(req, stream, html.len() as i64, c"text/html".as_ptr());
             g_object_unref(stream);
         } else {
+            let method=webkit_uri_scheme_request_get_http_method(req);
+            if !uri.is_null() && !data.is_null() && !method.is_null() && CStr::from_ptr(method)==c"GET"
+                && let Some(path)=CStr::from_ptr(uri).to_str().ok().and_then(|v|v.strip_prefix("fns://app/"))
+                && let Some(bytes)=(&*data.cast::<crate::canvas::binary::BinaryAssets>()).image(path)
+            {
+                let b=g_bytes_new(bytes.as_ptr().cast(),bytes.len());let stream=g_memory_input_stream_new_from_bytes(b);g_bytes_unref(b);
+                webkit_uri_scheme_request_finish(req,stream,bytes.len() as i64,c"image/png".as_ptr());g_object_unref(stream);return
+            }
             // G_IO_ERROR_NOT_FOUND
             let err = g_error_new_literal(g_io_error_quark(), 1, c"Unknown FNS resource".as_ptr());
             webkit_uri_scheme_request_finish_error(req, err);
@@ -819,6 +836,7 @@ pub fn run(app: App) -> Result<(), String> {
             gtk_window_set_icon(window, icon);
             g_object_unref(icon);
         }
+        let binary_pool=Box::new(app.binary.clone());
         let context = webkit_web_context_new_ephemeral();
         let security = webkit_web_context_get_security_manager(context);
         webkit_security_manager_register_uri_scheme_as_secure(security, c"fns".as_ptr());
@@ -826,8 +844,8 @@ pub fn run(app: App) -> Result<(), String> {
             context,
             c"fns".as_ptr(),
             resource,
-            null_mut(),
-            None,
+            Box::into_raw(binary_pool).cast(),
+            Some(drop_binary_pool),
         );
         g_signal_connect_data(
             context,
