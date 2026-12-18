@@ -391,7 +391,7 @@
     if(JSON.stringify(modules).length>4*1024*1024)fail();
     let bytes=0;
     for(const [key,data] of Object.entries(assets)){
-      id(key);if(typeof data!=='string'||!(data.startsWith('data:image/png;base64,')||(/^fls_[a-f0-9]{64}$/.test(key)&&data==='fns-png:'+key))||data.length>6*1024*1024)fail();
+      id(key);if(typeof data!=='string'||!(data.startsWith('data:image/png;base64,')||(/^(?:png|fls)_[a-f0-9]{64}$/.test(key)&&data==='fns-png:'+key))||data.length>6*1024*1024)fail();
       bytes+=data.length;if(bytes>32*1024*1024)fail();
     }
     into.modules=JSON.parse(JSON.stringify(modules));

@@ -106,3 +106,33 @@ body.light .fns-canvas-module{--cm-surface:#fcf8ff;--cm-toolbar:#f3ebfb;--cm-edg
 .fns-canvas-ports button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 #board.fns-board-grid-suppressed{background-image:none!important}
+
+/* App-style modules are preview cards on the board and use the same top-layer dialog. */
+.fns-canvas-module[data-app-card]{overflow:hidden}
+.fns-canvas-module[data-app-card] .fns-canvas-resizer{display:none}
+.fns-canvas-module[data-app-card] .fns-app-thumbnail{
+  display:grid;place-items:center;position:relative;flex:1;min-height:0;width:100%;padding:0;border:0;border-radius:0;
+  overflow:hidden;background:var(--cm-surface);cursor:zoom-in;
+}
+.fns-canvas-module[data-app-card] .fns-app-thumbnail:hover{background:var(--cm-toolbar)}
+.fns-canvas-module[data-app-card][data-compact=true] .fns-app-thumbnail{background:var(--cm-toolbar)}
+.fns-app-preview{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;background:#80828a}
+.fns-app-thumbnail-fallback{display:grid;place-items:center;width:100%;height:100%;pointer-events:none}
+.fns-canvas-module[data-app-card] .fns-app-thumbnail-fallback svg{width:min(28%,64px);height:min(40%,64px);color:var(--cm-accent)}
+.fns-app-dialog:not([open]){display:none}
+.fns-canvas-module.fns-app-dialog{
+  position:fixed;inset:0;margin:auto;padding:0;width:calc(100vw - 32px);height:calc(100dvh - 32px);
+  max-width:1600px;max-height:1050px;overflow:hidden;touch-action:none;
+}
+.fns-app-dialog::backdrop{background:#0b0810c4}
+.fns-app-dialog-bar{display:flex;align-items:center;gap:8px;flex:none;padding:8px 12px;background:var(--cm-toolbar);font-size:14px}
+.fns-app-dialog-bar strong{flex:1}
+.fns-app-dialog-bar>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55}
+.fns-app-dialog-bar [data-app-dismiss]{min-width:32px;min-height:30px}
+
+.fns-app-thumbnail-fallback:has(.fns-app-thumbnail-copy:not(:empty)){
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;
+}
+.fns-app-thumbnail-copy{width:100%;max-height:3.9em;overflow:hidden;text-overflow:ellipsis;white-space:pre-wrap;overflow-wrap:anywhere}
+.fns-app-thumbnail-copy:empty,.fns-canvas-module[data-compact=true] .fns-app-thumbnail-copy{display:none}
+.fns-canvas-module[data-compact=true] .fns-app-thumbnail-fallback{padding:0;gap:0}

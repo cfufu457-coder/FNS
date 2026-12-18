@@ -1,7 +1,7 @@
 """Chromium regression for canvas-node chrome at extreme board zoom.
 
 Run: CHROMIUM=/usr/bin/chromium python3 tests/ui/canvas_modules_zoom.py
-Real host JS/CSS and browser layout; FLS/IPC are fixtures. The board grid is
+Real host JS/CSS and browser layout; A generic trusted editor/IPC are fixtures. The board grid is
 checked separately in the full renderer (optional first argument: index.html).
 """
 import os
@@ -16,12 +16,12 @@ body{margin:0} #wrap{position:relative;width:960px;height:560px;overflow:hidden}
 #board{position:absolute;inset:0}
 </style><main id="wrap"><div id="board"></div></main>"""
 FIXTURE = """async () => {
-    const mk = (id, x) => ({id,kind:'fls_editor',pos:{x,y:80},size:{x:420,y:300},mode:'Normal'});
+    const mk = (id, x) => ({id,kind:'test_editor',pos:{x,y:80},size:{x:420,y:300},mode:'Normal'});
     const modules = [mk('first',0),mk('second',470)];
     const ports = [{key:'image_out',label:'Выход PNG',direction:'Output'},{key:'image_in',label:'Вход PNG',direction:'Input'}];
-    const views = modules.map(({id})=>({id,title:'Очень длинное название модуля FLS',ports,view:{component:'fls_editor',props:{}}}));
+    const views = modules.map(({id})=>({id,title:'Очень длинное название тестового модуля',ports,view:{component:'test_editor',props:{}}}));
     const moduleLinks = [{from:{module_id:'first',port_key:'image_out'},to:{module_id:'second',port_key:'image_in'}}];
-    window.FnsBuiltinViews=new Map([['fls_editor',root=>{
+    window.FnsBuiltinViews=new Map([['test_editor',root=>{
         const tool=document.createElement('button');tool.type='button';tool.textContent='Кисть';root.append(tool);
         const canvas=document.createElement('canvas');canvas.width=800;canvas.height=600;root.append(canvas);
         return {sync(){},surface:canvas};

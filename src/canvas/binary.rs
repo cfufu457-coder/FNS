@@ -19,12 +19,15 @@ struct Inner {
     disk: BTreeSet<String>,
     total: usize,
 }
-pub fn is_id(id: &str) -> bool {
-    id.strip_prefix("fls_").is_some_and(|s| {
-        s.len() == 64
-            && s.bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+// `png_` is the format for new trusted modules. Keep `fls_` for earlier
+// portable workspaces; both names must verify the exact same content digest.
+fn content_hash(id: &str) -> Option<&str> {
+    id.strip_prefix("png_").or_else(|| id.strip_prefix("fls_")).filter(|hash| {
+        hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
     })
+}
+pub fn is_id(id: &str) -> bool {
+    content_hash(id).is_some()
 }
 impl BinaryAssets {
     pub fn marker(id: &str) -> String {
@@ -34,7 +37,7 @@ impl BinaryAssets {
         if !is_id(id)
             || b.len() > MAX
             || !b.starts_with(b"\x89PNG\r\n\x1a\n")
-            || format!("fls_{:x}", Sha256::digest(b)) != id
+            || content_hash(id) != Some(format!("{:x}", Sha256::digest(b)).as_str())
         {
             return Err("Invalid binary PNG asset".into());
         }
@@ -130,6 +133,18 @@ impl BinaryAssets {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn neutral_preview_ids_verify_digest_and_respect_board_scope() {
+        let data = b"\x89PNG\r\n\x1a\nframe";
+        let id = format!("png_{:x}", Sha256::digest(data));
+        let pool = BinaryAssets::default();
+        assert_eq!(pool.put(&id, data).unwrap(), BinaryAssets::marker(&id));
+        assert!(pool.put(&format!("png_{:064}", 0), data).is_err());
+        assert!(!is_id(&id.replace("png_", "preview_")));
+        pool.active("active", [&id].into_iter());
+        assert_eq!(&*pool.image(&format!("canvas-assets/active/{id}")).unwrap(), data);
+        assert!(pool.image(&format!("canvas-assets/other/{id}")).is_none());
+    }
     #[test]
     fn resource_is_board_scoped_and_portable_storage_preserves_bytes() {
         let b = b"\x89PNG\r\n\x1a\nfixture";

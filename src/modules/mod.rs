@@ -2,13 +2,31 @@
 pub mod raster_editor;
 
 use crate::canvas::registry::ModuleRegistry;
+use std::collections::BTreeSet;
 
-pub fn register_builtins(registry: &mut ModuleRegistry) {
-    for module in std::iter::once(raster_editor::module_type()).chain(trusted_bundles().into_iter().map(|b|(b.factory)())) {
-        if let Err(error) = registry.register(module) {
-            eprintln!("FNS: extension not registered: {error}");
+pub fn register_builtins(registry: &mut ModuleRegistry) -> BTreeSet<&'static str> {
+    register_modules(registry, trusted_bundles())
+}
+
+/// Only successfully registered native bundles receive the overlay presentation.
+/// Workspace data never participates in choosing a presentation policy.
+pub(crate) fn register_modules(
+    registry: &mut ModuleRegistry,
+    bundles: impl IntoIterator<Item = NativeBundle>,
+) -> BTreeSet<&'static str> {
+    if let Err(error) = registry.register(raster_editor::module_type()) {
+        eprintln!("FNS: built-in module not registered: {error}");
+    }
+    let mut overlays = BTreeSet::new();
+    for bundle in bundles {
+        let module = (bundle.factory)();
+        let kind = module.kind;
+        match registry.register(module) {
+            Ok(()) => { overlays.insert(kind); }
+            Err(error) => eprintln!("FNS: extension not registered: {error}"),
         }
     }
+    overlays
 }
 
 /// Only compiled application code may supply these bundles. Never use a

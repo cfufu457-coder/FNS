@@ -113,6 +113,7 @@ enum Owner {
 pub struct Host {
     binary: Option<super::binary::BinaryAssets>,
     registry: ModuleRegistry,
+    overlay_kinds: BTreeSet<&'static str>,
     board: String,
     entries: Vec<Entry>,
     links: Vec<Link>,
@@ -123,9 +124,13 @@ pub struct Host {
 impl Host {
     pub fn new() -> Self {
         let mut registry = ModuleRegistry::default();
-        crate::modules::register_builtins(&mut registry);
+        let overlay_kinds = crate::modules::register_builtins(&mut registry);
+        Self::with_registry(registry, overlay_kinds)
+    }
+    fn with_registry(registry: ModuleRegistry, overlay_kinds: BTreeSet<&'static str>) -> Self {
         Self {
             registry,
+            overlay_kinds,
             binary: None,
             board: String::new(),
             entries: vec![],
@@ -438,8 +443,11 @@ impl Host {
                 .iter_mut()
                 .map(|e| {
                     let mut u = Ui::default();
+                    let overlay = e.window.is_some() && self.overlay_kinds.contains(e.saved.kind.as_str());
                     let (title, ports) = if let Some(w) = e.window.as_mut() {
-                        if e.saved.mode != Mode::Minimized {
+                        // A legacy minimized overlay editor still needs its view descriptor.
+                        // Opening it does not change saved mode, geometry, state or links.
+                        if e.saved.mode != Mode::Minimized || overlay {
                             w.draw(
                                 &mut u,
                                 Rect {
@@ -453,7 +461,8 @@ impl Host {
                     } else {
                         (format!("Недоступный модуль: {}", e.saved.kind), vec![])
                     };
-                    json!({"id":e.saved.id,"title":title,"ports":ports,"view":u.view})
+                    json!({"id":e.saved.id,"title":title,"ports":ports,"view":u.view,
+                        "presentation":if overlay {"overlay"} else {"inline"}})
                 })
                 .collect()
         };
@@ -463,7 +472,10 @@ impl Host {
             "committed":committed,"debug":debug,"partial":fast})
     }
     fn catalog(&self) -> Vec<Value> {
-        self.registry.entries().map(|t| json!({"kind":t.kind,"title":t.title,"trust":t.trust_level()})).collect()
+        self.registry.entries().map(|t| json!({
+            "kind":t.kind,"title":t.title,"trust":t.trust_level(),
+            "presentation":if self.overlay_kinds.contains(t.kind) {"overlay"} else {"inline"}
+        })).collect()
     }
     pub fn handle(&mut self, text: &str) -> Reply<Value> {
         if text.len() > 37 * 1024 * 1024 {
@@ -687,7 +699,9 @@ impl Host {
                 let e = &self.entries[i].saved;
                 let growth = if !matches!(e.kind.as_str(),"raster_editor"|"fls_editor") {
                     0
-                } else if matches!(name, "layer_add" | "undo" | "redo") {
+                } else if matches!(name, "layer_add" | "undo" | "redo")
+                    || e.kind == "fls_editor" && name == "text_add"
+                {
                     pixel_layer(&e.state)
                 } else if name == "set_document" {
                     pixel_layer(&r["data"]).saturating_sub(pixel_layer(&e.state))
@@ -804,6 +818,72 @@ mod tests {
         assert!(view["views"][0]["view"].is_null());
         assert_eq!(view["views"][1]["view"]["component"], "raster_editor");
     }
+    #[test]
+    fn only_registered_bundles_keep_overlay_views_when_minimized() {
+        use crate::modules::{NativeBundle, raster_editor, register_modules};
+
+        fn some_extension() -> super::super::registry::ModuleType {
+            let mut module = raster_editor::module_type();
+            module.kind = "example_extension";
+            module
+        }
+
+        let mut registry = ModuleRegistry::default();
+        let overlays = register_modules(
+            &mut registry,
+            [
+                NativeBundle::new(some_extension, "", ""),
+                // A duplicate compiled-in kind must not override its inline policy.
+                NativeBundle::new(raster_editor::module_type, "", ""),
+            ],
+        );
+        assert_eq!(overlays, BTreeSet::from(["example_extension"]));
+        let mut h = Host::with_registry(registry, overlays);
+        let catalog = call(&mut h, json!({"op":"catalog"}));
+        assert_eq!(
+            catalog["kinds"].as_array().unwrap().iter().find(|t| t["kind"] == "example_extension").unwrap()["presentation"],
+            "overlay"
+        );
+
+        begin(&mut h);
+        create(&mut h, "inline");
+        call(
+            &mut h,
+            json!({"op":"create","boardId":"board","kind":"example_extension","id":"overlay","pos":{"x":200.,"y":100.}}),
+        );
+        for id in ["inline", "overlay"] {
+            call(&mut h, json!({"op":"action","boardId":"board","id":id,"action":"minimize"}));
+        }
+        let snapshot = call(&mut h, json!({"op":"snapshot","boardId":"board"}));
+        assert_eq!(snapshot["views"][0]["presentation"], "inline");
+        assert!(snapshot["views"][0]["view"].is_null());
+        assert_eq!(snapshot["views"][1]["presentation"], "overlay");
+        assert!(snapshot["views"][1]["view"].is_object());
+        assert_eq!(snapshot["modules"][1]["mode"], "Minimized");
+        assert_eq!(snapshot["committed"], false);
+        assert!(snapshot["modules"][1].get("presentation").is_none());
+    }
+    #[test]
+    fn text_add_is_rejected_before_allocating_over_the_board_budget() {
+        let mut h = Host::new();
+        begin(&mut h);
+        create(&mut h, "drawing");
+        let entry = &mut h.entries[0];
+        entry.window = None; // enough saved metadata for the preflight
+        entry.saved.kind = "fls_editor".into();
+        entry.saved.state = json!({"width":512,"height":384,"layers":[]});
+        let mut peer = entry.saved.clone();
+        peer.id = ModuleId("budget".into());
+        peer.kind = "raster_editor".into();
+        peer.state = json!({"width":2048,"height":2048,"layers":vec![Value::Null;12]});
+        h.entries.push(Entry { saved: peer, window: None, opaque: None });
+        let result = h.handle(
+            &json!({"op":"command","boardId":"board","id":"drawing","name":"text_add","data":{}}).to_string()
+        );
+        // A missing module would produce a different error if preflight were bypassed.
+        assert_eq!(result.unwrap_err(), "Слишком много растровых слоёв на одной доске");
+    }
+
     #[test]
     fn corner_controls_precede_both_resize_edges() {
         let mut h = Host::new();

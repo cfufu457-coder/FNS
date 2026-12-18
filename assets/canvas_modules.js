@@ -4,12 +4,12 @@ window.FnsCanvasModules=(()=>{
   const ns='http://www.w3.org/2000/svg',PNG='data:image/png;base64,';
   const HEADER=30,BAND=7,MAX_POINTS=4096;
   const labels={
-    ru:{add:'Добавить',raster:'Рисование',close:'Закрыть модуль',minimize:'Свернуть',expand:'Развернуть',maximize:'На весь холст',restore:'Вернуть размер',
+    ru:{add:'Добавить',raster:'Рисование',openApp:'Открыть',returnApp:'Вернуться к доске',close:'Закрыть модуль',minimize:'Свернуть',expand:'Развернуть',maximize:'На весь холст',restore:'Вернуть размер',
       layers:'Слои',layer:'Слой',export:'Передать PNG',deselect:'Снять выделение',invert:'Инвертировать выделение',cut:'Вырезать выделение',
       up:'Поднять слой',down:'Опустить слой',remove:'Удалить слой',blend:'Смешивание',normal:'Обычный',multiply:'Умножение',screen:'Экран',addLayer:'Добавить слой',hide:'Скрыть',show:'Показать',smaller:'Толщина, px',opacity:'Непрозрачность',hardness:'Жёсткость',
       color:'Цвет',brush:'Кисть',eraser:'Ластик',undo:'Отменить',redo:'Повторить',waiting:'Подготовка холста…',unknown:'Модуль недоступен в этой версии',
       attach:'Выбери вход модуля или заметку, куда передать изображение.',unlink:'Разорвать связь правым кликом',failed:'Не удалось выполнить действие модуля.'},
-    en:{add:'Add',raster:'Raster editor',close:'Close module',minimize:'Minimize',expand:'Expand',maximize:'Fill board viewport',restore:'Restore size',
+    en:{add:'Add',raster:'Raster editor',openApp:'Open',returnApp:'Back to board',close:'Close module',minimize:'Minimize',expand:'Expand',maximize:'Fill board viewport',restore:'Restore size',
       layers:'Layers',layer:'Layer',export:'Send PNG',deselect:'Deselect',invert:'Invert selection',cut:'Cut selection',
       up:'Raise layer',down:'Lower layer',remove:'Remove layer',blend:'Blend mode',normal:'Normal',multiply:'Multiply',screen:'Screen',addLayer:'Add layer',hide:'Hide',show:'Show',smaller:'Diameter, px',opacity:'Opacity',hardness:'Hardness',
       color:'Color',brush:'Brush',eraser:'Eraser',undo:'Undo',redo:'Redo',waiting:'Preparing canvas…',unknown:'Module unavailable in this version',
@@ -45,7 +45,12 @@ window.FnsCanvasModules=(()=>{
     const live=make('span','fns-canvas-live');live.setAttribute('role','status');plane.append(live);
     const records=new Map(),assets=new Map();let snapshots=[],moduleLinks=[],kinds=[],noteTargets=[],activeBoard=null,selected=null,linkFrom=null,debugOn=false,debugPoint={x:0,y:0};
     let owner=null,preview=null,epoch=0,tail=Promise.resolve(),zIndex=7,menuAnchor=null;
-    let debugTimer=0,debugKey='',debugNative=null;
+    let debugTimer=0,debugKey='',debugNative=null,editing=null;
+    const dialog=document.createElement('dialog');
+    dialog.className='fns-canvas-module fns-app-dialog';
+    const dialogBar=make('header','fns-app-dialog-bar'),dialogName=make('strong');
+    const dismiss=button(null,'close',()=>requestCloseApp());dismiss.dataset.appDismiss='';
+    dialogBar.append(icon('raster'),dialogName,dismiss);dialog.append(dialogBar);wrap.append(dialog);
     const lang=()=>String(getLang?.()||document.documentElement.lang||'ru').toLowerCase().startsWith('en')?'en':'ru';
     const w=()=>labels[lang()];
     const cam=()=>{const c=getCamera?.();return c&&finite(c.pan)&&c.zoom>0?c:{pan:{x:0,y:0},zoom:1};};
@@ -58,6 +63,12 @@ window.FnsCanvasModules=(()=>{
       const c=cam(),p=screen(e);return {x:(p.x-c.pan.x)/c.zoom,y:(p.y-c.pan.y)/c.zoom};
     };
     const screenBox=(s,c=cam(),v=viewport())=>s.mode==='Maximized'?v:{pos:{x:s.pos.x*c.zoom+c.pan.x,y:s.pos.y*c.zoom+c.pan.y},size:{x:s.size.x*c.zoom,y:s.mode==='Minimized'?HEADER:s.size.y*c.zoom}};
+    const cardBox=(r,s,c,v)=>r.app?screenBox({...s,mode:'Normal',size:{x:Math.min(280,s.size.x),y:Math.min(215,s.size.y)}},c,v):screenBox(s,c,v);
+    function assetUrl(id){
+      if(typeof id!=='string'||!activeBoard)return null;
+      if(/^(?:png_|fls_)[a-f0-9]{64}$/.test(id))return './canvas-assets/'+encodeURIComponent(activeBoard)+'/'+id;
+      return assets.get(id)??null;
+    }
     // Internal controls use CSS pixels, not world units. Below their minimum
     // useful footprint keep the window as a board marker rather than let its
     // fixed-size controls escape the scaled frame.
@@ -77,14 +88,15 @@ window.FnsCanvasModules=(()=>{
       for(const s of snapshots){
         seen.add(s.id);
         if(!isEnabled(s.kind)){
-          records.get(s.id)?.el.remove();records.delete(s.id);continue;
+          const r=records.get(s.id);if(r)detach(r);continue;
         }
         let r;
         try{
-          r=records.get(s.id)||create(s);r.snap=s;r.descriptor=viewMap.get(s.id)??r.descriptor;sync(r);
-        }catch(error){r?.el.remove();records.delete(s.id);onError(error);}
+          const info=viewMap.get(s.id);
+          r=records.get(s.id)||create(s,info);r.snap=s;r.descriptor=info??r.descriptor;sync(r);
+        }catch(error){if(r)detach(r);onError(error);}
       }
-      for(const [id,r] of records)if(!seen.has(id)){if(owner?.record===r)dropOwner(false);r.el.remove();records.delete(id);}
+      for(const [id,r] of records)if(!seen.has(id))detach(r);
       if(selected&&!records.has(selected))selected=null;
       layout();return true;
     }
@@ -103,7 +115,7 @@ window.FnsCanvasModules=(()=>{
     }
     function refresh(snapshot={}){
       const next=getBoardId?.()??snapshot.boardId??null;
-      closeMenus();cancel();epoch++;activeBoard=next==null?null:String(next);selected=null;linkFrom=null;preview=null;
+      closeApp(false);cancel();epoch++;activeBoard=next==null?null:String(next);selected=null;linkFrom=null;preview=null;
       snapshots=[];moduleLinks=[];assets.clear();noteTargets=snapshot.noteTargets||getNoteTargets()||[];
       for(const r of records.values())r.el.remove();records.clear();links.replaceChildren();layout();
       if(!activeBoard)return Promise.resolve(null);
@@ -127,11 +139,12 @@ window.FnsCanvasModules=(()=>{
     function command(r,name,data={},persist=true){
       commandLock(r,()=>queue({op:'command',id:r.snap.id,name,data},{persist}));
     }
-    function create(s){
+    function create(s,info){
       const el=make('section','fns-canvas-module');el.dataset.moduleId=s.id;el.dataset.moduleKind=s.kind;el.tabIndex=-1;
       const titlebar=make('div','fns-canvas-titlebar');titlebar.dataset.part='titlebar';
       const name=make('strong'),chrome=make('div','fns-canvas-frame-actions'),body=make('div','fns-canvas-body');
-      const r={el,titlebar,name,chrome,body,snap:s,descriptor:null,paint:null,pending:false,layersOpen:false,ports:new Map(),signature:null};
+      const app=info?.presentation==='overlay'&&window.FnsBuiltinViews?.has(s.kind);
+      const r={el,titlebar,name,chrome,body,app,snap:s,descriptor:null,paint:null,pending:false,layersOpen:false,ports:new Map(),signature:null};
       titlebar.append(icon('raster'),name,chrome);
       for(const [act,k] of [['minimize','down'],['maximize','max'],['close','close']]){
         const b=button(null,k,()=>moduleAction(r,act));b.dataset.action=act;chrome.append(b);
@@ -141,20 +154,77 @@ window.FnsCanvasModules=(()=>{
       el.append(titlebar,body,ports);el.style.zIndex=String(++zIndex);
       for(const side of ['n','ne','e','se','s','sw','w','nw']){const edge=make('div','fns-canvas-resizer');edge.dataset.edge=side;edge.setAttribute('aria-hidden','true');el.append(edge);}
       const unknown=make('p','fns-canvas-module-status');body.append(unknown);r.unknown=unknown;
-      titlebar.addEventListener('dblclick',e=>{if(!e.target.closest('button'))moduleAction(r,'maximize');});
-      el.addEventListener('dblclick',e=>{if(el.dataset.compact==='true'){e.stopPropagation();moduleAction(r,'maximize');}});
-      el.addEventListener('keydown',e=>{
-        if(e.isComposing||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
-        if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&(r.paint||r.embedded)){
-          e.preventDefault();e.stopPropagation();const k=e.shiftKey?'redo':'undo';
-          if(r.embedded||(e.shiftKey?r.props?.can_redo:r.props?.can_undo))command(r,k);
-        }
-      });
+      if(app){
+        el.dataset.appCard='';
+        const thumb=button('fns-app-thumbnail',null,()=>openApp(r)),img=make('img','fns-app-preview');
+        const fallback=make('span','fns-app-thumbnail-fallback'),copy=make('span','fns-app-thumbnail-copy');
+        fallback.setAttribute('aria-hidden','true');fallback.append(icon('raster'),copy);
+        img.alt='';img.draggable=false;img.decoding='async';img.hidden=true;thumb.append(img,fallback);
+        img.addEventListener('load',()=>{if(img.getAttribute('src')===r.thumbSrc){img.hidden=false;fallback.hidden=true;}});
+        img.addEventListener('error',()=>{img.hidden=true;fallback.hidden=false;});
+        r.thumbnail=thumb;r.thumbnailImage=img;r.thumbnailFallback=fallback;r.thumbnailCopy=copy;el.insertBefore(thumb,body);chrome.hidden=true;
+        thumb.setAttribute('aria-haspopup','dialog');
+      }else{
+        titlebar.addEventListener('dblclick',e=>{if(!e.target.closest('button'))moduleAction(r,'maximize');});
+        el.addEventListener('dblclick',e=>{if(el.dataset.compact==='true'){e.stopPropagation();moduleAction(r,'maximize');}});
+      }
+      el.addEventListener('keydown',e=>editShortcut(e,r));
       records.set(s.id,r);plane.append(el);return r;
     }
+    function editShortcut(e,r){
+      if(!r||(r.app&&editing!==r)||e.defaultPrevented||e.isComposing||e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&(r.paint||r.embedded)){
+        e.preventDefault();e.stopPropagation();const k=e.shiftKey?'redo':'undo';
+        if(r.embedded||(e.shiftKey?r.props?.can_redo:r.props?.can_undo))command(r,k);
+      }
+    }
+    function embed(r){
+      if(!r.embedded){
+        r.unknown.remove();
+        r.embedded=window.FnsBuiltinViews.get(r.snap.kind)(r.body,{
+          command:(name,data)=>command(r,name,data),asset:assetUrl,language:lang
+        });
+      }
+      r.embedded.sync(r.props,r.pending);
+    }
+    function openApp(r){
+      if(!r?.app||!r.el.isConnected||editing||owner||getExternalOwner?.()||!r.props)return;
+      cancel();pick(r);editing=r;
+      r.thumbnail.setAttribute('aria-expanded','true');
+      text(dialogName,r.name.textContent);dialog.setAttribute('aria-label',r.name.textContent);title(dismiss,w().returnApp);
+      r.body.hidden=false;dialog.append(r.body);
+      try{embed(r);dialog.showModal();dismiss.focus({preventScroll:true});}
+      catch(error){closeApp();onError(error);}
+    }
+    function closeApp(restoreFocus=true){
+      const r=editing;if(!r)return;
+      r.closing=false;dismiss.disabled=false;
+      if(owner?.record===r)dropOwner(false);
+      editing=null;r.body.hidden=true;r.body.replaceChildren();r.embedded=null;r.el.insertBefore(r.body,r.portsPanel);
+      r.thumbnail.setAttribute('aria-expanded','false');
+      if(dialog.open)dialog.close();
+      if(restoreFocus&&r.thumbnail.isConnected)r.thumbnail.focus({preventScroll:true});
+    }
+    function requestCloseApp(){
+      const r=editing;if(!r||r.closing)return;
+      if(!r.pending){closeApp();return;}
+      // Do not expose board navigation while a completed edit is still in the
+      // native queue. A follow-up open must not hydrate an older snapshot.
+      r.closing=true;dismiss.disabled=true;
+      void tail.finally(()=>{if(editing===r)closeApp();});
+    }
+    function detach(r){
+      if(editing===r)closeApp(false);
+      if(owner?.record===r)dropOwner(false);
+      r.el.remove();records.delete(r.snap.id);
+    }
+    dialog.addEventListener('keydown',e=>editShortcut(e,editing));
+    for(const evt of ['pointerdown','wheel'])dialog.addEventListener(evt,e=>e.stopPropagation());
+    dialog.addEventListener('cancel',e=>{e.preventDefault();if(owner)cancel();else requestCloseApp();});
+    dialog.addEventListener('close',()=>{if(!dialog.open&&editing)closeApp();});
     function sync(r){
       const s=r.snap,info=r.descriptor||{},props=info.view?.props||{},words=w(),mode=s.mode||'Normal';
-      r.el.dataset.mode=mode;r.el.dataset.selected=String(s.id===selected);r.body.hidden=mode==='Minimized';
+      r.el.dataset.mode=mode;r.el.dataset.selected=String(s.id===selected);r.body.hidden=r.app?editing!==r:mode==='Minimized';
       const label=s.kind==='raster_editor'?(info.title&&info.title!=='Raster editor'?info.title:words.raster):(info.title||s.kind);
       text(r.name,label);r.el.setAttribute('aria-label',label);
       for(const b of r.chrome.children){
@@ -162,23 +232,27 @@ window.FnsCanvasModules=(()=>{
         b.disabled=r.pending;
       }
       syncPorts(r,Array.isArray(info.ports)?info.ports:[]);
-      if(info.view?.component==='raster_editor'){
+      if(r.app){
+        title(r.thumbnail,words.openApp+': '+label);
+        r.thumbnail.setAttribute('aria-expanded',String(editing===r));
+        r.props=info.view?.component===s.kind?props:r.props;
+        const caption=props.preview_text;
+        text(r.thumbnailCopy,typeof caption==='string'?caption.slice(0,240):'');
+        const src=assetUrl(props.preview_asset_id??s.state?.preview_asset_id);
+        if(src!==r.thumbSrc){
+          r.thumbSrc=src;
+          if(src)r.thumbnailImage.src=src;else {r.thumbnailImage.removeAttribute('src');r.thumbnailImage.hidden=true;r.thumbnailFallback.hidden=false;}
+        }
+        if(editing===r&&r.props)embed(r);
+      }else if(info.view?.component==='raster_editor'){
         if(!r.paint)mountPaint(r);
         r.props=props;syncTools(r);syncImage(r);if(!owner||owner.record!==r)paintCanonical(r);
       }else if(info.view?.component===s.kind && window.FnsBuiltinViews?.has(s.kind)){
-        if(!r.embedded){
-          r.unknown.remove();
-          r.embedded=window.FnsBuiltinViews.get(s.kind)(r.body,{
-            command:(name,data)=>command(r,name,data),
-            asset:id=>/^fls_[a-f0-9]{64}$/.test(id)?'./canvas-assets/'+encodeURIComponent(activeBoard)+'/'+id:null,
-            language:lang
-          });
-        }
-        r.props=props;r.embedded.sync(props,r.pending);
+        r.props=props;embed(r);
       }else if(!r.paint && !r.embedded){text(r.unknown,info.view?words.unknown:words.waiting);}
     }
     function syncPorts(r,ports){
-      r.portsPanel.hidden=!ports.length||r.snap.mode==='Minimized';
+      r.portsPanel.hidden=!ports.length||(!r.app&&r.snap.mode==='Minimized');
       const signature=JSON.stringify(ports);
       if(signature!==r.signature){
         r.signature=signature;r.inlet.replaceChildren();r.outlet.replaceChildren();r.ports.clear();
@@ -374,7 +448,8 @@ window.FnsCanvasModules=(()=>{
       }else g.points.push(p);
     }
     function framePacket(g,phase,point,persist=false){
-      return queue({op:'frame',id:g.record.snap.id,phase,pointerId:g.id,point,camera:g.camera,viewport:g.viewport},{accept:phase==='up'||phase==='cancel',persist});
+      const p=g.packetOffset?{x:point.x+g.packetOffset.x,y:point.y+g.packetOffset.y}:point;
+      return queue({op:'frame',id:g.record.snap.id,phase,pointerId:g.id,point:p,camera:g.camera,viewport:g.viewport},{accept:phase==='up'||phase==='cancel',persist});
     }
     function frameLook(g,p){
       const dx=(p.x-g.start.x)/g.camera.zoom,dy=(p.y-g.start.y)/g.camera.zoom,s=g.original,side=g.edge;
@@ -390,7 +465,9 @@ window.FnsCanvasModules=(()=>{
     }
     function stop(e){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
     function capture(e,r,kind,edge){
-      let g={record:r,id:e.pointerId,kind,edge,start:screen(e),camera:cam(),viewport:viewport(),original:r.snap};
+      const modal=editing===r&&dialog.open,b=modal?dialog.getBoundingClientRect():null;
+      let g={record:r,id:e.pointerId,kind,edge,start:screen(e),camera:modal?{pan:{x:0,y:0},zoom:1}:cam(),
+        viewport:modal?{pos:{x:0,y:0},size:{x:b.width,y:b.height}}:viewport(),original:r.snap,captureTarget:modal?dialog:wrap};
       if(kind==='art'){
         const c=r.embedded?.canvas||r.paint.canvas,b=c.getBoundingClientRect(),scale=Math.min(b.width/c.width,b.height/c.height);
         if(!(scale>0))return false;
@@ -399,13 +476,25 @@ window.FnsCanvasModules=(()=>{
         const first=artPoint(g,e,false);if(!first)return false;
         r.embedded?.begin();paintLocal(g,first);g.points.push(first);
         if(r.embedded||g.tool==='brush'||g.tool==='eraser')void artPacket(g,'down',[first]);
-      }else void framePacket(g,'down',g.start);
-      owner=g;try{wrap.setPointerCapture(e.pointerId);}catch{}
+      }else {
+        if(r.app){
+          // The thumbnail can be narrower than the saved window. Its strip
+          // drags, never resizes: use an interior native header hit, then
+          // preserve the exact pointer delta for the rest of the gesture.
+          const box=screenBox(r.snap,g.camera,g.viewport);
+          const x0=Math.max(0,box.pos.x+BAND+1),x1=Math.min(g.viewport.size.x-1,box.pos.x+box.size.x-73);
+          const y0=Math.max(0,box.pos.y+BAND+1),y1=Math.min(g.viewport.size.y-1,box.pos.y+HEADER-1);
+          if(x0>x1||y0>y1)return false;
+          g.packetOffset={x:clamp(g.start.x,x0,x1)-g.start.x,y:clamp(g.start.y,y0,y1)-g.start.y};
+        }
+        void framePacket(g,'down',g.start);
+      }
+      owner=g;try{g.captureTarget.setPointerCapture(e.pointerId);}catch{}
       return true;
     }
     function dropOwner(useResult,ev){
       const g=owner;if(!g)return;owner=null;
-      try{if(wrap.hasPointerCapture?.(g.id))wrap.releasePointerCapture(g.id);}catch{}
+      try{if(g.captureTarget.hasPointerCapture?.(g.id))g.captureTarget.releasePointerCapture(g.id);}catch{}
       if(g.kind==='frame'){
         const p=ev?screen(ev):g.last||g.start;
         if(useResult){frameLook(g,p);void framePacket(g,'move',p);void framePacket(g,'up',p,true).finally(()=>{if(preview?.record===g.record)preview=null;layout();});}
@@ -468,10 +557,11 @@ window.FnsCanvasModules=(()=>{
       debug.hidden=!debugOn||!activeBoard;if(debug.hidden)return;
       const c=cam(),r=preview?.record.snap.id===selected?preview.snap:records.get(selected)?.snap;
       if(r){
-        const native=sampleDebug(r,c),rect=native?.outer||screenBox(r,c);outer.hidden=false;box(outer,rect);
-        bodyRect.hidden=r.mode==='Minimized'||rect.size.y<=HEADER;
+        const rec=records.get(selected),native=rec?.app?null:sampleDebug(r,c),rect=native?.outer||(rec?cardBox(rec,r,c,viewport()):screenBox(r,c));
+        outer.hidden=false;box(outer,rect);
+        bodyRect.hidden=rec?.app||r.mode==='Minimized'||rect.size.y<=HEADER;
         if(!bodyRect.hidden)box(bodyRect,native?.body||{pos:{x:rect.pos.x,y:rect.pos.y+HEADER},size:{x:rect.size.x,y:rect.size.y-HEADER}});
-        const band=compact(r.mode,rect)?0:native?.resize_band_px??(r.mode==='Normal'?BAND:0);
+        const band=rec?.app||compact(r.mode,rect)?0:native?.resize_band_px??(r.mode==='Normal'?BAND:0);
         debug.dataset.resizeBandPx=String(band);outer.style.border=band?band+'px solid #fe5dcb24':'';
       }else outer.hidden=bodyRect.hidden=true;
       const wp=debugNative?.cursor_world||{x:(debugPoint.x-c.pan.x)/c.zoom,y:(debugPoint.y-c.pan.y)/c.zoom};
@@ -480,16 +570,28 @@ window.FnsCanvasModules=(()=>{
     function layout(){
       const c=cam(),v=viewport();
       for(const r of records.values()){
-        const snap=preview?.record===r?preview.snap:r.snap,rect=screenBox(snap,c,v),small=compact(snap.mode,rect);
+        const snap=preview?.record===r?preview.snap:r.snap,rect=cardBox(r,snap,c,v),small=compact(r.app?'Normal':snap.mode,rect);
         r.el.dataset.compact=String(small);r.el.title=small?r.name.textContent:'';
         box(r.el,rect);
       }
       linkGeometry();layoutDebug();
     }
-    function closestModule(e){const n=e.target.closest?.('.fns-canvas-module[data-module-id]');return n?records.get(n.dataset.moduleId):null;}
+    function closestModule(e){
+      if(editing&&dialog.contains(e.target))return editing;
+      const n=e.target.closest?.('.fns-canvas-module[data-module-id]');return n?records.get(n.dataset.moduleId):null;
+    }
     wrap.addEventListener('pointerdown',e=>{
       if(!activeBoard)return;
       if(owner){stop(e);return;}
+      if(editing&&dialog.contains(e.target)){
+        const r=editing;
+        if(e.target===r.embedded?.canvas&&r.props?.width){
+          if(e.button===0&&e.isPrimary&&!r.closing&&!r.pending)capture(e,r,'art');
+          stop(e);
+        }
+        // A non-raster app still needs native inputs, text selection and its own gestures.
+        return;
+      }
       if(linkFrom&&e.button===0){
         const note=e.target.closest?.('.note[data-id]');
         if(note){const entry=(getNoteTargets()||[]).find(n=>n.id===note.dataset.id)||noteTargets.find(n=>n.id===note.dataset.id);
@@ -500,14 +602,14 @@ window.FnsCanvasModules=(()=>{
       if(e.button!==0||!e.isPrimary){stop(e);return;}
       pick(r);
       // Compact markers have no local tools or invisible frame handles.
-      if(r.el.dataset.compact==='true'){stop(e);return;}
       const control=e.target.closest('button,input,select,textarea');if(control)return;
+      if(r.el.dataset.compact==='true'){stop(e);return;}
       const edge=e.target.closest('[data-edge]')?.dataset.edge;
       const drag=e.target.closest('[data-part=titlebar]')||edge;
       if(!r.pending&&(drag&&r.snap.mode!=='Maximized'||e.target===(r.embedded?.canvas||r.paint?.canvas)&&r.props?.width)){
         const border=drag&&!edge&&r.snap.mode==='Normal'?screen(e):null,rect=border?screenBox(r.snap):null;
         const inferred=border&&border.y-rect.pos.y<BAND?'n':null;
-        capture(e,r,drag?'frame':'art',edge||inferred);
+        capture(e,r,drag?'frame':'art',r.app?null:edge||inferred);
       }
       stop(e);
     },true);
@@ -515,7 +617,7 @@ window.FnsCanvasModules=(()=>{
       if(debugOn&&ev==='pointermove'&&wrap.contains(e.target)){debugPoint=screen(e);layoutDebug();}
       if(!owner)return;
       if(e.pointerId!==owner.id){if(ev!=='lostpointercapture')stop(e);return;}
-      if(ev==='lostpointercapture'&&e.target!==wrap)return;
+      if(ev==='lostpointercapture'&&e.target!==owner.captureTarget)return;
       stop(e);
       if(ev==='pointermove'){
         const g=owner,p=screen(e);
@@ -528,12 +630,15 @@ window.FnsCanvasModules=(()=>{
     wrap.addEventListener('contextmenu',context,true);
     wrap.addEventListener('wheel',e=>{
       if(owner){stop(e);return;}
+      if(editing&&dialog.contains(e.target))return;
       if(e.target.closest?.('[data-native-component],.fns-canvas-layer-pane,.fns-canvas-art-tools'))e.stopImmediatePropagation();
     },{capture:true,passive:false});
     document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenus();},true);
     document.addEventListener('keydown',e=>{
       if(e.isComposing||!activeBoard)return;
+      if(e.key==='Escape'&&e.repeat&&editing){stop(e);return;}
       if(e.key==='Escape'&&(owner||!menu.hidden||linkFrom)){stop(e);cancel();return;}
+      if(e.key==='Escape'&&editing){stop(e);requestCloseApp();return;}
       if(e.key==='F3'&&!e.repeat&&!e.target.closest?.('input,textarea,[contenteditable=true],dialog[open]')){
         stop(e);debugOn=!debugOn;layoutDebug();
       }
@@ -541,11 +646,11 @@ window.FnsCanvasModules=(()=>{
     window.addEventListener('blur',cancel);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
     if(typeof ResizeObserver==='function')new ResizeObserver(layout).observe(wrap);
     if(typeof MutationObserver==='function')new MutationObserver(layout).observe(board,{attributes:true,attributeFilter:['style']});
-    return Object.freeze({refresh,render,cancel,clear:()=>{cancel();epoch++;activeBoard=null;selected=null;snapshots=[];moduleLinks=[];assets.clear();for(const r of records.values())r.el.remove();records.clear();links.replaceChildren();layout();},
+    return Object.freeze({refresh,render,cancel,clear:()=>{closeApp(false);cancel();epoch++;activeBoard=null;selected=null;snapshots=[];moduleLinks=[];assets.clear();for(const r of records.values())r.el.remove();records.clear();links.replaceChildren();layout();},
       owns:()=>!!owner,closeMenus,layout,
       syncExtensions:()=>{
         cancel();selected=null;
-        for(const [id,r] of records)if(!isEnabled(r.snap.kind)){r.el.remove();records.delete(id);}
+        for(const r of records.values())if(!isEnabled(r.snap.kind))detach(r);
         layout();return queue({op:'snapshot'});
       },flush:()=>tail,setNoteTargets:targets=>{noteTargets=Array.isArray(targets)?targets:[];if(activeBoard)return queue({op:'targets',noteTargets},{persist:true});}});
   }
