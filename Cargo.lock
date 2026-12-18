@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "fns"
-version = "4.0.4"
+version = "4.0.5"
 dependencies = [
  "base64",
  "flate2",

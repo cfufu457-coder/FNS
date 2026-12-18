@@ -16,15 +16,14 @@
     ja:['ボード','ブラウザー','ボードをエクスポート','設定','ボードに描画できます。背景を右クリックすると描画モジュールを追加できます。','キャンバスの準備ができました。','キャンバス']
   };
   const id=k=>document.getElementById(k);
-  function label(node,value,showText=false){
+  function label(node,value){
     if(!node)return;
-    if(showText&&node.textContent!==value)node.textContent=value;
     if(node.getAttribute('aria-label')!==value)node.setAttribute('aria-label',value);
     if(node.title!==value)node.title=value;
   }
   function decorate(){
     const t=words[root.lang]||words.en;
-    for(const [key,i] of [['home',0],['atlasBrowser',1],['atlasBoardBrowser',1],['shareBtn',2]])label(id(key),t[i],true);
+    for(const [key,i] of [['home',0],['atlasBrowser',1],['atlasBoardBrowser',1],['shareBtn',2]])label(id(key),t[i]);
     for(const key of ['themeBtn','themeBtnHub']){
       const b=id(key);if(!b)continue;b.hidden=true;label(b,t[3]);
     }

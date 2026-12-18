@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-xNeiAOZ3J5bA+4GFaZk+w0oIpXuEIAoKGIc1HCXZicw=' 'sha256-tuAQ2kD+2Ir4DYrWVKoavrR3Z6kvvdw3+ARNz3JqSlw=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-xNeiAOZ3J5bA+4GFaZk+w0oIpXuEIAoKGIc1HCXZicw=' 'sha256-8hGRZJpZZpf0hUFMbiR53NAoEqucqRWNu1t2lYWdLtQ=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -2758,29 +2758,15 @@ body.light .fns-canvas-module{--cm-surface:#fcf8ff;--cm-toolbar:#f3ebfb;--cm-edg
 .fns-canvas-module .fns-canvas-raster-message{margin:0;padding:3px 6px;background:var(--cm-toolbar);font-size:10px}
 .fns-canvas-module .fns-canvas-frame-actions button{height:30px}
 
-/* Desktop FNS: boards and drawing share one fully opaque workspace. */
-html.fns-slim-desktop{
-  --slim-bg:var(--fns-design-base,#16181e);--slim-panel:var(--fns-design-panel,#1c1f27);--slim-raised:var(--fns-design-card,#232732);--slim-border:var(--fns-design-border,#373d4a);
-  --slim-ink:var(--fns-design-text,#f5f6f9);--slim-muted:var(--fns-design-muted,#adb6ca);--slim-accent:var(--fns-design-accent,#ffd27e);--slim-on:var(--fns-design-on-accent,#271d0b);
-  --slim-font:var(--fns-design-font,Montserrat,system-ui,sans-serif);
-  --slim-radius:var(--fns-design-radius,13px);
-  color-scheme:var(--fns-design-scheme,dark)!important;background:var(--slim-bg)!important;
+/* Desktop feature gates and compositor safety. Visual styles are the
+ * original Atlas stylesheets from FNS 4.0.0 (eca523c). */
+html.fns-slim-desktop{background-color:var(--fns-design-base,#16181e)!important}
+html.fns-slim-desktop body{isolation:isolate}
+html.fns-slim-desktop body.atlas::after,
+html.fns-slim-desktop body.atlas #bgGrad::after{
+  content:none!important;display:none!important;
 }
-html.fns-slim-desktop body,html.fns-slim-desktop body.atlas{
-  background:var(--slim-bg)!important;color:var(--slim-ink);color-scheme:var(--fns-design-scheme,dark)!important;
-  --at-nav:0px;--at-base:var(--slim-bg);--at-panel:var(--slim-panel);--at-raised:var(--slim-raised);
-  --at-ink:var(--slim-ink);--at-sub:var(--slim-muted);--at-border:var(--slim-border);
-  --at-sun:var(--slim-accent);--at-on:var(--slim-on);
-  --des-base:var(--slim-bg);--des-panel:var(--slim-panel);--des-card:var(--slim-raised);--des-text:var(--slim-ink);
-  --des-border:var(--slim-border);--des-muted:var(--slim-muted);--des-accent:var(--slim-accent);--des-on:var(--slim-on);
-  --des-font:var(--slim-font);--des-scale:var(--fns-design-scale,1);
-}
-html.fns-slim-desktop body::after,html.fns-slim-desktop #bgGrad::after{
-  content:none!important;display:none!important;background:none!important;box-shadow:none!important;
-}
-html.fns-slim-desktop body :is(#bg,.blob,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator){
-  display:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
+html.fns-slim-desktop body :is(#fnsInactiveBlur,#blurOverlay){display:none!important}
 /* Do not remove any actual notes or links from the workspace database. */
 html.fns-slim-desktop body :is(
  #fnsNotes,#noteFocus,#fnsDailyDialog,#fnsPlannerDialog,#fnsQuickNote,
@@ -2791,141 +2777,40 @@ html.fns-slim-desktop body :is(
  #board .note,#board #lines
 ){display:none!important}
 /* Original 4.0 Atlas gradients above a solid in-app backing. */
-html.fns-slim-desktop body :is(#hub,#wrap){
-  color:var(--slim-ink);
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-html.fns-slim-desktop:not([data-fns-design]) body #hub{
-  background:linear-gradient(154deg,#14171ed9 0%,#171a21ef 62%,#15181fe6);
-}
-html.fns-slim-desktop:not([data-fns-design]) body #wrap{
-  background:linear-gradient(142deg,#14171dea,#171b23f5);
-}
-html.fns-slim-desktop[data-fns-design] body :is(#hub,#wrap){background:var(--slim-bg)}
-html.fns-slim-desktop body #hub{left:0!important}
-html.fns-slim-desktop body :is(#toolbar,#wrap){margin-inline-start:0!important}
-html.fns-slim-desktop body :is(#toolbar,#hubTop){
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-html.fns-slim-desktop body:not(.inhub) #toolbar{
-  flex-wrap:wrap;overflow:visible;
-}
-html.fns-slim-desktop body :is(#atlasBrowser,#atlasBoardBrowser,#themeBtn,#themeBtnHub){display:none!important}
-html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){max-width:100%}
-html.fns-slim-desktop body :is(#hubTop,#toolbar) button:not([hidden]):is(:hover,:focus-visible){border-color:var(--slim-accent)}
-html.fns-slim-desktop:not([data-fns-design]) body :is(#board,#hub.fm-map #hubInner){
-  background-image:radial-gradient(#9aaed538 1px,transparent 1.4px);background-size:22px 22px;
-}
-html.fns-slim-desktop body #board::after,html.fns-slim-desktop body #wrap::after{
-  content:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-html.fns-slim-desktop body #hub .bcard:not([hidden]){
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-html.fns-slim-desktop body #toolbar #hint:not(:empty){
-  display:block;position:fixed;bottom:8px;left:8px;z-index:23;pointer-events:none;max-width:min(440px,65vw);
-  margin:0;padding:0;font:500 11px/1.3 var(--slim-font);color:var(--slim-muted);overflow-wrap:anywhere;
-}
-html.fns-slim-desktop body #fnsSketchTools :is(.sketch-tool-row,button[data-sketch=tool]),
-html.fns-slim-desktop body #zoomer,
-html.fns-slim-desktop body #themePanel{
-  background:var(--slim-panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-}
-html.fns-slim-desktop body #fnsSketchTools button[data-sketch=tool]{min-height:36px;border-radius:var(--slim-radius);box-shadow:none}
-html.fns-slim-desktop body #fnsSketchTools .sketch-tool-row{box-shadow:0 6px 12px #08080c55}
-html.fns-slim-desktop body #themePanel{
-  margin:0;max-width:calc(100vw - 20px);color:var(--slim-ink);box-shadow:0 14px 30px #08090dac;
-  border-color:var(--slim-border);border-radius:10px;
-}
+
+html.fns-slim-desktop body :is(#atlasBrowser,#atlasBoardBrowser,#themeBtn,#themeBtnHub,
+ #atlasNavRail,#atlasNavBoards,#atlasRailSettings,#atlasPaperToggle){display:none!important}
 html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus,#fnsThemeLaunch,#fnsWallpaperControls)){
   display:none!important;
 }
-html.fns-slim-desktop body #themePanel .fns-slim-essential{display:flex}
-html.fns-slim-desktop body #fnsSlimTransfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-html.fns-slim-desktop body #fnsSlimTransfer > button{min-width:0;min-height:36px;line-height:1.28;padding:5px;font-size:12px;overflow-wrap:anywhere}
-html.fns-slim-desktop body .fns-slim-panel-note{margin:0;color:var(--slim-muted);font:12px/1.45 system-ui,sans-serif}
-@media (max-width:550px){
-  html.fns-slim-desktop body.atlas:not(.fns-phone):not(.inhub) #toolbar{padding-inline-start:16px}
-  html.fns-slim-desktop body #toolbar #logo{min-width:0}
-  html.fns-slim-desktop body #toolbar #hint:not(:empty){bottom:50px}
-}
+/* Selected in-app media sits above a solid root, never above the OS desktop. */
+html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body.atlas :is(#hub,#wrap){background:transparent!important}
 @media (forced-colors:active){
-  html.fns-slim-desktop{--slim-bg:Canvas;--slim-panel:Canvas;--slim-raised:ButtonFace;--slim-ink:CanvasText;--slim-border:ButtonText;--slim-accent:Highlight}
+  html.fns-slim-desktop{background-color:Canvas!important}
+  html.fns-slim-desktop body.atlas :is(#hub,#wrap){background:Canvas!important}
+  html.fns-slim-desktop #bgGrad{display:none!important}
 }
 
-/* Theme media is composited inside the opaque shell, never into DWM. */
-html.fns-slim-desktop body{isolation:isolate}
-html.fns-slim-desktop body #bgGrad{display:none!important}
-html.fns-slim-desktop:not([data-fns-design]) body #bgGrad{
-  display:block!important;visibility:visible!important;opacity:1!important;transition:none;animation:none;
-  background:radial-gradient(ellipse at 86% 0%,#26314053,transparent 58%),var(--slim-bg);
+/* Only the new inline content needs layout; the drawer and its actions
+   use the original #fnsNavigator, #navPanel and #navItems rules. */
+html.fns-slim-desktop body.atlas:not(.fns-phone) #navPanel{max-width:calc(100vw - 16px)}
+html.fns-slim-desktop #navPanel #themePanel{
+  position:relative;inset:auto;width:auto;margin:0;padding:10px;
+  max-height:none;overflow:visible;
 }
-html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{
-  display:block!important;visibility:visible!important;opacity:1!important;transition:none;animation:none;
-  background-color:var(--fns-preset-base,var(--slim-bg))!important;
+html.fns-slim-desktop #navPanel #themePanel :is(.tp-row,.seg){flex-wrap:wrap}
+html.fns-slim-desktop #fnsSlimTransfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html.fns-slim-desktop #fnsSlimTransfer .btn{
+  min-width:0;padding:6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;
 }
-html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){
-  background:transparent!important;
-}
-html.fns-slim-desktop[data-fns-design] body :is(#board,#hub.fm-map #hubInner){
-  background-image:var(--fns-design-board-pattern,none)!important;
-}
-html.fns-slim-desktop[data-fns-design] body :is(.bcard,#themePanel,#hubTop .btn,#toolbar .btn){
-  border-radius:var(--fns-design-radius,8px);
-}
-html.fns-slim-desktop body #themePanel #fnsThemeLaunch{width:100%;margin-bottom:4px}
-@media (forced-colors:active){
-  html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{display:none!important}
-  html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body :is(#hub,#wrap){background:Canvas!important}
-}
-
-/* A single desktop rail over the workspace. Closed, only the handle hits the mouse. */
-#fnsDesktopSidebar{
-  --sidebar-handle:32px;--sidebar-width:min(296px,calc(100vw - var(--sidebar-handle) - 12px));
-  position:fixed;inset:70px auto 8px 0;width:calc(var(--sidebar-width) + var(--sidebar-handle));z-index:24;pointer-events:none;
-  color:var(--slim-ink);font:500 14px/1.45 var(--slim-font);
-}
-#fnsSidebarHandle{
-  position:absolute;z-index:1;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;
-  min-height:86px;width:var(--sidebar-handle);padding:8px 4px;writing-mode:vertical-rl;
-  border:1px solid var(--slim-border);border-right:0;border-radius:8px 0 0 8px;
-  color:var(--slim-ink);background:var(--slim-panel);font:650 13px/1 var(--slim-font);cursor:pointer;
-}
-#fnsSidebarDrawer{
-  position:absolute;inset:0 auto 0 var(--sidebar-handle);width:var(--sidebar-width);
-  padding:12px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid var(--slim-border);border-radius:0 var(--slim-radius) var(--slim-radius) 0;
-  background:var(--slim-panel);box-shadow:0 12px 44px #05080f60;
-  opacity:0;visibility:hidden;transform:translateX(calc(-100% - var(--sidebar-handle)));pointer-events:none;
-  transition:transform 150ms ease,opacity 150ms ease,visibility 150ms;
-}
-#fnsDesktopSidebar[data-open=true] #fnsSidebarDrawer{visibility:visible;transform:none;opacity:1;pointer-events:auto}
-#fnsDesktopSidebar :is(button,input,select):focus-visible{outline:2px solid var(--slim-accent);outline-offset:2px}
-.fns-sidebar-head,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fns-sidebar-head strong{font-size:16px}
-.fns-sidebar-actions{display:grid;gap:6px;margin-block:12px}
-#fnsDesktopSidebar .btn{min-height:37px;padding:7px 10px;border:1px solid var(--slim-border);border-radius:var(--slim-radius);color:var(--slim-ink);background:var(--slim-raised);box-shadow:none}
-#fnsDesktopSidebar .btn:is(:hover,[aria-expanded=true]){border-color:var(--slim-accent)}
-#fnsDesktopSidebar .fns-sidebar-actions .btn{
-  display:flex;align-items:center;text-align:start;gap:8px;min-height:42px;
-  background:transparent;border-color:transparent;font:600 calc(13px * var(--des-scale,1))/1.25 var(--slim-font);
-}
-#fnsDesktopSidebar .fns-sidebar-actions .btn:hover{background:var(--at-hover);border-color:var(--slim-border)}
-#fnsDesktopSidebar .fns-sidebar-actions .btn[aria-expanded=true]{background:var(--at-soft);color:var(--slim-accent);border-color:var(--slim-accent)}
-
-.fns-sidebar-icon{--fns-icon-size:16px;--fns-icon-gap:0px}
-#fnsDesktopSidebar #themePanel{
-  position:relative;inset:auto;width:auto;max-height:none;overflow:visible;padding:10px;box-shadow:none;
-  border-radius:8px;border-color:var(--slim-border);background:var(--slim-bg)!important;
-}
-#fnsDesktopSidebar #themePanel :is(.tp-row,.seg){flex-wrap:wrap}
-#fnsDesktopSidebar #themePanel #setT{color:var(--slim-ink);background:none}
-#fnsSidebarExtensionPage[hidden]{display:none}
-#fnsSidebarExtensionPage p{color:var(--slim-muted);margin:10px 0}
+#fnsSidebarExtensionPage{padding:0 6px}
+#fnsSidebarExtensionPage p{color:var(--at-sub);margin:7px 0;font:500 13px/1.5 var(--at-font)}
 #fnsSidebarExtensionPage [role=status]:empty{display:none}
-.fns-extension-row{padding:10px 12px;border:1px solid var(--slim-border);border-radius:8px;cursor:pointer;background:var(--slim-raised);margin-block:5px}
-.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0;flex:none}
-@media (prefers-reduced-motion:reduce){#fnsSidebarDrawer{transition:none}}
+.fns-extension-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border:1px solid var(--at-border);border-radius:var(--at-radius);cursor:pointer;background:var(--at-raised);
+}
+.fns-extension-row input{width:20px;height:20px;accent-color:var(--at-sun);margin:0;flex:none}
 
 /* Presentation editing is a separate, local pane; never restyle note HTML. */
 #fnsPresentation[hidden],#fnsSlideConfirm[hidden]{display:none!important}
@@ -6006,17 +5891,17 @@ function closeTheme(restoreFocus=false){
   // A menu that led here may already have collapsed. Use the visible
   // Settings entry point for the current view instead of focusing a hidden button.
   const scene=document.getElementById(state.id?'themeBtn':'themeBtnHub');
-  const target=[opener,scene,document.getElementById('fnsSidebarHandle'),document.getElementById('navToggle')].find(el=>
+  const target=[opener,scene,document.getElementById('navToggle')].find(el=>
     el?.isConnected&&!el.disabled&&!el.closest('[inert]')&&el.getClientRects().length&&
     getComputedStyle(el).visibility==='visible');
   target?.focus({preventScroll:true});
 }
 function toggleTheme(opener=document.activeElement){
-  if(window.fnsWin.desktopSlim&&!['themeBtn','themeBtnHub','fnsSidebarSettings'].includes(opener?.id))return;
+  if(window.fnsWin.desktopSlim&&!['themeBtn','themeBtnHub','navSettings'].includes(opener?.id))return;
   if(themePanel.classList.contains('show')){closeTheme(true);return;}
   themePanel.classList.add('show');
   if(document.body.classList.contains('fns-phone'))return;
-  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings,#fnsSidebarSettings')?opener:null;
+  themeOpener=opener?.matches('#themeBtn,#themeBtnHub,#navSettings,#atlasRailSettings')?opener:null;
   themePanel.scrollTop=0;
   document.getElementById('atlasSettingsClose')?.focus({preventScroll:true});
 }
@@ -10370,8 +10255,8 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   });
 
   function permitted(key){return db?.settings?.[key]!==false;}
-  function pinned(){return visible()&&fine.matches&&db.settings.navPinned===true;}
-  function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
+  function pinned(){return !window.fnsWin.desktopSlim&&visible()&&fine.matches&&db.settings.navPinned===true;}
+  function firstItem(){return navItems.querySelector('button:not([hidden]):not([disabled])');}
   // The edge is only a shortcut. Buttons remain available for keyboard,
   // touch and pen; hovering must never steal a selection from the editor.
   function sidePanel(edge,toggle,sheet,first,isPinned=()=>false,passiveEdge=false){
@@ -10463,7 +10348,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
   }
   function obscured(){
-    return document.querySelector('dialog[open],#nfToolOverflow:not([hidden])')||langPick.classList.contains('show')||themePanel.classList.contains('show')||
+    return document.querySelector('dialog[open],#nfToolOverflow:not([hidden])')||langPick.classList.contains('show')||(!window.fnsWin.desktopSlim&&themePanel.classList.contains('show'))||
       cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
   }
   const main=sidePanel(rail,burger,panel,firstItem,pinned,true);
@@ -10520,10 +10405,11 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     burger.setAttribute('aria-label',L[0]);burger.title=L[0];
     panel.setAttribute('aria-label',L[0]);navHead.textContent=L[0];
     Object.values(targets).forEach(({label},i)=>{label.textContent=L[i+1];});
-    targets.notes.target.hidden=!permitted('showNotes');
-    targets.today.target.hidden=!permitted('showToday');
-    targets.calendar.target.hidden=!permitted('showCalendar');
-    pin.hidden=!fine.matches;pin.textContent=L[currentPin?7:6];pin.setAttribute('aria-pressed',String(currentPin));
+    targets.boards.target.hidden=window.fnsWin.desktopSlim;
+    targets.notes.target.hidden=window.fnsWin.desktopSlim||!permitted('showNotes');
+    targets.today.target.hidden=window.fnsWin.desktopSlim||!permitted('showToday');
+    targets.calendar.target.hidden=window.fnsWin.desktopSlim||!permitted('showCalendar');
+    pin.hidden=window.fnsWin.desktopSlim||!fine.matches;pin.textContent=L[currentPin?7:6];pin.setAttribute('aria-pressed',String(currentPin));
     h.textContent=L[2];sub.textContent=L[8];search.placeholder=L[9];
     search.setAttribute('aria-label',L[9]);more.textContent=L[13];
     prefsTitle.textContent=L[14];autoLabel.textContent=L[19];
@@ -10532,7 +10418,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     }
     if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
     if(route==='notes')renderNotes(true);
-    routeMark();main.sync();setupPaper();
+    routeMark();main.sync();if(!window.fnsWin.desktopSlim)setupPaper();
     if(paper)document.getElementById('atlasPaperToggle').title=T('nfTpl');
   }
 
@@ -10556,7 +10442,12 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     didOpen('boards');
   }
   function open(key,origin=document.activeElement){
-    if(!visible()||!Object.hasOwn(targets,key)||window.fnsWin.desktopSlim&&key!=='boards')return false;
+    if(!visible()||!Object.hasOwn(targets,key))return false;
+    if(window.fnsWin.desktopSlim&&key==='settings'){
+      if(panel.hidden||origin!==targets.settings.target)return false;
+      toggleTheme(origin);return true;
+    }
+    if(window.fnsWin.desktopSlim&&key!=='boards')return false;
     if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
         (key==='calendar'&&!permitted('showCalendar')))return false;
     for (const [id,kind] of [['fnsDailyDialog','today'],['fnsPlannerDialog','calendar']]){
@@ -10645,7 +10536,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['inert']});
   new MutationObserver(()=>{
-    if(themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
+    if(!window.fnsWin.desktopSlim&&themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
   }).observe(themePanel,{attributes:true,attributeFilter:['class']});
   fine.addEventListener('change',sync);
   Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,collapse:main.close,collapsePaper:()=>paper?.close(true),current:()=>route})});
@@ -10966,6 +10857,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 /* Flavour and an optional walkthrough are local and never part of a backup. */
 (() => {
   'use strict';
+  if(window.fnsWin?.desktopSlim)return;
   const DAY = 86400000;
   const variants = 3;
   function civil(date) {
@@ -13887,7 +13779,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
     if(!started)return;
     const opener=document.getElementById(document.body.classList.contains('inhub')?'themeBtnHub':'themeBtn');
     const shown=opener?.getClientRects().length&&getComputedStyle(opener).visibility==='visible';
-    (shown?opener:document.getElementById('fnsSidebarHandle')||document.getElementById('navToggle'))?.focus({preventScroll:true});
+    (shown?opener:document.getElementById('navToggle'))?.focus({preventScroll:true});
   }
   function discard(){if(!ui?.d.open)return false;if(committing)return true;cancelState();closeEditor();return true;}
   window.fnsWin.onBack(discard);
@@ -15866,15 +15758,14 @@ window.FnsCanvasModules=(()=>{
     ja:['ボード','ブラウザー','ボードをエクスポート','設定','ボードに描画できます。背景を右クリックすると描画モジュールを追加できます。','キャンバスの準備ができました。','キャンバス']
   };
   const id=k=>document.getElementById(k);
-  function label(node,value,showText=false){
+  function label(node,value){
     if(!node)return;
-    if(showText&&node.textContent!==value)node.textContent=value;
     if(node.getAttribute('aria-label')!==value)node.setAttribute('aria-label',value);
     if(node.title!==value)node.title=value;
   }
   function decorate(){
     const t=words[root.lang]||words.en;
-    for(const [key,i] of [['home',0],['atlasBrowser',1],['atlasBoardBrowser',1],['shareBtn',2]])label(id(key),t[i],true);
+    for(const [key,i] of [['home',0],['atlasBrowser',1],['atlasBoardBrowser',1],['shareBtn',2]])label(id(key),t[i]);
     for(const key of ['themeBtn','themeBtnHub']){
       const b=id(key);if(!b)continue;b.hidden=true;label(b,t[3]);
     }
@@ -15921,41 +15812,22 @@ window.FnsCanvasModules=(()=>{
   const labels=()=>copy[document.documentElement.lang]||copy.en;
   const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
   function init(){
-    const sidebar=make('aside');sidebar.id='fnsDesktopSidebar';
-    const handle=make('button');handle.type='button';handle.id='fnsSidebarHandle';
-    handle.setAttribute('aria-controls','fnsSidebarDrawer');
-    const drawer=make('div');drawer.id='fnsSidebarDrawer';
-    const header=make('header','fns-sidebar-head'),title=make('strong'),close=make('button','btn');
-    close.type='button';close.id='fnsSidebarClose';header.append(title,close);
-    const actions=make('nav','fns-sidebar-actions'),action=(id,icon)=>{
-      const b=make('button','btn');b.type='button';b.id=id;
-      const glyph=make('span','fns-sidebar-icon');glyph.setAttribute('aria-hidden','true');
-      window.fnsIcons?.set(glyph,icon);b.append(glyph,make('span'));actions.append(b);
-      return b;
-    };
-    const browser=action('fnsSidebarBrowser','browser'),settings=action('fnsSidebarSettings','settings'),
-      extensions=action('fnsSidebarExtensions','grid');
-    const settingsPanel=document.getElementById('themePanel');
-    settings.setAttribute('aria-controls','themePanel');
+    const panel=document.getElementById('navPanel'),items=document.getElementById('navItems');
+    const settings=document.getElementById('navSettings'),settingsPanel=document.getElementById('themePanel');
+    const extensions=make('button');extensions.type='button';extensions.id='fnsSidebarExtensions';
+    const icon=make('span','nav-icon'),title=make('span');icon.setAttribute('aria-hidden','true');
+    window.fnsIcons.set(icon,'grid');extensions.append(icon,title);items.append(extensions);
     const page=make('section');page.id='fnsSidebarExtensionPage';page.hidden=true;
     extensions.setAttribute('aria-controls',page.id);
+    settings.setAttribute('aria-controls',settingsPanel.id);
+    document.getElementById('fnsThemeLaunch')?.setAttribute('aria-controls','fnsThemeDialog');
     const about=make('p'),help=make('p'),list=make('div'),status=make('p');
     status.setAttribute('role','status');list.id='fnsExtensionsList';page.append(about,list,help,status);
-    drawer.append(header,actions,settingsPanel,page);sidebar.append(handle,drawer);document.body.append(sidebar);
-    let kinds=null,reason=3,limitReached=false,loadId=0,pinned=false,hover=false,suppressHover=false,view='';
-    const common=()=>{
-      const lang=document.documentElement.lang;
-      return ({
-        ru:['Меню','Браузер','Настройки'],
-        be:['Меню','Браўзер','Налады'],de:['Menü','Browser','Einstellungen'],
-        fr:['Menu','Navigateur','Réglages'],zh:['菜单','浏览器','设置'],hi:['मेनू','ब्राउज़र','सेटिंग्स'],ja:['メニュー','ブラウザー','設定']
-      })[lang]||['Menu','Browser','Settings'];
-    };
+    panel.append(settingsPanel,page);
+    let kinds=null,reason=3,limitReached=false,loadId=0;
     function updateText(){
-      const t=labels(),names=common();
-      handle.textContent=title.textContent=names[0];drawer.setAttribute('aria-label',names[0]);
-      close.textContent=t[2];about.textContent=t[1];help.textContent=t[6];
-      browser.lastChild.textContent=names[1];settings.lastChild.textContent=names[2];extensions.lastChild.textContent=t[0];
+      const t=labels();
+      title.textContent=t[0];about.textContent=t[1];help.textContent=t[6];
     }
     function paint(){
       const t=labels();updateText();
@@ -15978,23 +15850,13 @@ window.FnsCanvasModules=(()=>{
         row.append(name,toggle);list.append(row);
       }
     }
-    function sync(){
-      const open=pinned||(hover&&!suppressHover);
-      if(!open&&view){
-        view='';loadId++;closeTheme();page.hidden=true;
-      }
-      sidebar.dataset.open=String(open);handle.setAttribute('aria-expanded',String(open));drawer.inert=!open;
-      settings.setAttribute('aria-expanded',String(open&&view==='settings'&&settingsPanel.classList.contains('show')));
-      extensions.setAttribute('aria-expanded',String(open&&view==='extensions'));
-    }
-    function hide(focus=false){
-      if(focus||drawer.contains(document.activeElement))handle.focus({preventScroll:true});
-      pinned=false;suppressHover=true;sync();
+    function hideExtensions(){
+      page.hidden=true;loadId++;extensions.setAttribute('aria-expanded','false');
     }
     async function showExtensions(){
       closeTheme();
-      if(view==='extensions'){view='';page.hidden=true;++loadId;sync();return;}
-      pinned=true;view='extensions';page.hidden=false;sync();
+      if(!page.hidden){hideExtensions();return;}
+      page.hidden=false;extensions.setAttribute('aria-expanded','true');
       const seq=++loadId;kinds=null;reason=3;limitReached=false;paint();
       try{
         const result=await window.fnsWin.canvas({op:'catalog'});
@@ -16005,38 +15867,14 @@ window.FnsCanvasModules=(()=>{
       }catch{if(seq!==loadId)return;reason=4;}
       paint();
     }
-    handle.addEventListener('pointerenter',e=>{
-      if(e.pointerType==='mouse'&&!e.buttons){hover=true;suppressHover=false;sync();}
-    });
-    sidebar.addEventListener('pointerleave',e=>{
-      if(e.pointerType!=='mouse')return;
-      hover=false;suppressHover=false;sync();
-    });
-    handle.addEventListener('click',()=>{
-      if(pinned){hide(true);return;}
-      pinned=true;suppressHover=false;sync();
-      if(!hover)browser.focus({preventScroll:true});
-    });
-    sidebar.addEventListener('click',e=>e.stopPropagation());
-    close.addEventListener('click',()=>hide(true));
-    browser.addEventListener('click',()=>{hide(true);void window.fnsBrowser?.open();});
-    settings.addEventListener('click',()=>{
-      pinned=true;page.hidden=true;++loadId;view='settings';toggleTheme(settings);sync();
-    });
-    extensions.addEventListener('click',()=>void showExtensions());
+    function sync(){
+      if(panel.hidden){closeTheme();hideExtensions();}
+      settings.setAttribute('aria-expanded',String(!panel.hidden&&settingsPanel.classList.contains('show')));
+    }
+    extensions.addEventListener('click',e=>{e.stopPropagation();void showExtensions();});
+    settings.addEventListener('click',()=>hideExtensions());
+    new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});
     new MutationObserver(sync).observe(settingsPanel,{attributes:true,attributeFilter:['class']});
-    document.addEventListener('pointerdown',e=>{
-      if(sidebar.dataset.open==='true'&&!sidebar.contains(e.target)&&!e.target.closest?.('dialog[open],#cpick.show'))hide();
-    },true);
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&sidebar.dataset.open==='true'&&!document.querySelector('dialog[open],#cpick.show')){
-        e.preventDefault();e.stopImmediatePropagation();hide(true);
-      }
-    },true);
-    const modal=new MutationObserver(()=>{
-      if(document.getElementById('fnsThemeDialog')?.open)hide();
-    });
-    modal.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
     new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     paint();sync();
   }

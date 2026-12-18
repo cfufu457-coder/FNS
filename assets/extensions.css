@@ -1,47 +1,20 @@
-/* A single desktop rail over the workspace. Closed, only the handle hits the mouse. */
-#fnsDesktopSidebar{
-  --sidebar-handle:32px;--sidebar-width:min(296px,calc(100vw - var(--sidebar-handle) - 12px));
-  position:fixed;inset:70px auto 8px 0;width:calc(var(--sidebar-width) + var(--sidebar-handle));z-index:24;pointer-events:none;
-  color:var(--slim-ink);font:500 14px/1.45 var(--slim-font);
+/* Only the new inline content needs layout; the drawer and its actions
+   use the original #fnsNavigator, #navPanel and #navItems rules. */
+html.fns-slim-desktop body.atlas:not(.fns-phone) #navPanel{max-width:calc(100vw - 16px)}
+html.fns-slim-desktop #navPanel #themePanel{
+  position:relative;inset:auto;width:auto;margin:0;padding:10px;
+  max-height:none;overflow:visible;
 }
-#fnsSidebarHandle{
-  position:absolute;z-index:1;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;
-  min-height:86px;width:var(--sidebar-handle);padding:8px 4px;writing-mode:vertical-rl;
-  border:1px solid var(--slim-border);border-right:0;border-radius:8px 0 0 8px;
-  color:var(--slim-ink);background:var(--slim-panel);font:650 13px/1 var(--slim-font);cursor:pointer;
+html.fns-slim-desktop #navPanel #themePanel :is(.tp-row,.seg){flex-wrap:wrap}
+html.fns-slim-desktop #fnsSlimTransfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html.fns-slim-desktop #fnsSlimTransfer .btn{
+  min-width:0;padding:6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;
 }
-#fnsSidebarDrawer{
-  position:absolute;inset:0 auto 0 var(--sidebar-handle);width:var(--sidebar-width);
-  padding:12px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid var(--slim-border);border-radius:0 var(--slim-radius) var(--slim-radius) 0;
-  background:var(--slim-panel);box-shadow:0 12px 44px #05080f60;
-  opacity:0;visibility:hidden;transform:translateX(calc(-100% - var(--sidebar-handle)));pointer-events:none;
-  transition:transform 150ms ease,opacity 150ms ease,visibility 150ms;
-}
-#fnsDesktopSidebar[data-open=true] #fnsSidebarDrawer{visibility:visible;transform:none;opacity:1;pointer-events:auto}
-#fnsDesktopSidebar :is(button,input,select):focus-visible{outline:2px solid var(--slim-accent);outline-offset:2px}
-.fns-sidebar-head,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fns-sidebar-head strong{font-size:16px}
-.fns-sidebar-actions{display:grid;gap:6px;margin-block:12px}
-#fnsDesktopSidebar .btn{min-height:37px;padding:7px 10px;border:1px solid var(--slim-border);border-radius:var(--slim-radius);color:var(--slim-ink);background:var(--slim-raised);box-shadow:none}
-#fnsDesktopSidebar .btn:is(:hover,[aria-expanded=true]){border-color:var(--slim-accent)}
-#fnsDesktopSidebar .fns-sidebar-actions .btn{
-  display:flex;align-items:center;text-align:start;gap:8px;min-height:42px;
-  background:transparent;border-color:transparent;font:600 calc(13px * var(--des-scale,1))/1.25 var(--slim-font);
-}
-#fnsDesktopSidebar .fns-sidebar-actions .btn:hover{background:var(--at-hover);border-color:var(--slim-border)}
-#fnsDesktopSidebar .fns-sidebar-actions .btn[aria-expanded=true]{background:var(--at-soft);color:var(--slim-accent);border-color:var(--slim-accent)}
-
-.fns-sidebar-icon{--fns-icon-size:16px;--fns-icon-gap:0px}
-#fnsDesktopSidebar #themePanel{
-  position:relative;inset:auto;width:auto;max-height:none;overflow:visible;padding:10px;box-shadow:none;
-  border-radius:8px;border-color:var(--slim-border);background:var(--slim-bg)!important;
-}
-#fnsDesktopSidebar #themePanel :is(.tp-row,.seg){flex-wrap:wrap}
-#fnsDesktopSidebar #themePanel #setT{color:var(--slim-ink);background:none}
-#fnsSidebarExtensionPage[hidden]{display:none}
-#fnsSidebarExtensionPage p{color:var(--slim-muted);margin:10px 0}
+#fnsSidebarExtensionPage{padding:0 6px}
+#fnsSidebarExtensionPage p{color:var(--at-sub);margin:7px 0;font:500 13px/1.5 var(--at-font)}
 #fnsSidebarExtensionPage [role=status]:empty{display:none}
-.fns-extension-row{padding:10px 12px;border:1px solid var(--slim-border);border-radius:8px;cursor:pointer;background:var(--slim-raised);margin-block:5px}
-.fns-extension-row input{width:20px;height:20px;accent-color:var(--slim-accent);margin:0;flex:none}
-@media (prefers-reduced-motion:reduce){#fnsSidebarDrawer{transition:none}}
+.fns-extension-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 12px;border:1px solid var(--at-border);border-radius:var(--at-radius);cursor:pointer;background:var(--at-raised);
+}
+.fns-extension-row input{width:20px;height:20px;accent-color:var(--at-sun);margin:0;flex:none}

@@ -11,7 +11,7 @@ html[data-fns-material=frosted] body.atlas #bgGrad::after{content:"";position:ab
 </style>
 <body class="atlas"><div id="bgGrad"></div><canvas id="bg"></canvas><div id="blurOverlay"></div>
 <div id="hub"><div id="hubTop"><button id="atlasBrowser">Browser</button><button id="themeBtnHub" hidden>Settings</button></div><div id="atlasBlank"><p>Old note suggestion</p></div><button id="newBoard">New</button><button id="importBtn">Import</button><button id="linkBoards">Legacy edit links</button></div>
-<section id="fnsNavigator"><button id="navNotes">Notes</button><button id="navToday">Today</button></section>
+<section id="fnsNavigator"><button id="navToggle">Menu</button><button id="navNotes" hidden>Notes</button><button id="navToday" hidden>Today</button></section>
 <div id="toolbar"><button id="home">Back</button><button id="atlasBoardBrowser"></button><button id="shareBtn">Share</button><button id="themeBtn" hidden>Settings</button><button id="add">Add note</button><span id="hint">Old note hint</span></div>
 <div id="wrap"><div id="board"><svg id="lines"></svg><div class="note">Preserved legacy note</div></div><div id="fnsSketchTools">Draw</div><div class="fns-canvas-module">Drawing module</div></div>
 <section id="themePanel"><h4 id="setT">Settings</h4><div class="tp-row"><div id="langSeg">Language</div></div><div class="tp-row"><input id="onTopToggle"></div><button id="workspaceExport">Backup</button><button id="workspaceImport">Restore</button><small id="workspaceTransferStatus" hidden></small></section></body>`;
@@ -30,19 +30,19 @@ html[data-fns-material=frosted] body.atlas #bgGrad::after{content:"";position:ab
   for(const platform of ['windows','linux']){
    const p=await mount(platform),q=id=>p.locator('#'+id);
    assert.ok(await p.evaluate(()=>document.documentElement.classList.contains('fns-slim-desktop')));
-   for(const id of ['home','shareBtn','newBoard','importBtn','langSeg','workspaceExport','workspaceImport','fnsSketchTools'])assert.ok(await q(id).isVisible(),id);
-   for(const id of ['atlasBrowser','atlasBoardBrowser','themeBtn','themeBtnHub','fnsNavigator','navNotes','navToday','linkBoards','add','onTopToggle','bg','bgGrad','blurOverlay','lines'])assert.ok(!await q(id).isVisible(),id);
+   for(const id of ['navToggle','home','shareBtn','newBoard','importBtn','langSeg','workspaceExport','workspaceImport','fnsSketchTools'])assert.ok(await q(id).isVisible(),id);
+   for(const id of ['atlasBrowser','atlasBoardBrowser','themeBtn','themeBtnHub','navNotes','navToday','linkBoards','add','onTopToggle','blurOverlay','lines'])assert.ok(!await q(id).isVisible(),id);
    assert.equal(await p.locator('.note').isVisible(),false);assert.equal(await p.locator('.note').textContent(),'Preserved legacy note');
-   assert.equal(await q('atlasBrowser').textContent(),'Браузер');assert.equal(await q('home').textContent(),'Доски');
+   assert.equal(await q('atlasBrowser').getAttribute('aria-label'),'Браузер');assert.equal(await q('home').getAttribute('aria-label'),'Доски');
    assert.match(await q('hint').textContent(),/Правый клик/);
    assert.equal(await q('fnsSlimTransfer').locator('button').count(),2);
    assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(22, 24, 30)');
-   assert.match(await q('wrap').evaluate(n=>getComputedStyle(n).backgroundImage),/^linear-gradient/);
+   assert.equal(await q('wrap').evaluate(n=>getComputedStyle(n).isolation),'auto');
    assert.equal(await q('bgGrad').evaluate(n=>getComputedStyle(n,'::after').content),'none');
    assert.equal(await p.evaluate(()=>getComputedStyle(document.body,'::after').content),'none');
-   assert.equal(await q('wrap').evaluate(n=>getComputedStyle(n).backdropFilter),'none');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.body).isolation),'isolate');
    await p.evaluate(()=>{document.documentElement.lang='en';document.getElementById('home').textContent='Legacy';});
-   await p.waitForFunction(()=>document.getElementById('home').textContent==='Boards');
+   await p.waitForFunction(()=>document.getElementById('home').getAttribute('aria-label')==='Boards');
    await p.setViewportSize({width:320,height:660});assert.equal(await q('atlasBoardBrowser').isVisible(),false);assert.ok(await p.locator('.fns-canvas-module').isVisible());
    await p.close();
   }

@@ -1,6 +1,7 @@
 /* Flavour and an optional walkthrough are local and never part of a backup. */
 (() => {
   'use strict';
+  if(window.fnsWin?.desktopSlim)return;
   const DAY = 86400000;
   const variants = 3;
   function civil(date) {

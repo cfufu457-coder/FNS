@@ -12,41 +12,22 @@
   const labels=()=>copy[document.documentElement.lang]||copy.en;
   const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
   function init(){
-    const sidebar=make('aside');sidebar.id='fnsDesktopSidebar';
-    const handle=make('button');handle.type='button';handle.id='fnsSidebarHandle';
-    handle.setAttribute('aria-controls','fnsSidebarDrawer');
-    const drawer=make('div');drawer.id='fnsSidebarDrawer';
-    const header=make('header','fns-sidebar-head'),title=make('strong'),close=make('button','btn');
-    close.type='button';close.id='fnsSidebarClose';header.append(title,close);
-    const actions=make('nav','fns-sidebar-actions'),action=(id,icon)=>{
-      const b=make('button','btn');b.type='button';b.id=id;
-      const glyph=make('span','fns-sidebar-icon');glyph.setAttribute('aria-hidden','true');
-      window.fnsIcons?.set(glyph,icon);b.append(glyph,make('span'));actions.append(b);
-      return b;
-    };
-    const browser=action('fnsSidebarBrowser','browser'),settings=action('fnsSidebarSettings','settings'),
-      extensions=action('fnsSidebarExtensions','grid');
-    const settingsPanel=document.getElementById('themePanel');
-    settings.setAttribute('aria-controls','themePanel');
+    const panel=document.getElementById('navPanel'),items=document.getElementById('navItems');
+    const settings=document.getElementById('navSettings'),settingsPanel=document.getElementById('themePanel');
+    const extensions=make('button');extensions.type='button';extensions.id='fnsSidebarExtensions';
+    const icon=make('span','nav-icon'),title=make('span');icon.setAttribute('aria-hidden','true');
+    window.fnsIcons.set(icon,'grid');extensions.append(icon,title);items.append(extensions);
     const page=make('section');page.id='fnsSidebarExtensionPage';page.hidden=true;
     extensions.setAttribute('aria-controls',page.id);
+    settings.setAttribute('aria-controls',settingsPanel.id);
+    document.getElementById('fnsThemeLaunch')?.setAttribute('aria-controls','fnsThemeDialog');
     const about=make('p'),help=make('p'),list=make('div'),status=make('p');
     status.setAttribute('role','status');list.id='fnsExtensionsList';page.append(about,list,help,status);
-    drawer.append(header,actions,settingsPanel,page);sidebar.append(handle,drawer);document.body.append(sidebar);
-    let kinds=null,reason=3,limitReached=false,loadId=0,pinned=false,hover=false,suppressHover=false,view='';
-    const common=()=>{
-      const lang=document.documentElement.lang;
-      return ({
-        ru:['Меню','Браузер','Настройки'],
-        be:['Меню','Браўзер','Налады'],de:['Menü','Browser','Einstellungen'],
-        fr:['Menu','Navigateur','Réglages'],zh:['菜单','浏览器','设置'],hi:['मेनू','ब्राउज़र','सेटिंग्स'],ja:['メニュー','ブラウザー','設定']
-      })[lang]||['Menu','Browser','Settings'];
-    };
+    panel.append(settingsPanel,page);
+    let kinds=null,reason=3,limitReached=false,loadId=0;
     function updateText(){
-      const t=labels(),names=common();
-      handle.textContent=title.textContent=names[0];drawer.setAttribute('aria-label',names[0]);
-      close.textContent=t[2];about.textContent=t[1];help.textContent=t[6];
-      browser.lastChild.textContent=names[1];settings.lastChild.textContent=names[2];extensions.lastChild.textContent=t[0];
+      const t=labels();
+      title.textContent=t[0];about.textContent=t[1];help.textContent=t[6];
     }
     function paint(){
       const t=labels();updateText();
@@ -69,23 +50,13 @@
         row.append(name,toggle);list.append(row);
       }
     }
-    function sync(){
-      const open=pinned||(hover&&!suppressHover);
-      if(!open&&view){
-        view='';loadId++;closeTheme();page.hidden=true;
-      }
-      sidebar.dataset.open=String(open);handle.setAttribute('aria-expanded',String(open));drawer.inert=!open;
-      settings.setAttribute('aria-expanded',String(open&&view==='settings'&&settingsPanel.classList.contains('show')));
-      extensions.setAttribute('aria-expanded',String(open&&view==='extensions'));
-    }
-    function hide(focus=false){
-      if(focus||drawer.contains(document.activeElement))handle.focus({preventScroll:true});
-      pinned=false;suppressHover=true;sync();
+    function hideExtensions(){
+      page.hidden=true;loadId++;extensions.setAttribute('aria-expanded','false');
     }
     async function showExtensions(){
       closeTheme();
-      if(view==='extensions'){view='';page.hidden=true;++loadId;sync();return;}
-      pinned=true;view='extensions';page.hidden=false;sync();
+      if(!page.hidden){hideExtensions();return;}
+      page.hidden=false;extensions.setAttribute('aria-expanded','true');
       const seq=++loadId;kinds=null;reason=3;limitReached=false;paint();
       try{
         const result=await window.fnsWin.canvas({op:'catalog'});
@@ -96,38 +67,14 @@
       }catch{if(seq!==loadId)return;reason=4;}
       paint();
     }
-    handle.addEventListener('pointerenter',e=>{
-      if(e.pointerType==='mouse'&&!e.buttons){hover=true;suppressHover=false;sync();}
-    });
-    sidebar.addEventListener('pointerleave',e=>{
-      if(e.pointerType!=='mouse')return;
-      hover=false;suppressHover=false;sync();
-    });
-    handle.addEventListener('click',()=>{
-      if(pinned){hide(true);return;}
-      pinned=true;suppressHover=false;sync();
-      if(!hover)browser.focus({preventScroll:true});
-    });
-    sidebar.addEventListener('click',e=>e.stopPropagation());
-    close.addEventListener('click',()=>hide(true));
-    browser.addEventListener('click',()=>{hide(true);void window.fnsBrowser?.open();});
-    settings.addEventListener('click',()=>{
-      pinned=true;page.hidden=true;++loadId;view='settings';toggleTheme(settings);sync();
-    });
-    extensions.addEventListener('click',()=>void showExtensions());
+    function sync(){
+      if(panel.hidden){closeTheme();hideExtensions();}
+      settings.setAttribute('aria-expanded',String(!panel.hidden&&settingsPanel.classList.contains('show')));
+    }
+    extensions.addEventListener('click',e=>{e.stopPropagation();void showExtensions();});
+    settings.addEventListener('click',()=>hideExtensions());
+    new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});
     new MutationObserver(sync).observe(settingsPanel,{attributes:true,attributeFilter:['class']});
-    document.addEventListener('pointerdown',e=>{
-      if(sidebar.dataset.open==='true'&&!sidebar.contains(e.target)&&!e.target.closest?.('dialog[open],#cpick.show'))hide();
-    },true);
-    document.addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&sidebar.dataset.open==='true'&&!document.querySelector('dialog[open],#cpick.show')){
-        e.preventDefault();e.stopImmediatePropagation();hide(true);
-      }
-    },true);
-    const modal=new MutationObserver(()=>{
-      if(document.getElementById('fnsThemeDialog')?.open)hide();
-    });
-    modal.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
     new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     paint();sync();
   }

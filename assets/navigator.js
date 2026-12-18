@@ -106,8 +106,8 @@
   });
 
   function permitted(key){return db?.settings?.[key]!==false;}
-  function pinned(){return visible()&&fine.matches&&db.settings.navPinned===true;}
-  function firstItem(){return Object.values(targets).map(x=>x.target).find(x=>!x.hidden);}
+  function pinned(){return !window.fnsWin.desktopSlim&&visible()&&fine.matches&&db.settings.navPinned===true;}
+  function firstItem(){return navItems.querySelector('button:not([hidden]):not([disabled])');}
   // The edge is only a shortcut. Buttons remain available for keyboard,
   // touch and pen; hovering must never steal a selection from the editor.
   function sidePanel(edge,toggle,sheet,first,isPinned=()=>false,passiveEdge=false){
@@ -199,7 +199,7 @@
     return {close,sync(){if(isPinned()||mode==='pinned')show(null);}};
   }
   function obscured(){
-    return document.querySelector('dialog[open],#nfToolOverflow:not([hidden])')||langPick.classList.contains('show')||themePanel.classList.contains('show')||
+    return document.querySelector('dialog[open],#nfToolOverflow:not([hidden])')||langPick.classList.contains('show')||(!window.fnsWin.desktopSlim&&themePanel.classList.contains('show'))||
       cpick.classList.contains('show')||guide.classList.contains('show')||trainAskEl.classList.contains('show');
   }
   const main=sidePanel(rail,burger,panel,firstItem,pinned,true);
@@ -256,10 +256,11 @@
     burger.setAttribute('aria-label',L[0]);burger.title=L[0];
     panel.setAttribute('aria-label',L[0]);navHead.textContent=L[0];
     Object.values(targets).forEach(({label},i)=>{label.textContent=L[i+1];});
-    targets.notes.target.hidden=!permitted('showNotes');
-    targets.today.target.hidden=!permitted('showToday');
-    targets.calendar.target.hidden=!permitted('showCalendar');
-    pin.hidden=!fine.matches;pin.textContent=L[currentPin?7:6];pin.setAttribute('aria-pressed',String(currentPin));
+    targets.boards.target.hidden=window.fnsWin.desktopSlim;
+    targets.notes.target.hidden=window.fnsWin.desktopSlim||!permitted('showNotes');
+    targets.today.target.hidden=window.fnsWin.desktopSlim||!permitted('showToday');
+    targets.calendar.target.hidden=window.fnsWin.desktopSlim||!permitted('showCalendar');
+    pin.hidden=window.fnsWin.desktopSlim||!fine.matches;pin.textContent=L[currentPin?7:6];pin.setAttribute('aria-pressed',String(currentPin));
     h.textContent=L[2];sub.textContent=L[8];search.placeholder=L[9];
     search.setAttribute('aria-label',L[9]);more.textContent=L[13];
     prefsTitle.textContent=L[14];autoLabel.textContent=L[19];
@@ -268,7 +269,7 @@
     }
     if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
     if(route==='notes')renderNotes(true);
-    routeMark();main.sync();setupPaper();
+    routeMark();main.sync();if(!window.fnsWin.desktopSlim)setupPaper();
     if(paper)document.getElementById('atlasPaperToggle').title=T('nfTpl');
   }
 
@@ -292,7 +293,12 @@
     didOpen('boards');
   }
   function open(key,origin=document.activeElement){
-    if(!visible()||!Object.hasOwn(targets,key)||window.fnsWin.desktopSlim&&key!=='boards')return false;
+    if(!visible()||!Object.hasOwn(targets,key))return false;
+    if(window.fnsWin.desktopSlim&&key==='settings'){
+      if(panel.hidden||origin!==targets.settings.target)return false;
+      toggleTheme(origin);return true;
+    }
+    if(window.fnsWin.desktopSlim&&key!=='boards')return false;
     if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
         (key==='calendar'&&!permitted('showCalendar')))return false;
     for (const [id,kind] of [['fnsDailyDialog','today'],['fnsPlannerDialog','calendar']]){
@@ -381,7 +387,7 @@
   new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['inert']});
   new MutationObserver(()=>{
-    if(themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
+    if(!window.fnsWin.desktopSlim&&themePanel.classList.contains('show')){autostartLoaded=false;void loadAutostart();}
   }).observe(themePanel,{attributes:true,attributeFilter:['class']});
   fine.addEventListener('change',sync);
   Object.defineProperty(window,'fnsNavigator',{value:Object.freeze({open,sync,collapse:main.close,collapsePaper:()=>paper?.close(true),current:()=>route})});
