@@ -3,6 +3,10 @@
 #![allow(dead_code)]
 #[path = "../src/bridge.rs"]
 mod bridge;
+#[path = "../src/canvas/mod.rs"]
+mod canvas;
+#[path = "../src/modules/mod.rs"]
+mod modules;
 #[path = "../src/desktop_window.rs"]
 mod desktop_window;
 #[path = "../src/exports.rs"]

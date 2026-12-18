@@ -52,7 +52,7 @@
   const isTouch=e=>e.pointerType==='touch'||e.pointerType==='pen';
 
   wrap.addEventListener('pointerdown',e=>{
-    if(!isTouch(e)||e.target.closest('#phoneBlank,#fnsSketchTools'))return;
+    if(!isTouch(e)||window.fnsCanvasModules?.owns()||e.target.closest('#phoneBlank,#fnsSketchTools,.fns-canvas-module,.fns-canvas-popup'))return;
     points.set(e.pointerId,position(e));
     if(points.size===1&&!multi){
       // Remember the first contact for pinch, but a drawing gesture must

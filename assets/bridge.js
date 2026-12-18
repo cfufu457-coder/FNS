@@ -124,6 +124,8 @@
       speak,
       cancelSpeech,
       onBack: fn => on('back', fn),
+      canvas: data => ['windows','linux'].includes(platform)
+        ? post('canvas', data) : Promise.reject(new Error('Модульные окна доступны в настольном FNS')),
       load: () => post('load'),
       save: data => post('save', data),
       syncReminders: items => post('syncReminders', items),

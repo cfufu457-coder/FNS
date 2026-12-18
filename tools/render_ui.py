@@ -25,7 +25,7 @@ FEATURES = (
     "mobile-shell.css",
     "mobile-shell.js",
     "browser-notes.js", "mobile-utility.css", "mobile-utility.js",
-    "theme-core.js", "design.js", "design.css", "wallpaper.js", "wallpaper.css", "redesign-planner.css", "abr-codec.js", "stamp-tools.js", "sketch.js", "sketch.css", "presentation.js", "presentation-view.js", "presentation.css", "redesign.css", "redesign.js", "note-mode.css", "note-mode.js", "note-draw.css", "note-draw.js", "note-effects.js", "note-effects-ui.js",
+    "theme-core.js", "design.js", "design.css", "wallpaper.js", "wallpaper.css", "redesign-planner.css", "abr-codec.js", "stamp-tools.js", "sketch.js", "sketch.css", "presentation.js", "presentation-view.js", "presentation.css", "redesign.css", "redesign.js", "note-mode.css", "note-mode.js", "note-draw.css", "note-draw.js", "note-effects.js", "note-effects-ui.js", "canvas_modules.js", "canvas_modules.css",
 )
 
 

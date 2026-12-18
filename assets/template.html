@@ -279,6 +279,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:icons.css -->
 <!-- include:redesign-planner.css -->
 <!-- include:sketch.css -->
+<!-- include:canvas_modules.css -->
 <!-- include:presentation.css -->
 <!-- include:redesign.css -->
 <!-- include:note-mode.css -->
@@ -583,7 +584,9 @@ function save(paperChanged=false){
   // not reserve a new revision or report a conflict merely for viewing.
   if(!state.id||(!FNS_NATIVE&&!dirty&&!snapshotNeeded&&!paperChanged))return;
   const b=db.boards.find(x=>x.id===state.id);
-  if(b){b.name=state.name;b.notes=state.notes;b.links=state.links;if(dirty){b.updated=Date.now();dirty=false;}}
+  if(b){b.name=state.name;b.notes=state.notes;b.links=state.links;
+    if(Array.isArray(b.moduleLinks)){const ids=new Set([...state.notes,...(b.modules||[])].map(v=>v.id));b.moduleLinks=b.moduleLinks.filter(l=>ids.has(l.to.module_id)&&ids.has(l.from.module_id));}
+    if(dirty){b.updated=Date.now();dirty=false;}}
   persistDb();
 }
 const get=id=>state.notes.find(n=>n.id===id);
@@ -833,23 +836,97 @@ function withFade(action,tip){
    практически неограниченно для обычного использования, без стены сверху/слева. */
 const BOARD_CENTER=8000;
 let zoom=1,panX=60,panY=60,panDrag=null;
-function fitBoard(){if(!state.id)return;let mw=Math.max(BOARD_CENTER*2+4000,wrap.clientWidth/zoom+200),mh=Math.max(BOARD_CENTER*2+4000,wrap.clientHeight/zoom+200);for(const n of state.notes){ensureImgs(n);const nw=n.w||240,nh=n.h||elNoteH(n);mw=Math.max(mw,n.x+nw+280);mh=Math.max(mh,n.y+nh+280);}board.style.width=mw+'px';board.style.height=mh+'px';svg.setAttribute('width',mw);svg.setAttribute('height',mh);}
+let canvasModulesController=null;
+let canvasTargetsKey='';
+function canvasTargets(){
+  return state.notes.map(n=>({id:n.id,kind:n.editorMode==='presentation'?'slide-image':'note-image'}));
+}
+function updateCanvasTargets(){
+  const target=canvasTargets(),signature=JSON.stringify(target);
+  if(!canvasModulesController||signature===canvasTargetsKey)return;
+  canvasTargetsKey=signature;
+  canvasModulesController.setNoteTargets?.(target);
+}
+function moduleViewportPosition(x,y){const [bx,by]=toBoard({clientX:x,clientY:y});return {x:bx,y:by};}
+function canvasBoardSnapshot(b){return {
+  modules:b.modules||[],moduleLinks:b.moduleLinks||[],assets:b.moduleAssets||{},noteTargets:canvasTargets()
+};}
+async function putCanvasOutput(b,item){
+  if(!window.fnsClean.image(item.png))return;
+  const note=b.notes.find(n=>n.id===item.id);
+  if(!note)return;
+  const outputId=('out_'+String(item.asset_id)).slice(0,128);
+  if(item.kind==='slide-image'&&note.editorMode==='presentation'){
+    const original=Array.isArray(note.slides)?note.slides:[];
+    const used=original.reduce((n,row)=>n+(row.image?.length||0),0);
+    if(original.length>=40||used>=1_970_000)throw Error('Достигнут лимит слайдов или картинок.');
+    const image=new Image();image.src=item.png;await image.decode();
+    if(!b.notes.includes(note))return;
+    const c=document.createElement('canvas'),k=Math.min(1,768/Math.max(image.naturalWidth,image.naturalHeight));
+    c.width=Math.max(1,Math.round(image.naturalWidth*k));c.height=Math.max(1,Math.round(image.naturalHeight*k));
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(image,0,0,c.width,c.height);
+    let src=c.toDataURL('image/jpeg',.74);if(src.length>Math.min(190000,2_000_000-used))src=c.toDataURL('image/jpeg',.5);
+    c.width=c.height=1;
+    if(src.length>Math.min(190000,2_000_000-used)||!src.startsWith('data:image/jpeg;base64,'))throw Error('Рисунок превышает лимит слайда.');
+    note.slides=[...original,{title:'Рисунок с холста',body:'',layout:'image-right',image:src}];
+  }else if(item.kind==='note-image'&&note.editorMode!=='presentation'){
+    if((note.html||'').includes('data-id="'+outputId+'"'))return;
+    note.html=(note.html||'')+imgFigHtml({id:outputId,src:item.png,w:220});
+  }else return;
+  note.updated=Date.now();
+}
+async function commitCanvasBoard(payload){
+  const b=db?.boards.find(x=>x.id===payload.boardId);
+  if(!b)return;
+  if(payload.committed===false)return;
+  const assets={...(b.moduleAssets||{}),...(payload.assets||{})};
+  const keep=new Set(payload.assetIds||Object.keys(assets));
+  for(const key of Object.keys(assets))if(!keep.has(key))delete assets[key];
+  if(payload.modules?.length||payload.moduleLinks?.length||Object.keys(assets).length){
+    b.modules=payload.modules||[];b.moduleLinks=payload.moduleLinks||[];b.moduleAssets=assets;
+  }else{delete b.modules;delete b.moduleLinks;delete b.moduleAssets;}
+  b.updated=Date.now();persistDb();
+  for(const item of payload.noteOutputs||[]){
+    try{await putCanvasOutput(b,item);}catch(e){hint.textContent=String(e.message||e);}
+  }
+  if(payload.noteOutputs?.length){
+    if(state.id===b.id&&!focusNote)render();
+    persistDb();
+  }
+  if(state.id===b.id)fitBoard();
+}
+function mountCanvasModules(){
+  if(!FNS_NATIVE||!['windows','linux'].includes(window.fnsWin.platform))return;
+  canvasModulesController=window.FnsCanvasModules?.mount({wrap,board,toBoard:moduleViewportPosition,
+    getBoardId:()=>state.id,getCamera:()=>({pan:{x:panX,y:panY},zoom}),getNoteTargets:canvasTargets,
+    getExternalOwner:()=>!!(panDrag||drag),
+    invoke:(_command,data)=>window.fnsWin.canvas(data),onCommit:commitCanvasBoard,
+    onError:e=>{hint.textContent=String(e?.message||e).slice(0,220);}});
+  window.fnsCanvasModules=canvasModulesController;
+}
+function enterCanvasModules(b){
+  if(!canvasModulesController)mountCanvasModules();
+  canvasTargetsKey=JSON.stringify(canvasTargets());
+  canvasModulesController?.refresh(canvasBoardSnapshot(b));
+}
+function fitBoard(){if(!state.id)return;let mw=Math.max(BOARD_CENTER*2+4000,wrap.clientWidth/zoom+200),mh=Math.max(BOARD_CENTER*2+4000,wrap.clientHeight/zoom+200);for(const n of state.notes){ensureImgs(n);const nw=n.w||240,nh=n.h||elNoteH(n);mw=Math.max(mw,n.x+nw+280);mh=Math.max(mh,n.y+nh+280);}for(const w of db.boards.find(b=>b.id===state.id)?.modules||[]){mw=Math.max(mw,w.pos.x+w.size.x+280);mh=Math.max(mh,w.pos.y+w.size.y+280);}board.style.width=mw+'px';board.style.height=mh+'px';svg.setAttribute('width',mw);svg.setAttribute('height',mh);}
 function elNoteH(n){if(n.h)return n.h;return 120;}
 function ensureImgs(n){if(n.imgs)return;if(n.img){n.imgs=[{id:'img0',src:n.img,x:8,y:0,w:Math.min(200,n.w||240)-16}];delete n.img;}else n.imgs=[];}
-function applyView(){board.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;zoomPct.textContent=Math.round(zoom*100)+'%';}
+function applyView(){board.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;zoomPct.textContent=Math.round(zoom*100)+'%';canvasModulesController?.layout?.();}
 function toBoard(e){const r=wrap.getBoundingClientRect();return[(e.clientX-r.left-panX)/zoom,(e.clientY-r.top-panY)/zoom];}
 function setZoomAt(nz,cx,cy){nz=Math.min(2.5,Math.max(.01,nz));const bx=(cx-panX)/zoom,by=(cy-panY)/zoom;zoom=nz;panX=cx-bx*zoom;panY=cy-by*zoom;applyView();}
 function zoomCenter(f){setZoomAt(zoom*f,wrap.clientWidth/2,wrap.clientHeight/2);}
 function centerOn(x,y,z){zoom=z;panX=wrap.clientWidth/2-x*zoom;panY=wrap.clientHeight/2-y*zoom;applyView();}
 function centerOnBoardCenter(){zoom=1;panX=wrap.clientWidth/2-BOARD_CENTER*zoom;panY=wrap.clientHeight/2-BOARD_CENTER*zoom;applyView();}
 function goFirst(){const n=state.notes[0];if(n)centerOn(n.x+(n.w||240)/2,n.y+70,1);else{
+  const first=db.boards.find(b=>b.id===state.id)?.modules?.[0];if(first){centerOn(first.pos.x+first.size.x/2,first.pos.y+first.size.y/2,1);return;}
   const r=window.fnsSketch?.bounds(window.fnsSketch.current());
   if(r)centerOn((r.x+r.r)/2,(r.y+r.b)/2,1);else centerOnBoardCenter();
 }}
 /* Колесо мыши всегда зумит к позиции курсора — как на картах (Google Maps и т.п.).
    Двигать поле — тяни фон мышью (см. pointerdown ниже). */
-wrap.addEventListener('wheel',e=>{e.preventDefault();const r=wrap.getBoundingClientRect();setZoomAt(zoom*(e.deltaY<0?1.09:1/1.09),e.clientX-r.left,e.clientY-r.top);},{passive:false});
-wrap.addEventListener('pointerdown',e=>{if(e.button===1){e.preventDefault();}else if(e.button!==0||e.target.closest('.note'))return;panDrag={sx:e.clientX,sy:e.clientY,px:panX,py:panY};wrap.style.cursor='grabbing';try{wrap.setPointerCapture(e.pointerId);}catch(_){}});
+wrap.addEventListener('wheel',e=>{if(canvasModulesController?.owns()||e.target.closest?.('.fns-canvas-module,.fns-canvas-popup'))return;e.preventDefault();const r=wrap.getBoundingClientRect();setZoomAt(zoom*(e.deltaY<0?1.09:1/1.09),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+wrap.addEventListener('pointerdown',e=>{if(canvasModulesController?.owns()||e.target.closest?.('.fns-canvas-module,.fns-canvas-popup'))return;if(e.button===1){e.preventDefault();}else if(e.button!==0||e.target.closest('.note'))return;panDrag={sx:e.clientX,sy:e.clientY,px:panX,py:panY};wrap.style.cursor='grabbing';try{wrap.setPointerCapture(e.pointerId);}catch(_){}});
 window.addEventListener('pointermove',e=>{if(!panDrag)return;panX=panDrag.px+e.clientX-panDrag.sx;panY=panDrag.py+e.clientY-panDrag.sy;applyView();});
 window.addEventListener('pointerup',()=>{panDrag=null;wrap.style.cursor='';});
 window.addEventListener('pointercancel',()=>{panDrag=null;wrap.style.cursor='';});
@@ -1038,18 +1115,18 @@ addEventListener('resize',()=>{if(!db)return;if(hub.style.display!=='none'){fitH
 <!-- include:interchange.js -->
 
 function clearBoardModes(){
-  cancelBoardMove();linkFrom=null;linkMode=false;panDrag=null;
+  canvasModulesController?.cancel();canvasModulesController?.closeMenus?.();cancelBoardMove();linkFrom=null;linkMode=false;panDrag=null;
   linkBtn.classList.remove('active');board.classList.remove('linkmode');
   hint.textContent=T('hint');
   wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');
   hubLinkMode=false;hubSel=null;hubLinkBtn.classList.remove('active');hubCards.classList.remove('linking');
   hubHint.textContent=T('hubHint');
 }
-function enterBoard(b){clearBoardModes();state={id:b.id,name:b.name,notes:b.notes,links:b.links};logo.textContent=state.name||T('fb');searchInput.value='';hub.style.display='none';document.body.classList.remove('inhub');render();applyView();goFirst();}
+function enterBoard(b){clearBoardModes();state={id:b.id,name:b.name,notes:b.notes,links:b.links};logo.textContent=state.name||T('fb');searchInput.value='';hub.style.display='none';document.body.classList.remove('inhub');render();applyView();goFirst();enterCanvasModules(b);}
 function openBoard(id){const b=db.boards.find(x=>x.id===id);if(!b)return;withFade(()=>enterBoard(b),pickTip());}
 function goHome(){save();withFade(()=>{
   const previous=state.id;
-  clearBoardModes();state={id:null,name:'',notes:[],links:[]};dirty=false;
+  clearBoardModes();state={id:null,name:'',notes:[],links:[]};canvasTargetsKey='';canvasModulesController?.clear?.();dirty=false;
   searchInput.value='';board.querySelectorAll('.note').forEach(el=>el.remove());svg.replaceChildren();threadViews.delete(svg);
   hub.style.display='flex';document.body.classList.add('inhub');renderHub();
   const b=db.boards.find(b=>b.id===previous);
@@ -1758,7 +1835,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
   },pos);
  });
  return el;}
-function render(){cancelBoardMove();board.querySelectorAll('.note').forEach(e=>e.remove());for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();}
+function render(){cancelBoardMove();board.querySelectorAll('.note').forEach(e=>e.remove());for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();updateCanvasTargets();canvasModulesController?.layout?.();}
 function addNote(x,y){const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults()};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
 wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
 // The Add button should never bury the previous note under the new one.
@@ -1884,6 +1961,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:abr-codec.js -->
 <!-- include:stamp-tools.js -->
 <!-- include:sketch.js -->
+<!-- include:canvas_modules.js -->
 <!-- include:presentation.js -->
 <!-- include:redesign.js -->
 <!-- include:note-mode.js -->

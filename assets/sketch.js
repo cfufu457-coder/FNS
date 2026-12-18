@@ -686,7 +686,7 @@
     return test.some((x,i)=>i>0&&crosses(test[i-1],x,p,q,eps));
   }
   function at(arr,p){for(let i=arr.length-1;i>=0;i--)if((arr[i].layer??0)===layerId&&near(arr[i],p))return i;return -1;}
-  function ignore(e){return dock.contains(e.target)||!wrap.contains(e.target)||!activeBoard||active==='hand'||focusNote;}
+  function ignore(e){return e.target.closest?.(".fns-canvas-module,.fns-canvas-popup")||window.fnsCanvasModules?.owns()||dock.contains(e.target)||!wrap.contains(e.target)||!activeBoard||active==='hand'||focusNote;}
   function take(e){e.preventDefault();e.stopImmediatePropagation();}
   function start(e){
     if(ignore(e)||e.button!==0)return;
@@ -825,6 +825,7 @@
   }
   window.fnsWin.onBack(dismiss);
   document.addEventListener('keydown',e=>{
+    if(window.fnsCanvasModules?.owns()||e.target.closest?.('.fns-canvas-module,.fns-canvas-popup'))return;
     if(!activeBoard||focusNote||e.isComposing||e.target.closest?.('input,textarea,select,[contenteditable=true],dialog[open]')||
        document.querySelector('dialog[open],#themePanel.show,#cpick.show'))return;
     if(e.key==='Escape'){if(dismiss()){e.preventDefault();e.stopImmediatePropagation();}return;}

@@ -256,6 +256,8 @@ if (FNS_NATIVE) {
     document.body.inert = true;
     try {
       // Imports and image decoding can complete during a window-close request.
+      window.fnsCanvasModules?.cancel?.();
+      await window.fnsCanvasModules?.flush?.();
       while (pendingJobs.size) await Promise.allSettled([...pendingJobs]);
       await flushDb();
       await window.fnsWin.close();

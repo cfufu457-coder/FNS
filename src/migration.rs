@@ -27,10 +27,14 @@ const WORKSPACE_V2: u64 = 2;
 const WORKSPACE_V3: u64 = 3;
 const WORKSPACE_V4: u64 = 4;
 const WORKSPACE_V5: u64 = 5;
+const WORKSPACE_V6: u64 = 6;
 const BOARD_FORMAT: &str = "fns-board";
 const BOARD_V2: u64 = 2;
 const BOARD_V3: u64 = 3;
 const BOARD_V4: u64 = 4;
+const BOARD_V5: u64 = 5;
+#[path = "canvas_data.rs"]
+mod canvas_data;
 #[path = "daily_transfer.rs"]
 mod daily;
 #[path = "slide_image.rs"]
@@ -366,6 +370,9 @@ pub(super) fn note_needs_slide_transfer(note: &Value) -> bool {
     })
 }
 
+fn workspace_has_canvas(value:&Value)->bool {
+    value["boards"].as_array().is_some_and(|rows|rows.iter().any(canvas_data::present))
+}
 fn board_needs_slide_transfer(board: &Value) -> bool {
     board["notes"]
         .as_array()
@@ -434,20 +441,23 @@ pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
         || value["format"].as_str() != Some(WORKSPACE_FORMAT)
         || !matches!(
             version,
-            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4 | WORKSPACE_V5)
+            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4 | WORKSPACE_V5 | WORKSPACE_V6)
         )
         || (matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2))
             && workspace_needs_rich_transfer(value))
-        || (!matches!(version, Some(WORKSPACE_V4 | WORKSPACE_V5))
+        || (!matches!(version, Some(WORKSPACE_V4 | WORKSPACE_V5 | WORKSPACE_V6))
             && workspace_needs_stamp_transfer(value))
-        || (version != Some(WORKSPACE_V5) && workspace_needs_slide_transfer(value))
+        || (!matches!(version, Some(WORKSPACE_V5 | WORKSPACE_V6)) && workspace_needs_slide_transfer(value))
+        || (version != Some(WORKSPACE_V6) && workspace_has_canvas(value))
         || (version == Some(WORKSPACE_V1) && daily::contains_content(&value["days"]))
         || value.get("board").is_some()
         || value.get("notes").is_some()
     {
         return Err("Неизвестная версия рабочего пространства FNS".into());
     }
-    validate(value)
+    validate(value)?;
+    for board in rows(value,"boards",true,MAX_BOARDS)?{canvas_data::validate_portable_assets(board)?;}
+    Ok(())
 }
 
 pub(super) fn validate_portable_export(value: &Value) -> Checked<()> {
@@ -708,12 +718,14 @@ pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
     let valid_envelope = if versioned {
         let version = content["version"].as_u64();
         content["format"].as_str() == Some(BOARD_FORMAT)
-            && matches!(version, Some(BOARD_V2 | BOARD_V3 | BOARD_V4))
-            && (matches!(version, Some(BOARD_V3 | BOARD_V4)) || !board_needs_stamp_transfer(board))
-            && (version == Some(BOARD_V4) || !board_needs_slide_transfer(board))
+            && matches!(version, Some(BOARD_V2 | BOARD_V3 | BOARD_V4 | BOARD_V5))
+            && (matches!(version, Some(BOARD_V3 | BOARD_V4 | BOARD_V5)) || !board_needs_stamp_transfer(board))
+            && (matches!(version, Some(BOARD_V4 | BOARD_V5)) || !board_needs_slide_transfer(board))
+            && (version == Some(BOARD_V5) || !canvas_data::present(board))
             && content.as_object().is_some_and(|fields| fields.len() == 4)
     } else {
-        !board_needs_rich_transfer(board)
+        !canvas_data::present(board)
+            && !board_needs_rich_transfer(board)
             && !board_needs_stamp_transfer(board)
             && content.as_object().is_some_and(|fields| fields.len() == 2)
     };
@@ -722,11 +734,13 @@ pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
     }
     object(board)?;
     validate_board(board)?;
+    canvas_data::validate_portable_assets(board)?;
     Ok(())
 }
 
 fn validate_board(board: &Value) -> Checked<usize> {
     validate_sketch(board)?;
+    canvas_data::validate(board)?;
     typed(board, &["name"], Value::is_string)?;
     typed(board, &["x", "y"], geometry)?;
     typed(board, &["created", "updated"], Value::is_number)?;
@@ -1028,7 +1042,9 @@ pub(super) fn merge(
             settings.retain(|key, _| PORTABLE_SETTINGS.contains(&key.as_str()));
         }
         validate_workspace_file(&incoming)?;
-    } else if workspace_needs_rich_transfer(&incoming)
+    } else if workspace_has_canvas(&incoming)
+        || canvas_data::present(incoming.get("board").unwrap_or(&incoming))
+        || workspace_needs_rich_transfer(&incoming)
         || workspace_needs_stamp_transfer(&incoming)
         || board_needs_rich_transfer(incoming.get("board").unwrap_or(&incoming))
         || board_needs_stamp_transfer(incoming.get("board").unwrap_or(&incoming))
@@ -1132,6 +1148,7 @@ pub(super) fn merge(
         }
         let note_prefix = format!("n{stamp}_{i}");
         let scoped = remap(board, "notes", "links", &note_prefix, MAX_NOTES)?;
+        canvas_data::remap(board,&scoped,&format!("c{stamp}_{i}"))?;
         if versioned {
             note_ids.insert(
                 board["id"].as_str().ok_or("Нет ID доски")?.to_owned(),
@@ -1201,3 +1218,7 @@ pub(super) fn merge(
     size_ok(&current)?;
     Ok(current)
 }
+
+#[cfg(test)]
+#[path = "canvas_migration_tests.rs"]
+mod canvas_migration_tests;

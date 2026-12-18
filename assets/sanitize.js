@@ -341,6 +341,30 @@
     }
     return safe;
   }
+  function canvasBoard(from, into) {
+    if (!['modules','moduleLinks','moduleAssets'].some(key=>Object.hasOwn(from,key))) return;
+    const modules=array(from.modules??[],32), moduleLinks=array(from.moduleLinks??[],256), assets=object(from.moduleAssets??{});
+    if (Object.keys(assets).length>512) fail();
+    // Native migration validates exact shape, references and PNG dimensions.
+    // Preview clones only JSON and never interprets a saved module view as HTML.
+    function bounded(v,d=0) {
+      if(d>24)fail();
+      if(v&&typeof v==='object'){
+        if(!Array.isArray(v)){object(v);if(['__proto__','prototype','constructor'].some(k=>Object.hasOwn(v,k)))fail();}
+        for(const x of Object.values(v))bounded(x,d+1);
+      }
+    }
+    bounded(modules);bounded(moduleLinks);
+    if(JSON.stringify(modules).length>4*1024*1024)fail();
+    let bytes=0;
+    for(const [key,data] of Object.entries(assets)){
+      id(key);if(typeof data!=='string'||!data.startsWith('data:image/png;base64,')||data.length>6*1024*1024)fail();
+      bytes+=data.length;if(bytes>32*1024*1024)fail();
+    }
+    into.modules=JSON.parse(JSON.stringify(modules));
+    into.moduleLinks=JSON.parse(JSON.stringify(moduleLinks));
+    into.moduleAssets={...assets};
+  }
   function board(raw) {
     const b = object(raw);
     const notes = array(b.notes, 10000).map(note);
@@ -364,6 +388,7 @@
       if (sketch.length) result.sketch = sketch;
     }
     for (const key of ['x', 'y']) if (b[key] != null) result[key] = number(b[key], 0);
+    canvasBoard(b,result);
     return result;
   }
   // Main-app shortcuts only; the focused browser does not see this config.

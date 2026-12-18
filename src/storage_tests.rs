@@ -666,7 +666,7 @@ fn rejects_future_backup_format_and_bad_font_or_reminder_without_new_data() {
     assert_eq!(store.load().unwrap(), None);
     for (field, invalid) in [
         ("/app", json!("another")),
-        ("/version", json!(6)),
+        ("/version", json!(7)),
         ("/format", json!("before")),
         ("/planner/items/0/date", json!("2100-02-29")),
         ("/planner/items/1/time", Value::Null),

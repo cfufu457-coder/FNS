@@ -6,6 +6,8 @@ use std::{env, path::PathBuf, process::ExitCode};
 
 mod autostart;
 mod bridge;
+mod canvas;
+mod modules;
 mod desktop_window;
 mod exports;
 mod storage;

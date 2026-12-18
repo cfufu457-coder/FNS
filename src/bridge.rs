@@ -112,6 +112,8 @@ pub(crate) struct Alarm {
 }
 
 enum Job {
+    #[cfg(not(feature = "android-jni"))]
+    Canvas(String),
     Load,
     Save(String),
     Import(String),
@@ -143,6 +145,8 @@ fn perform(store: &mut Storage, job: Job) -> Result<Value, String> {
             Ok(Value::Bool(true))
         }
         Job::PrepareExport(_) => unreachable!("prepared by the job loop"),
+        #[cfg(not(feature = "android-jni"))]
+        Job::Canvas(_) => unreachable!("handled by the canvas host"),
     }
 }
 
@@ -261,8 +265,12 @@ impl App {
         let worker = thread::Builder::new()
             .name("fns-storage".into())
             .spawn(move || {
+                #[cfg(not(feature = "android-jni"))]
+                let mut canvas = crate::canvas::host::Host::new();
                 for (id, job) in input {
                     let response = match job {
+                        #[cfg(not(feature = "android-jni"))]
+                        Job::Canvas(text) => Action::Eval(reply(id, canvas.handle(&text))),
                         Job::PrepareExport(text) => export_action(id, &text)
                             .unwrap_or_else(|error| Action::Eval(reply(id, Err(error)))),
                         _ => Action::Eval(reply(id, perform(&mut store, job))),
@@ -369,6 +377,8 @@ impl App {
                 }
                 return self.enqueue(id, Job::Save(data.to_owned()));
             }
+            #[cfg(not(feature = "android-jni"))]
+            "canvas" if self.ready && data.len() < 37 * 1024 * 1024 => return self.enqueue(id, Job::Canvas(data.to_owned())),
             "import" if self.ready => return self.enqueue(id, Job::Import(data.to_owned())),
             "export" if self.ready => {
                 if data.len() > storage::MAX_BYTES + 1048576 {
