@@ -16,6 +16,10 @@ type Ptr = *mut c_void;
 type Callback = unsafe extern "C" fn();
 const HOME: &CStr = c"fns://app/";
 
+#[cfg(test)]
+#[path = "linux_media_test.rs"]
+mod media_test;
+
 #[repr(C)]
 struct Rgba {
     red: c_double,
@@ -74,9 +78,19 @@ unsafe extern "C" {
     fn gtk_file_chooser_set_current_name(chooser: Ptr, name: *const c_char);
     fn gtk_file_chooser_set_do_overwrite_confirmation(chooser: Ptr, enabled: c_int);
     fn gtk_file_chooser_get_filename(chooser: Ptr) -> *mut c_char;
+    fn gtk_file_chooser_add_filter(chooser: Ptr, filter: Ptr);
+    fn gtk_file_filter_new() -> Ptr;
+    fn gtk_file_filter_set_name(filter: Ptr, name: *const c_char);
+    fn gtk_file_filter_add_mime_type(filter: Ptr, mime: *const c_char);
     fn gtk_native_dialog_set_modal(dialog: Ptr, modal: c_int);
     fn gtk_native_dialog_show(dialog: Ptr);
     fn gtk_native_dialog_destroy(dialog: Ptr);
+}
+#[link(name = "libsoup-3.0.so.0", kind = "dylib", modifiers = "+verbatim")]
+unsafe extern "C" {
+    fn soup_message_headers_new(kind: c_int) -> Ptr;
+    fn soup_message_headers_get_one(headers: Ptr, name: *const c_char) -> *const c_char;
+    fn soup_message_headers_append(headers: Ptr, name: *const c_char, value: *const c_char);
 }
 #[link(name = "libgdk-3.so.0", kind = "dylib", modifiers = "+verbatim")]
 unsafe extern "C" {
@@ -163,8 +177,14 @@ unsafe extern "C" {
         destroy: Option<unsafe extern "C" fn(Ptr)>,
     );
     fn webkit_uri_scheme_request_get_http_method(req: Ptr)->*const c_char;
+    fn webkit_uri_scheme_request_get_http_headers(req: Ptr) -> Ptr;
     fn webkit_uri_scheme_request_get_uri(req: Ptr) -> *const c_char;
     fn webkit_uri_scheme_request_finish(req: Ptr, stream: Ptr, len: i64, mime: *const c_char);
+    fn webkit_uri_scheme_request_finish_with_response(req: Ptr, response: Ptr);
+    fn webkit_uri_scheme_response_new(stream: Ptr, len: i64) -> Ptr;
+    fn webkit_uri_scheme_response_set_content_type(response: Ptr, mime: *const c_char);
+    fn webkit_uri_scheme_response_set_status(response: Ptr, status: c_uint, reason: *const c_char);
+    fn webkit_uri_scheme_response_set_http_headers(response: Ptr, headers: Ptr);
     fn webkit_uri_scheme_request_finish_error(req: Ptr, error: Ptr);
     fn webkit_web_view_new_with_context(context: Ptr) -> Ptr;
     fn webkit_web_view_get_user_content_manager(view: Ptr) -> Ptr;
@@ -361,10 +381,15 @@ unsafe extern "C" fn theme_changed(_: Ptr, _: Ptr, data: Ptr) {
     unsafe { composited_changed(null_mut(), data) };
 }
 
-// The only resource served is the embedded application document. Security is
-// independent of the process working directory or filenames supplied by page JS.
-unsafe extern "C" fn drop_binary_pool(data: Ptr){
-    unsafe{drop(Box::from_raw(data.cast::<crate::canvas::binary::BinaryAssets>()))}
+// Only the embedded document and exact opaque asset URLs are served.
+// Neither the working directory nor a renderer-supplied filename is consulted.
+struct AppResources {
+    binary: crate::canvas::binary::BinaryAssets,
+    note_media: crate::note_media::MediaStore,
+}
+
+unsafe extern "C" fn drop_app_resources(data: Ptr) {
+    unsafe { drop(Box::from_raw(data.cast::<AppResources>())) }
 }
 unsafe extern "C" fn resource(req: Ptr, data: Ptr) {
     unsafe {
@@ -382,16 +407,65 @@ unsafe extern "C" fn resource(req: Ptr, data: Ptr) {
             let method=webkit_uri_scheme_request_get_http_method(req);
             if !uri.is_null() && !data.is_null() && !method.is_null() && CStr::from_ptr(method)==c"GET"
                 && let Some(path)=CStr::from_ptr(uri).to_str().ok().and_then(|v|v.strip_prefix("fns://app/"))
-                && let Some(bytes)=(&*data.cast::<crate::canvas::binary::BinaryAssets>()).image(path)
             {
-                let b=g_bytes_new(bytes.as_ptr().cast(),bytes.len());let stream=g_memory_input_stream_new_from_bytes(b);g_bytes_unref(b);
-                webkit_uri_scheme_request_finish(req,stream,bytes.len() as i64,c"image/png".as_ptr());g_object_unref(stream);return
+                let resources = &*data.cast::<AppResources>();
+                if let Some(bytes) = resources.binary.image(path) {
+                    let b=g_bytes_new(bytes.as_ptr().cast(),bytes.len());let stream=g_memory_input_stream_new_from_bytes(b);g_bytes_unref(b);
+                    webkit_uri_scheme_request_finish(req,stream,bytes.len() as i64,c"image/png".as_ptr());g_object_unref(stream);return
+                }
+                if let Some(media) = resources.note_media.open(path)
+                    && serve_note_media(req, media)
+                {
+                    return;
+                }
             }
             // G_IO_ERROR_NOT_FOUND
             let err = g_error_new_literal(g_io_error_quark(), 1, c"Unknown FNS resource".as_ptr());
             webkit_uri_scheme_request_finish_error(req, err);
             g_error_free(err);
         }
+    }
+}
+
+unsafe fn serve_note_media(req: Ptr, media: crate::note_media::Media) -> bool {
+    unsafe {
+        let all = webkit_uri_scheme_request_get_http_headers(req);
+        let range = if all.is_null() { null() } else { soup_message_headers_get_one(all, c"Range".as_ptr()) };
+        let range = (!range.is_null()).then(|| CStr::from_ptr(range).to_str().unwrap_or(""));
+        let len = media.len;
+        let mime = if media.mime == "video/mp4" { c"video/mp4" } else { c"video/webm" };
+        let (bytes, status, content_range) = match crate::note_media::ByteSpan::parse(range, len) {
+            Some(span) => {
+                let Some(bytes) = media.read(span) else { return false };
+                if span.partial {
+                    (bytes, 206, Some(span.content_range(len)))
+                } else {
+                    (bytes, 200, None)
+                }
+            }
+            None => (Vec::new(), 416, Some(format!("bytes */{len}"))),
+        };
+        let b = g_bytes_new(bytes.as_ptr().cast(), bytes.len());
+        let stream = g_memory_input_stream_new_from_bytes(b);
+        g_bytes_unref(b);
+        let response = webkit_uri_scheme_response_new(stream, bytes.len() as i64);
+        g_object_unref(stream);
+        webkit_uri_scheme_response_set_status(response, status, null());
+        webkit_uri_scheme_response_set_content_type(response, mime.as_ptr());
+        // SOUP_MESSAGE_HEADERS_RESPONSE = 1. WebKit takes full ownership.
+        let headers = soup_message_headers_new(1);
+        soup_message_headers_append(headers, c"Accept-Ranges".as_ptr(), c"bytes".as_ptr());
+        soup_message_headers_append(headers, c"Cache-Control".as_ptr(), c"no-store".as_ptr());
+        soup_message_headers_append(headers, c"X-Content-Type-Options".as_ptr(), c"nosniff".as_ptr());
+        if let Some(content_range) = content_range
+            && let Ok(value) = CString::new(content_range)
+        {
+            soup_message_headers_append(headers, c"Content-Range".as_ptr(), value.as_ptr());
+        }
+        webkit_uri_scheme_response_set_http_headers(response, headers);
+        webkit_uri_scheme_request_finish_with_response(req, response);
+        g_object_unref(response);
+        true
     }
 }
 
@@ -625,6 +699,7 @@ unsafe fn handle(h: &Host, act: Action) {
                 .platform_result(id, Ok(serde_json::Value::Null));
         }
         Action::OpenExactAlarmSettings => {}
+        Action::PickNoteVideo { id } => unsafe { new_note_video_dialog(h, id) },
         Action::Reminders { id, alarms } => {
             drop(alarms); // Desktop reminders are delivered by the open window.
             h.app.borrow_mut().reminders_result(
@@ -692,6 +767,59 @@ unsafe extern "C" fn save_response(d: Ptr, response: c_int, data: Ptr) {
         .export_to(s.id, path, std::mem::take(&mut s.bytes));
     h.dialog.set(null_mut());
     unsafe {
+        gtk_native_dialog_destroy(d);
+        g_object_unref(d);
+    }
+}
+
+struct NoteVideoDialog {
+    host: *const Host,
+    id: u64,
+}
+
+unsafe fn new_note_video_dialog(h: &Host, id: u64) {
+    if !h.alive.get() || !h.dialog.get().is_null() || h.closing.get().is_some() {
+        h.app.borrow_mut().note_video_from(id, None);
+        return;
+    }
+    unsafe {
+        let d = gtk_file_chooser_native_new(c"Выбрать видео для заметки".as_ptr(), h.window, 0, null(), null());
+        if d.is_null() {
+            h.app.borrow_mut().note_video_from(id, None);
+            return;
+        }
+        let filter = gtk_file_filter_new();
+        gtk_file_filter_set_name(filter, c"Видео MP4 и WebM".as_ptr());
+        gtk_file_filter_add_mime_type(filter, c"video/mp4".as_ptr());
+        gtk_file_filter_add_mime_type(filter, c"video/webm".as_ptr());
+        gtk_file_chooser_add_filter(d, filter);
+        gtk_native_dialog_set_modal(d, 1);
+        let payload = Box::into_raw(Box::new(NoteVideoDialog { host: h, id })).cast();
+        g_signal_connect_data(d, c"response".as_ptr(), cb!(note_video_response), payload, Some(drop_note_video_dialog), 0);
+        h.dialog.set(d);
+        gtk_native_dialog_show(d);
+    }
+}
+
+unsafe extern "C" fn drop_note_video_dialog(data: Ptr, _: Ptr) {
+    drop(unsafe { Box::from_raw(data.cast::<NoteVideoDialog>()) });
+}
+
+unsafe extern "C" fn note_video_response(d: Ptr, response: c_int, data: Ptr) {
+    unsafe {
+        let params = &*data.cast::<NoteVideoDialog>();
+        let h = &*params.host;
+        let id = params.id;
+        let filename = if response == -3 { gtk_file_chooser_get_filename(d) } else { null_mut() };
+        let path = if filename.is_null() {
+            None
+        } else {
+            let path = PathBuf::from(OsStr::from_bytes(CStr::from_ptr(filename).to_bytes()));
+            g_free(filename.cast());
+            Some(path)
+        };
+        h.app.borrow_mut().note_video_from(id, path);
+        h.dialog.set(null_mut());
         gtk_native_dialog_destroy(d);
         g_object_unref(d);
     }
@@ -836,7 +964,7 @@ pub fn run(app: App) -> Result<(), String> {
             gtk_window_set_icon(window, icon);
             g_object_unref(icon);
         }
-        let binary_pool=Box::new(app.binary.clone());
+        let resources = Box::new(AppResources { binary: app.binary.clone(), note_media: app.note_media.clone() });
         let context = webkit_web_context_new_ephemeral();
         let security = webkit_web_context_get_security_manager(context);
         webkit_security_manager_register_uri_scheme_as_secure(security, c"fns".as_ptr());
@@ -844,8 +972,8 @@ pub fn run(app: App) -> Result<(), String> {
             context,
             c"fns".as_ptr(),
             resource,
-            Box::into_raw(binary_pool).cast(),
-            Some(drop_binary_pool),
+            Box::into_raw(resources).cast(),
+            Some(drop_app_resources),
         );
         g_signal_connect_data(
             context,

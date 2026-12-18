@@ -59,6 +59,32 @@
     }
   }
 
+  function video(value) {
+    if (!value || typeof value !== 'object' ||
+        typeof value.id !== 'string' || !/^video_[a-f0-9]{64}$/.test(value.id) ||
+        !['video/mp4','video/webm'].includes(value.mime) ||
+        typeof value.name !== 'string' ||
+        (typeof value.size === 'string' && !/^[1-9]\d{0,7}$/.test(value.size)) ||
+        !['string','number'].includes(typeof value.size)) return null;
+    const size = Number(value.size);
+    if (!Number.isSafeInteger(size) || size < 1 || size > 32*1024*1024) return null;
+    const name = Array.from(value.name.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,200).join('');
+    return {id:value.id,mime:value.mime,name,size};
+  }
+  function videoFigure(doc, item) {
+    const figure = doc.createElement('figure');
+    figure.className = 'doc-video';
+    figure.setAttribute('contenteditable','false');
+    figure.dataset.videoId = item.id;
+    figure.dataset.videoMime = item.mime;
+    figure.dataset.videoName = item.name;
+    figure.dataset.videoSize = String(item.size);
+    const caption = doc.createElement('figcaption');
+    caption.textContent = item.name || (item.mime === 'video/mp4' ? 'MP4' : 'WebM');
+    figure.append(caption);
+    return figure;
+  }
+
   function copyFormat(src, dst) {
     // Use parsed properties only. Never transfer cssText or arbitrary attrs.
     const style = src.style;
@@ -98,7 +124,7 @@
     const nodes = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (node.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
-        if (node.matches('.doc-img,.img-bar,.img-drag')) return NodeFilter.FILTER_REJECT;
+        if (node.matches('.doc-img,.img-bar,.img-drag,.doc-video')) return NodeFilter.FILTER_REJECT;
         return node.matches('br,p,div,h1,h2,li,blockquote') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
       }
     });
@@ -132,6 +158,13 @@
         if (!tags.has(tag)) {
           // Links and unknown wrappers become their visible text/content.
           copy(child, to, depth + 1);
+          continue;
+        }
+        if (tag === 'figure' && child.classList.contains('doc-video')) {
+          const item = video({id:child.dataset.videoId,mime:child.dataset.videoMime,
+            name:child.dataset.videoName,size:child.dataset.videoSize});
+          // Never copy the embedded player, a remote URL, or any of its descendants.
+          if (item) to.appendChild(videoFigure(doc,item));
           continue;
         }
         const el = doc.createElement(tag);
@@ -560,5 +593,5 @@
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, board, db, preview, slideLimits, slides, hasSlideStyle, hotkeys, hotkeyDefaults, isHotkeyBinding})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, video, videoFigure, board, db, preview, slideLimits, slides, hasSlideStyle, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();

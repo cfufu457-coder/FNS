@@ -18,7 +18,7 @@ FEATURES = (
     "planner.js", "document-export.js", "daily.css", "daily.js",
     "navigator.css", "navigator.js", "onboarding.css", "tour-lessons.js", "onboarding.js",
     "assistant-profile.css", "assistant-profile.js",
-    "browser-launcher.js", "photo-transfer.js", "note-transfer.js", "shortcuts.css", "shortcuts.js",
+    "browser-launcher.js", "photo-transfer.js", "note-video.js", "note-video.css", "note-transfer.js", "shortcuts.css", "shortcuts.js",
     "mobile-editor.css",
     "mobile-editor.js",
     "mobile-board.css",

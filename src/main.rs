@@ -10,6 +10,8 @@ mod canvas;
 mod modules;
 mod desktop_window;
 mod exports;
+#[cfg(not(feature = "android-jni"))]
+mod note_media;
 mod storage;
 use bridge::{Action, App, event};
 

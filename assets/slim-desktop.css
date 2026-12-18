@@ -9,20 +9,23 @@ html.fns-slim-desktop body.atlas #bgGrad::after{
 html.fns-slim-desktop body :is(#fnsInactiveBlur,#blurOverlay){display:none!important}
 /* Do not remove any actual notes or links from the workspace database. */
 html.fns-slim-desktop body :is(
- #fnsNotes,#noteFocus,#fnsDailyDialog,#fnsPlannerDialog,#fnsQuickNote,
+ #fnsDailyDialog,#fnsPlannerDialog,
  #fnsAssistantEditor,#fnsAssistantSettings,#fnsAbout,#navExtras,#atlasSettings,
  #guide,#helpBtn,#helpBtnHub,#fnsCfufix,#fnsCfufixInvite,#fnsCfufixTour,#fnsCfufixSpot,#fnsTour,#fnsGreeting,#trainAsk,
- #toolbar #add,#toolbar #link,#toolbar #wipe,#toolbar #search,#toolbar #count,
- #fnsDocBoard,#fnsDocNote,#linkBoards,#quickNoteBoard,#quickNoteHub,#planner-launch-toolbar,#planner-launch-hubBtns,
- #board .note,#board #lines
+ #toolbar #wipe,
+ #fnsDocBoard,#fnsDocNote,#linkBoards,#quickNoteBoard,#planner-launch-toolbar,#planner-launch-hubBtns
 ){display:none!important}
 /* Original 4.0 Atlas gradients above a solid in-app backing. */
 
 html.fns-slim-desktop body :is(#atlasBrowser,#atlasBoardBrowser,#themeBtn,#themeBtnHub,
- #atlasNavRail,#atlasNavBoards,#atlasRailSettings,#atlasPaperToggle){display:none!important}
+ #atlasNavRail,#atlasNavBoards,#atlasRailSettings){display:none!important}
 html.fns-slim-desktop body #themePanel > :not(:is(#setT,#atlasSettingsClose,.fns-slim-essential,#fnsSlimTransfer,#workspaceTransferStatus,#fnsThemeLaunch,#fnsWallpaperControls)){
   display:none!important;
 }
+html.fns-slim-desktop body.atlas #atlasPanel #hubBtns{flex-wrap:wrap}
+html.fns-slim-desktop #fnsNotesActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html.fns-slim-desktop #fnsNotesActions #fnsNoteSearch{flex:1 1 190px}
+html.fns-slim-desktop #notesNew{min-height:41px}
 /* Selected in-app media sits above a solid root, never above the OS desktop. */
 html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body.atlas :is(#hub,#wrap){background:transparent!important}
 @media (forced-colors:active){

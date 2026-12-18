@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @SCRIPT_HASHES@; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src @SCRIPT_HASHES@; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style><!-- include:fonts.css --></style>
 <style>
 :root{--ph:"Напиши что-нибудь...";--noname:"Без названия";--threadGlow:#c9707f55;--c1:#7c3aed;--c2:#db2777;--c3:#2563eb}
@@ -271,6 +271,7 @@ body.focus-note #toolbar,body.focus-note #wrap,body.focus-note #zoomer{pointer-e
 <!-- include:design.css -->
 <!-- include:wallpaper.css -->
 <!-- include:icons.css -->
+<!-- include:note-video.css -->
 <!-- include:redesign-planner.css -->
 <!-- include:sketch.css -->
 <!-- include:canvas_modules.css -->
@@ -895,16 +896,22 @@ function enterCanvasModules(b){
   canvasTargetsKey=JSON.stringify(canvasTargets());
   canvasModulesController?.refresh(canvasBoardSnapshot(b));
 }
-function fitBoard(){if(!state.id)return;let mw=Math.max(BOARD_CENTER*2+4000,wrap.clientWidth/zoom+200),mh=Math.max(BOARD_CENTER*2+4000,wrap.clientHeight/zoom+200);for(const n of window.fnsWin.desktopSlim?[]:state.notes){ensureImgs(n);const nw=n.w||240,nh=n.h||elNoteH(n);mw=Math.max(mw,n.x+nw+280);mh=Math.max(mh,n.y+nh+280);}for(const w of db.boards.find(b=>b.id===state.id)?.modules||[]){mw=Math.max(mw,w.pos.x+w.size.x+280);mh=Math.max(mh,w.pos.y+w.size.y+280);}board.style.width=mw+'px';board.style.height=mh+'px';svg.setAttribute('width',mw);svg.setAttribute('height',mh);}
+function fitBoard(){if(!state.id)return;let mw=Math.max(BOARD_CENTER*2+4000,wrap.clientWidth/zoom+200),mh=Math.max(BOARD_CENTER*2+4000,wrap.clientHeight/zoom+200);for(const n of state.notes){ensureImgs(n);const nw=n.w||240,nh=n.h||elNoteH(n);mw=Math.max(mw,n.x+nw+280);mh=Math.max(mh,n.y+nh+280);}for(const w of db.boards.find(b=>b.id===state.id)?.modules||[]){mw=Math.max(mw,w.pos.x+w.size.x+280);mh=Math.max(mh,w.pos.y+w.size.y+280);}board.style.width=mw+'px';board.style.height=mh+'px';svg.setAttribute('width',mw);svg.setAttribute('height',mh);}
 function elNoteH(n){if(n.h)return n.h;return 120;}
 function ensureImgs(n){if(n.imgs)return;if(n.img){n.imgs=[{id:'img0',src:n.img,x:8,y:0,w:Math.min(200,n.w||240)-16}];delete n.img;}else n.imgs=[];}
-function applyView(){board.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;zoomPct.textContent=Math.round(zoom*100)+'%';canvasModulesController?.layout?.();}
+function applyView(){
+  board.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
+  // The transformed grid has subpixel-sized dots at overview zoom. Hide it
+  // before the renderer averages those dots into a solid finite rectangle.
+  board.classList.toggle('fns-board-grid-suppressed',zoom<.32);
+  zoomPct.textContent=Math.round(zoom*100)+'%';canvasModulesController?.layout?.();
+}
 function toBoard(e){const r=wrap.getBoundingClientRect();return[(e.clientX-r.left-panX)/zoom,(e.clientY-r.top-panY)/zoom];}
 function setZoomAt(nz,cx,cy){nz=Math.min(2.5,Math.max(.01,nz));const bx=(cx-panX)/zoom,by=(cy-panY)/zoom;zoom=nz;panX=cx-bx*zoom;panY=cy-by*zoom;applyView();}
 function zoomCenter(f){setZoomAt(zoom*f,wrap.clientWidth/2,wrap.clientHeight/2);}
 function centerOn(x,y,z){zoom=z;panX=wrap.clientWidth/2-x*zoom;panY=wrap.clientHeight/2-y*zoom;applyView();}
 function centerOnBoardCenter(){zoom=1;panX=wrap.clientWidth/2-BOARD_CENTER*zoom;panY=wrap.clientHeight/2-BOARD_CENTER*zoom;applyView();}
-function goFirst(){const n=window.fnsWin.desktopSlim?null:state.notes[0];if(n)centerOn(n.x+(n.w||240)/2,n.y+70,1);else{
+function goFirst(){const n=state.notes[0];if(n)centerOn(n.x+(n.w||240)/2,n.y+70,1);else{
   const first=db.boards.find(b=>b.id===state.id)?.modules?.[0];if(first){centerOn(first.pos.x+first.size.x/2,first.pos.y+first.size.y/2,1);return;}
   const r=window.fnsSketch?.bounds(window.fnsSketch.current());
   if(r)centerOn((r.x+r.r)/2,(r.y+r.b)/2,1);else centerOnBoardCenter();
@@ -1335,7 +1342,7 @@ function nfOverflowGroup(label,buttons){
 }
 function buildDesktopNfTools(text,insert,style){
   const [bold,italic,underline,strike,h1,h2,...textRest]=text;
-  const [check,date,photo,paste,diary,divider,quote,draw]=insert;
+  const [check,date,photo,paste,diary,divider,quote,draw,video]=insert;
   const [marker,bullets,numbered]=style;
   const primary=document.createElement('div');
   primary.id='nfPrimaryTools';
@@ -1353,7 +1360,7 @@ function buildDesktopNfTools(text,insert,style){
   nfMoreToggle.id='nfMoreTools';nfMoreToggle.textContent=label;
   nfMoreToggle.setAttribute('aria-expanded','false');
   nfMoreToggle.setAttribute('aria-controls','nfToolOverflow');
-  primary.append(bold,italic,underline,h1,marker,check,bullets,paste,nfMoreToggle);
+  primary.append(bold,italic,underline,h1,marker,check,bullets,paste,...(video?[video]:[]),nfMoreToggle);
 
   nfToolOverflow=document.createElement('section');
   nfToolOverflow.id='nfToolOverflow';nfToolOverflow.hidden=true;
@@ -1412,6 +1419,10 @@ function buildNfToolbar(){
     mkBtn('quote',T('quote'),()=>nfCmd(()=>document.execCommand('formatBlock',false,'blockquote'))),
     mkBtn('edit',window.fnsNoteDraw?.label()||'Рисунок',e=>window.fnsNoteDraw?.open(e.currentTarget))
   ];
+  if(window.fnsNoteVideo?.desktop){
+    const attach=mkBtn('video',window.fnsNoteVideo.label(),()=>{focusNfToolSelection();void window.fnsNoteVideo.pick();},true);
+    attach.id='noteVideoBtn';attach.textContent=window.fnsNoteVideo.label();insertBtns.push(attach);
+  }
   const styleBtns=[
     mkBtn('marker',T('highlight'),toggleNfMarker),
     mkBtn('bullets',T('listB'),()=>nfCmd(()=>document.execCommand('insertUnorderedList'))),
@@ -1457,7 +1468,7 @@ function applyFocusPaper(n){
 nfTplCustom.addEventListener('click',()=>{if(!focusNote)return;openPicker('#7c3aed',hex=>{focusNote.tplCustom='linear-gradient(155deg,'+hex+'ee,'+hex+'44)';save(true);applyFocusPaper(focusNote);});});
 nfLinesChk.addEventListener('change',()=>{if(!focusNote)return;focusNote.paperLines=nfLinesChk.checked;save(true);applyFocusPaper(focusNote);});
 function openNoteFocus(n,skipFade){
-  if(window.fnsWin.desktopSlim||focusNote)return;
+  if(focusNote)return;
   exitPinMode();
   migrateImgsToHtml(n);
   const open=()=>{
@@ -1467,7 +1478,7 @@ function openNoteFocus(n,skipFade){
     nfBack.textContent=T('nfBack');
     if(nfTitle)nfTitle.textContent=T('nfTitle');
     snapshotNeeded=false;
-    nfEditor.innerHTML=window.fnsClean.html(n.html||'');labelImageControls();
+    nfEditor.innerHTML=window.fnsClean.html(n.html||'');labelImageControls();window.fnsNoteVideo?.open();
     nfMeta.textContent=fmtTs(n.updated||n.created);
     applyFocusPaper(n);
     updateNfStats();
@@ -1489,6 +1500,7 @@ function closeNoteFocus(skipFade){
     closeNfMore();
     window.fnsNoteMode?.close();
     nfEditor.blur();
+    window.fnsNoteVideo?.close();
     snapshotEditor();
     focusNote=null;
     nfToolRange=null;markerExitPending=false;
@@ -1652,6 +1664,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
  const copy=document.createElement('span');copy.className='fns-board-preview-copy';copy.textContent=t.length>MAXPREVIEW?t.slice(0,MAXPREVIEW)+' …':t;
  if(t.trim())ed.append(copy);
  const thumb=window.fnsPhotoTransfer?.thumbnail(ed,n);
+ window.fnsNoteVideo?.badge(ed,n);
  ed.classList.toggle('fns-mixed-preview',!!thumb&&!!t.trim());
  window.fnsFont?.apply(ed,n);
  el.append(head,ed);applyNoteBg(el,n);
@@ -1821,9 +1834,9 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
   },pos);
  });
  return el;}
-function render(){cancelBoardMove();board.querySelectorAll('.note').forEach(e=>e.remove());if(!window.fnsWin.desktopSlim)for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();updateCanvasTargets();canvasModulesController?.layout?.();}
-function addNote(x,y){if(window.fnsWin.desktopSlim)return;const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults()};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
-wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
+function render(){cancelBoardMove();board.querySelectorAll('.note').forEach(e=>e.remove());for(const n of state.notes){migrateImgsToHtml(n);board.appendChild(noteEl(n));}drawLinks();applySearch();fitBoard();updateCanvasTargets();canvasModulesController?.layout?.();}
+function addNote(x,y){if(!state.id||focusNote||closing)return;const now=Date.now();const n={id:freshId('n'),x:Math.max(0,x),y:Math.max(0,y),html:'',text:'',imgs:[],w:240,flag:null,exp:false,rot:Math.random()*4-2,created:now,updated:now,tpl:'purple',paperLines:true,...window.fnsNoteMode?.defaults()};state.notes.push(n);markDirty();save();render();openNoteFocus(n,true);}
+wrap.addEventListener('dblclick',e=>{if(linkMode||focusNote||wrap.classList.contains('sketch-engaged')||![wrap,board,svg].includes(e.target))return;const[bx,by]=toBoard(e);addNote(bx-120,by-20);});
 // The Add button should never bury the previous note under the new one.
 // Double click deliberately bypasses placement and uses the exact point.
 function nextNoteSlot(cx,cy,notes=state.notes,height=162){
@@ -1933,6 +1946,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
 <!-- include:onboarding.js -->
 <!-- include:browser-launcher.js -->
 <!-- include:photo-transfer.js -->
+<!-- include:note-video.js -->
 <!-- include:note-transfer.js -->
 <!-- include:shortcuts.js -->
 <!-- include:browser-notes.js -->

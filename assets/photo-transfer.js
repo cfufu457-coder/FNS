@@ -2,7 +2,6 @@
  * HTML and URLs are never used as image sources or fetched in the notes view. */
 (() => {
   'use strict';
-  if(window.fnsWin.desktopSlim)return; // This legacy action creates hidden notes, not a raster layer.
   const MAX=16*1024*1024;
   const supported=/^image\/(?:png|jpeg|jpg|gif|webp|bmp|avif)$/i;
   const translations={

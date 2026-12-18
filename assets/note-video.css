@@ -1,0 +1,12 @@
+.doc-video{display:block;max-width:min(100%,36rem);clear:both;margin:12px 0;padding:10px 12px;border:1px solid rgba(168,133,235,.42);border-radius:12px;background:rgba(127,100,170,.10);font:500 13px/1.45 system-ui,sans-serif}
+.doc-video figcaption{font-weight:650;overflow-wrap:anywhere;margin-bottom:8px}
+.doc-video video{display:block;width:100%;max-height:min(65vh,480px);background:#08080b;border-radius:8px;margin:6px 0}
+.doc-video .fns-video-actions{display:flex;gap:6px;flex-wrap:wrap}
+.doc-video button{font:inherit;color:inherit;padding:5px 9px;border-radius:6px;border:1px solid rgba(168,133,235,.42);background:rgba(127,100,170,.14);cursor:pointer}
+.doc-video button:hover{background:rgba(127,100,170,.28)}
+.doc-video .fns-video-play-status{margin:8px 0 0}
+#fnsVideoStatus{margin:0;padding:6px 15px;font:500 12px/1.4 system-ui,sans-serif;color:inherit}
+.fns-video-badge{display:flex;gap:4px;align-items:center;margin-top:3px;font:600 11px/1.35 system-ui,sans-serif;pointer-events:none}
+#board .fns-mixed-preview .fns-video-badge{grid-column:1/-1}
+
+#noteFocus #nfPrimaryTools>#noteVideoBtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:max-content;max-width:100%;padding-inline:9px;white-space:nowrap;--fns-icon-gap:5px}

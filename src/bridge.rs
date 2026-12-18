@@ -38,6 +38,10 @@ pub(crate) enum Action {
     ReadBrowserPhoto {
         id: u64,
     },
+    #[cfg(not(feature = "android-jni"))]
+    PickNoteVideo {
+        id: u64,
+    },
     OpenExactAlarmSettings,
     Autostart {
         id: u64,
@@ -114,6 +118,8 @@ pub(crate) struct Alarm {
 enum Job {
     #[cfg(not(feature = "android-jni"))]
     Canvas(String),
+    #[cfg(not(feature = "android-jni"))]
+    ImportNoteVideo(PathBuf),
     Load,
     Save(String),
     Import(String),
@@ -147,6 +153,8 @@ fn perform(store: &mut Storage, job: Job) -> Result<Value, String> {
         Job::PrepareExport(_) => unreachable!("prepared by the job loop"),
         #[cfg(not(feature = "android-jni"))]
         Job::Canvas(_) => unreachable!("handled by the canvas host"),
+        #[cfg(not(feature = "android-jni"))]
+        Job::ImportNoteVideo(path) => store.import_note_video(&path),
     }
 }
 
@@ -251,6 +259,8 @@ fn export_action(id: u64, raw: &str) -> Result<Action, String> {
 pub(crate) struct App {
     #[cfg(not(feature = "android-jni"))]
     pub(crate) binary: crate::canvas::binary::BinaryAssets,
+    #[cfg(not(feature = "android-jni"))]
+    pub(crate) note_media: crate::note_media::MediaStore,
     jobs: Option<SyncSender<(u64, Job)>>,
     results: Receiver<Action>,
     pending: VecDeque<String>,
@@ -268,6 +278,8 @@ impl App {
         let binary = crate::canvas::binary::BinaryAssets::default();
         #[cfg(not(feature = "android-jni"))]
         let pool = binary.clone();
+        #[cfg(not(feature = "android-jni"))]
+        let note_media = store.note_media();
         let worker = thread::Builder::new()
             .name("fns-storage".into())
             .spawn(move || {
@@ -312,6 +324,8 @@ impl App {
         Ok(Self {
             #[cfg(not(feature = "android-jni"))]
             binary,
+            #[cfg(not(feature = "android-jni"))]
+            note_media,
             jobs: Some(jobs),
             results,
             pending: VecDeque::new(),
@@ -376,6 +390,19 @@ impl App {
         self.pending.push_back(reply(id, result));
     }
 
+    #[cfg(not(feature = "android-jni"))]
+    pub(crate) fn note_video_from(&mut self, id: u64, path: Option<PathBuf>) {
+        let result = if let Some(path) = path {
+            match self.enqueue(id, Job::ImportNoteVideo(path)) {
+                Ok(_) => return,
+                Err(err) => Err(err),
+            }
+        } else {
+            Ok(Value::Null)
+        };
+        self.platform_result(id, result);
+    }
+
     pub(crate) fn receive(&mut self, message: &str) -> Action {
         if message.len() > MAX_REQUEST {
             return Action::None;
@@ -409,6 +436,8 @@ impl App {
             }
             #[cfg(not(feature = "android-jni"))]
             "canvas" if self.ready && data.len() < 37 * 1024 * 1024 => return self.enqueue(id, Job::Canvas(data.to_owned())),
+            #[cfg(not(feature = "android-jni"))]
+            "pick_note_video" if self.ready && data == "null" => return Ok(Action::PickNoteVideo { id }),
             "import" if self.ready => return self.enqueue(id, Job::Import(data.to_owned())),
             "export" if self.ready => {
                 if data.len() > storage::MAX_BYTES + 1048576 {
@@ -676,6 +705,31 @@ mod tests {
             js
         };
         assert_eq!(receive(&mut app), reply(5, Ok(Value::Null)));
+        #[cfg(not(feature = "android-jni"))]
+        {
+            assert!(matches!(
+                app.receive(&call(52, "pick_note_video", json!({"path":"not-from-picker"}))),
+                Action::Eval(_)
+            ));
+            assert!(matches!(
+                app.receive(&call(53, "pick_note_video", Value::Null)),
+                Action::PickNoteVideo { id: 53 }
+            ));
+            let local = root.join("clip.mp4");
+            fs::write(&local, b"\x00\x00\x00\x14ftypisom\x00\x00\x02\x00mp41").unwrap();
+            app.note_video_from(53, Some(local));
+            assert!(!app.pending.iter().any(|js| js.starts_with("window.__fnsReply?.(53,")),
+                "picker must not acknowledge before native import");
+            let result = receive(&mut app);
+            assert!(result.contains("(53,true,") && result.contains("video_") && result.contains("clip.mp4"));
+            assert!(!result.contains("base64"));
+            assert!(matches!(
+                app.receive(&call(54, "pick_note_video", Value::Null)),
+                Action::PickNoteVideo { id: 54 }
+            ));
+            app.note_video_from(54, None);
+            assert!(app.pending.contains(&reply(54, Ok(Value::Null))));
+        }
         assert!(matches!(
             app.receive(&call(
                 50,

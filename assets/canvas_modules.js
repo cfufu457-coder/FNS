@@ -58,6 +58,10 @@ window.FnsCanvasModules=(()=>{
       const c=cam(),p=screen(e);return {x:(p.x-c.pan.x)/c.zoom,y:(p.y-c.pan.y)/c.zoom};
     };
     const screenBox=(s,c=cam(),v=viewport())=>s.mode==='Maximized'?v:{pos:{x:s.pos.x*c.zoom+c.pan.x,y:s.pos.y*c.zoom+c.pan.y},size:{x:s.size.x*c.zoom,y:s.mode==='Minimized'?HEADER:s.size.y*c.zoom}};
+    // Internal controls use CSS pixels, not world units. Below their minimum
+    // useful footprint keep the window as a board marker rather than let its
+    // fixed-size controls escape the scaled frame.
+    const compact=(mode,{size})=>mode!=='Maximized'&&(size.x<120||(mode!=='Minimized'&&size.y<80));
     function box(element,r){
       element.style.left=r.pos.x+'px';element.style.top=r.pos.y+'px';element.style.width=Math.max(0,r.size.x)+'px';element.style.height=Math.max(0,r.size.y)+'px';
     }
@@ -138,6 +142,7 @@ window.FnsCanvasModules=(()=>{
       for(const side of ['n','ne','e','se','s','sw','w','nw']){const edge=make('div','fns-canvas-resizer');edge.dataset.edge=side;edge.setAttribute('aria-hidden','true');el.append(edge);}
       const unknown=make('p','fns-canvas-module-status');body.append(unknown);r.unknown=unknown;
       titlebar.addEventListener('dblclick',e=>{if(!e.target.closest('button'))moduleAction(r,'maximize');});
+      el.addEventListener('dblclick',e=>{if(el.dataset.compact==='true'){e.stopPropagation();moduleAction(r,'maximize');}});
       el.addEventListener('keydown',e=>{
         if(e.isComposing||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&(r.paint||r.embedded)){
@@ -210,7 +215,7 @@ window.FnsCanvasModules=(()=>{
       function endpoint(e,output){
         const r=records.get(e?.module_id),item=r?.ports.get(e?.port_key);
         const note=board.querySelector('.note[data-id="'+CSS.escape(String(e?.module_id??''))+'"]');
-        const node=item&&!r.portsPanel.hidden?item:r?.titlebar||note;if(!node)return null;
+        const node=r?.el.dataset.compact==='true'?r.el:item&&!r.portsPanel.hidden?item:r?.titlebar||note;if(!node)return null;
         const b=node.getBoundingClientRect();return {x:(output?b.right:b.left)-wr.left,y:b.top+b.height/2-wr.top};
       }
       for(const l of moduleLinks){
@@ -466,7 +471,7 @@ window.FnsCanvasModules=(()=>{
         const native=sampleDebug(r,c),rect=native?.outer||screenBox(r,c);outer.hidden=false;box(outer,rect);
         bodyRect.hidden=r.mode==='Minimized'||rect.size.y<=HEADER;
         if(!bodyRect.hidden)box(bodyRect,native?.body||{pos:{x:rect.pos.x,y:rect.pos.y+HEADER},size:{x:rect.size.x,y:rect.size.y-HEADER}});
-        const band=native?.resize_band_px??(r.mode==='Normal'?BAND:0);
+        const band=compact(r.mode,rect)?0:native?.resize_band_px??(r.mode==='Normal'?BAND:0);
         debug.dataset.resizeBandPx=String(band);outer.style.border=band?band+'px solid #fe5dcb24':'';
       }else outer.hidden=bodyRect.hidden=true;
       const wp=debugNative?.cursor_world||{x:(debugPoint.x-c.pan.x)/c.zoom,y:(debugPoint.y-c.pan.y)/c.zoom};
@@ -474,7 +479,11 @@ window.FnsCanvasModules=(()=>{
     }
     function layout(){
       const c=cam(),v=viewport();
-      for(const r of records.values())box(r.el,screenBox(preview?.record===r?preview.snap:r.snap,c,v));
+      for(const r of records.values()){
+        const snap=preview?.record===r?preview.snap:r.snap,rect=screenBox(snap,c,v),small=compact(snap.mode,rect);
+        r.el.dataset.compact=String(small);r.el.title=small?r.name.textContent:'';
+        box(r.el,rect);
+      }
       linkGeometry();layoutDebug();
     }
     function closestModule(e){const n=e.target.closest?.('.fns-canvas-module[data-module-id]');return n?records.get(n.dataset.moduleId):null;}
@@ -489,7 +498,10 @@ window.FnsCanvasModules=(()=>{
       const r=closestModule(e);if(!r)return;
       if(getExternalOwner?.()){stop(e);return;}
       if(e.button!==0||!e.isPrimary){stop(e);return;}
-      pick(r);const control=e.target.closest('button,input,select,textarea');if(control)return;
+      pick(r);
+      // Compact markers have no local tools or invisible frame handles.
+      if(r.el.dataset.compact==='true'){stop(e);return;}
+      const control=e.target.closest('button,input,select,textarea');if(control)return;
       const edge=e.target.closest('[data-edge]')?.dataset.edge;
       const drag=e.target.closest('[data-part=titlebar]')||edge;
       if(!r.pending&&(drag&&r.snap.mode!=='Maximized'||e.target===(r.embedded?.canvas||r.paint?.canvas)&&r.props?.width)){

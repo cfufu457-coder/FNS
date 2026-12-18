@@ -46,7 +46,14 @@
   const feedback=make('p','fnsNotesFeedback');feedback.setAttribute('role','status');
   const groups=make('div','fnsNoteGroups');
   const more=btn('notesMore',()=>{limit+=100;renderNotes(true);},'btn dim2');
-  notes.append(h,sub,search,feedback,groups,more);document.body.append(notes);
+  const newNote=window.fnsWin.desktopSlim?btn('notesNew',e=>window.fnsShortcuts?.openQuickNote(e.currentTarget),'btn'):null;
+  if(newNote){
+    const actions=make('div','fnsNotesActions');
+    newNote.setAttribute('aria-haspopup','dialog');newNote.setAttribute('aria-controls','fnsQuickNote');
+    window.fnsIcons.set(newNote,'plus');actions.append(search,newNote);
+    notes.append(h,sub,actions,feedback,groups,more);
+  }else notes.append(h,sub,search,feedback,groups,more);
+  document.body.append(notes);
 
   const prefs=make('section','navPrefs'),prefsTitle=make('div',null,'tp-sec');
   prefs.append(prefsTitle);
@@ -106,6 +113,7 @@
   });
 
   function permitted(key){return db?.settings?.[key]!==false;}
+  const notesAvailable=()=>window.fnsWin.desktopSlim||permitted('showNotes');
   function pinned(){return !window.fnsWin.desktopSlim&&visible()&&fine.matches&&db.settings.navPinned===true;}
   function firstItem(){return navItems.querySelector('button:not([hidden]):not([disabled])');}
   // The edge is only a shortcut. Buttons remain available for keyboard,
@@ -237,10 +245,15 @@
   function didOpen(value){
     window.dispatchEvent(new CustomEvent('fns-panechange',{detail:{route:value}}));
   }
-  function routeMark(){for(const [key,{target}] of Object.entries(targets)){
-    if(key===route)target.setAttribute('aria-current','page');
-    else target.removeAttribute('aria-current');
-  }}
+  function routeMark(){
+    // Desktop Boards remains reachable from the Notes page without adding
+    // a duplicate Boards entry to the ordinary home/board drawer.
+    targets.boards.target.hidden=window.fnsWin.desktopSlim&&route!=='notes';
+    for(const [key,{target}] of Object.entries(targets)){
+      if(key===route)target.setAttribute('aria-current','page');
+      else target.removeAttribute('aria-current');
+    }
+  }
   function sync(){
     if(!visible())return;
     nav.hidden=false;
@@ -256,20 +269,20 @@
     burger.setAttribute('aria-label',L[0]);burger.title=L[0];
     panel.setAttribute('aria-label',L[0]);navHead.textContent=L[0];
     Object.values(targets).forEach(({label},i)=>{label.textContent=L[i+1];});
-    targets.boards.target.hidden=window.fnsWin.desktopSlim;
-    targets.notes.target.hidden=window.fnsWin.desktopSlim||!permitted('showNotes');
+    targets.notes.target.hidden=!notesAvailable();
     targets.today.target.hidden=window.fnsWin.desktopSlim||!permitted('showToday');
     targets.calendar.target.hidden=window.fnsWin.desktopSlim||!permitted('showCalendar');
     pin.hidden=window.fnsWin.desktopSlim||!fine.matches;pin.textContent=L[currentPin?7:6];pin.setAttribute('aria-pressed',String(currentPin));
     h.textContent=L[2];sub.textContent=L[8];search.placeholder=L[9];
     search.setAttribute('aria-label',L[9]);more.textContent=L[13];
+    if(newNote)newNote.textContent=T('addNote');
     prefsTitle.textContent=L[14];autoLabel.textContent=L[19];
     for(const [key,{label,input,i}] of Object.entries(options)){
       label.textContent=L[15+i];input.checked=permitted(key);
     }
-    if(!permitted('showNotes')&&route==='notes')leaveNotes(false);
+    if(!notesAvailable()&&route==='notes')leaveNotes(false);
     if(route==='notes')renderNotes(true);
-    routeMark();main.sync();if(!window.fnsWin.desktopSlim)setupPaper();
+    routeMark();main.sync();setupPaper();
     if(paper)document.getElementById('atlasPaperToggle').title=T('nfTpl');
   }
 
@@ -298,8 +311,8 @@
       if(panel.hidden||origin!==targets.settings.target)return false;
       toggleTheme(origin);return true;
     }
-    if(window.fnsWin.desktopSlim&&key!=='boards')return false;
-    if((key==='notes'&&!permitted('showNotes'))||(key==='today'&&!permitted('showToday'))||
+    if(window.fnsWin.desktopSlim&&!['boards','notes'].includes(key))return false;
+    if((key==='notes'&&!notesAvailable())||(key==='today'&&!permitted('showToday'))||
         (key==='calendar'&&!permitted('showCalendar')))return false;
     for (const [id,kind] of [['fnsDailyDialog','today'],['fnsPlannerDialog','calendar']]){
       const prior=document.getElementById(id);
@@ -368,7 +381,8 @@
         date.textContent=fmtTs(n.updated||n.created);
         if(excerpt.textContent)card.append(excerpt);
         const thumb=window.fnsPhotoTransfer?.thumbnail(card,n);
-        if(!thumb&&!excerpt.textContent){excerpt.textContent=L[12];card.append(excerpt);}
+        const video=window.fnsNoteVideo?.badge(card,n);
+        if(!thumb&&!video&&!excerpt.textContent){excerpt.textContent=L[12];card.append(excerpt);}
         card.append(date);stack.append(card);shown++;
       }
     }

@@ -107,7 +107,7 @@ async function readWorkspace() {
 }
 
 function snapshotEditor() {
-  if (snapshotNeeded && focusNote) focusNote.html = nfEditor.innerHTML;
+  if (snapshotNeeded && focusNote) focusNote.html = window.fnsNoteVideo?.snapshot(nfEditor) ?? nfEditor.innerHTML;
   snapshotNeeded = false;
 }
 

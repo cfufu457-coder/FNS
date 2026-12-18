@@ -170,6 +170,7 @@ impl Host {
             let served = Rc::new(Cell::new(false));
             let did_serve = Rc::clone(&served);
             let assets = self.app.borrow().binary.clone();
+            let note_media = self.app.borrow().note_media.clone();
             view.add_WebResourceRequested(
                 &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
                     let Some(args) = args else {
@@ -191,6 +192,45 @@ impl Host {
                         let stream=SHCreateMemStream(Some(&bytes)).ok_or_else(|| Error::from_hresult(E_POINTER))?;
                         let png=environment.CreateWebResourceResponse(&stream,200,w!("OK"),w!("Content-Type: image/png\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff"))?;
                         args.SetResponse(&png)?; return Ok(())
+                    }
+                    if context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA && did_serve.get()
+                        && let Some(path) = uri.strip_prefix("https://workspace.fns.invalid/")
+                        && let Some(media) = note_media.open(path)
+                    {
+                        let headers = request.Headers()?;
+                        let mut range = PWSTR::null();
+                        let range = headers.GetHeader(w!("Range"), &mut range).is_ok()
+                            .then(|| take_pwstr(range));
+                        let len = media.len;
+                        let Some(span) = crate::note_media::ByteSpan::parse(range.as_deref(), len) else {
+                            let h = HSTRING::from(format!("Content-Range: bytes */{len}\r\nCache-Control: no-store"));
+                            args.SetResponse(&environment.CreateWebResourceResponse(
+                                None, 416, w!("Range Not Satisfiable"), &h
+                            )?)?;
+                            return Ok(());
+                        };
+                        let mime = media.mime;
+                        if let Some(bytes) = media.read(span) {
+                            let stream = SHCreateMemStream(Some(&bytes))
+                                .ok_or_else(|| Error::from_hresult(E_POINTER))?;
+                            let range = if span.partial {
+                                format!("\r\nContent-Range: {}", span.content_range(len))
+                            } else { String::new() };
+                            let headers = HSTRING::from(format!(
+                                "Content-Type: {mime}\r\nAccept-Ranges: bytes\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff{range}",
+                                bytes.len()
+                            ));
+                            let (status, reason) = if span.partial {
+                                (206, w!("Partial Content"))
+                            } else {
+                                (200, w!("OK"))
+                            };
+                            let response = environment.CreateWebResourceResponse(
+                                &stream, status, reason, &headers
+                            )?;
+                            args.SetResponse(&response)?;
+                        }
+                        return Ok(());
                     }
                     if !did_serve.get() && context == COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT && uri == HOME_URL {
                         args.SetResponse(&page)?;
@@ -551,6 +591,15 @@ impl Host {
                     }
                 }
                 Some(Action::OpenExactAlarmSettings) => {}
+                Some(Action::PickNoteVideo { id }) => {
+                    if self.closing.get().is_some() || self.dialog.replace(true) {
+                        self.app.borrow_mut().note_video_from(id, None);
+                        continue;
+                    }
+                    let selected = open_note_video(self.hwnd);
+                    self.dialog.set(false);
+                    self.app.borrow_mut().note_video_from(id, selected);
+                }
                 Some(Action::Reminders { id, alarms }) => {
                     drop(alarms); // Desktop reminders are delivered by the open window.
                     self.app.borrow_mut().reminders_result(
@@ -691,6 +740,30 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
             }
             return None;
         }
+    }
+    let end = buffer.iter().position(|v| *v == 0)?;
+    Some(PathBuf::from(OsString::from_wide(&buffer[..end])))
+}
+
+fn open_note_video(hwnd: HWND) -> Option<PathBuf> {
+    let mut buffer = vec![0u16; 32_768];
+    let mut dialog = OPENFILENAMEW {
+        lStructSize: size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: hwnd,
+        lpstrFilter: w!("Видео (*.mp4; *.webm)\0*.mp4;*.webm\0"),
+        nFilterIndex: 1,
+        lpstrTitle: w!("Выбрать видео для заметки"),
+        lpstrFile: PWSTR(buffer.as_mut_ptr()),
+        nMaxFile: buffer.len() as u32,
+        Flags: OFN_EXPLORER
+            | OFN_NOCHANGEDIR
+            | OFN_PATHMUSTEXIST
+            | OFN_FILEMUSTEXIST
+            | OFN_NODEREFERENCELINKS,
+        ..Default::default()
+    };
+    if !unsafe { GetOpenFileNameW(&mut dialog) }.as_bool() {
+        return None;
     }
     let end = buffer.iter().position(|v| *v == 0)?;
     Some(PathBuf::from(OsString::from_wide(&buffer[..end])))

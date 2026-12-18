@@ -74,7 +74,7 @@ fn replaceable(path: &Path) -> Result<(), String> {
 
 // Temporary files are in the same directory: rename cannot cross filesystems.
 // create_new avoids truncating user data after a crash or file name collision.
-fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     write_atomic_if(path, bytes, || Ok(()))
 }
 
@@ -239,6 +239,17 @@ fn same_file(path: &Path, expected: &[u8]) -> io::Result<bool> {
 }
 
 impl Storage {
+    #[cfg(not(feature = "android-jni"))]
+    pub(crate) fn note_media(&self) -> crate::note_media::MediaStore {
+        crate::note_media::MediaStore::new(&self.root)
+    }
+
+    #[cfg(not(feature = "android-jni"))]
+    pub(crate) fn import_note_video(&self, source: &Path) -> Result<Value, String> {
+        self.verify_baseline()?;
+        serde_json::to_value(self.note_media().import(source)?).map_err(|e| e.to_string())
+    }
+
     pub fn open(root: &Path) -> Result<Self, String> {
         let mut builder = fs::DirBuilder::new();
         builder.recursive(true);

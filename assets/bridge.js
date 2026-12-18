@@ -18,7 +18,7 @@
     return new Promise((resolve, reject) => {
       // A file dialog can be held open indefinitely. Never abandon the request
       // behind the user's back and risk running the same export twice.
-      const timeout = cmd === 'export' ? null : setTimeout(() => {
+      const timeout = ['export','pick_note_video'].includes(cmd) ? null : setTimeout(() => {
         if (calls.delete(id)) reject(new Error('FNS: ' + cmd + ' timed out'));
       }, 45000);
       calls.set(id, {resolve, reject, timeout});
@@ -125,6 +125,7 @@
       speak,
       cancelSpeech,
       onBack: fn => on('back', fn),
+      pickNoteVideo: () => desktopSlim ? post('pick_note_video') : Promise.resolve(null),
       canvas: data => ['windows','linux'].includes(platform)
         ? post('canvas', data) : Promise.reject(new Error('Модульные окна доступны в настольном FNS')),
       load: () => post('load'),

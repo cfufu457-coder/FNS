@@ -13,6 +13,8 @@ mod desktop_window;
 mod exports;
 #[path = "../src/storage.rs"]
 mod storage;
+#[path = "../src/note_media.rs"]
+mod note_media;
 
 use bridge::{Action, App};
 use serde_json::{Value, json};
@@ -72,6 +74,12 @@ fn main() -> Result<(), String> {
                 Action::ReadBrowserPhoto { id } => {
                     summary = "browser-photo";
                     app.platform_result(id, Ok(serde_json::Value::Null));
+                }
+                Action::PickNoteVideo { id } => {
+                    summary = "note-video";
+                    // Only the harness caller can point to the fixture; the WebView never can.
+                    let fixture = std::env::var_os("FNS_TEST_NOTE_VIDEO").map(PathBuf::from);
+                    app.note_video_from(id, fixture);
                 }
                 Action::OpenFontCatalog => summary = "catalog", // Test never opens a browser.
                 Action::ListSystemFonts { id } => {

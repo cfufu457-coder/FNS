@@ -39,6 +39,7 @@
   const browserAvailable=window.fnsBrowser?.supported()===true;
   const openBrowser=()=>window.fnsBrowser.open();
   const nav=by('fnsNavigator'),menu=by('navPanel'),create=by('newBoard'),importer=by('importBtn');
+  const quickNote=window.fnsWin.desktopSlim?by('quickNoteHub'):null;
   const top=by('hubTop'),actions=by('hubBtns');
   const panel=el('section','atlasPanel');
   const title=useText(el('h1','atlasTitle'),0);
@@ -79,6 +80,7 @@
     by('themeBtn').hidden=true;
     top.after(row,noResults);
     actions.append(hubLinkBtn,importer,create);
+    if(quickNote)actions.append(quickNote);
     panel.append(actions);row.append(panel);
     blank.append(art(),welcome,explain);hub.insertBefore(blank,hubScroll);
     menu.append(navList);
@@ -130,7 +132,9 @@
   trayExtras.setAttribute('aria-labelledby',trayHeading.id);
   const trayActions=el('div','navExtraActions');
   // Move the existing dispatchers instead of creating parallel controls.
-  for(const id of ['navNotes','navToday','navCalendar','quickNoteNav'])trayActions.append(by(id));
+  for(const id of ['navNotes','navToday','navCalendar','quickNoteNav']){
+    if(id!=='navNotes'||!window.fnsWin.desktopSlim)trayActions.append(by(id));
+  }
   trayExtras.append(trayHeading,trayActions);
   by('navPin').before(trayExtras);
   const moreSettings=el('details','atlasSettings');
@@ -175,7 +179,7 @@
   const num=(value,fallback=0)=>Number.isFinite(value)?value:fallback;
   const color=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
   function paint(canvas,b){
-    const notes=window.fnsWin.desktopSlim?[]:b.notes;
+    const notes=b.notes;
     const strokes=window.fnsSketch?.visibleSketch(b)||(Array.isArray(b.sketch)?b.sketch:[]);
     const objects=notes.length+strokes.length;
     canvas.parentElement.classList.toggle('atlas-clear',objects===0);
@@ -312,7 +316,7 @@
       canvas.dataset.board=id;canvas.dataset.tone=String(tone);
       row.style.setProperty('--atlas-tint',palette[tone]);
       preview.append(canvas);
-      if(!(window.fnsWin.desktopSlim?0:b.notes.length)&&!b.sketch?.length&&!b.modules?.length){
+      if(!b.notes.length&&!b.sketch?.length&&!b.modules?.length){
         const placeholder=el('span',null,'atlas-surface');
         icons?.set(placeholder,'board');preview.append(placeholder);
       }
@@ -327,7 +331,7 @@
       const open=row.querySelector('.bopen'),name=row.querySelector('h3'),meta=row.querySelector('.meta');
       // Deliberately separate presentation from note counts. Sketch-only boards
       // must not look empty in a gallery even if they contain no text.
-      const objects=(window.fnsWin.desktopSlim?0:b.notes.length)+(Array.isArray(b.sketch)?b.sketch.length:0)+(b.modules?.length||0);
+      const objects=b.notes.length+(Array.isArray(b.sketch)?b.sketch.length:0)+(b.modules?.length||0);
       const countText=objects?word(13)+': '+objects:word(12);
       const date=fmtTs(b.updated||b.created);
       meta.dataset.atlasCount=countText;
@@ -377,8 +381,8 @@
   }
   function rowForHeader(empty){
     if(empty){
-      if(create.parentElement!==blank)blank.append(create,importer);
-    }else if(create.parentElement!==actions)actions.append(importer,create);
+      if(create.parentElement!==blank){blank.append(create);if(quickNote)blank.append(quickNote);blank.append(importer);}
+    }else if(create.parentElement!==actions){actions.append(importer,create);if(quickNote)actions.append(quickNote);}
     hubLinkBtn.hidden=db.boards.length<2;
     modes.hidden=empty;
     field.hidden=empty;
