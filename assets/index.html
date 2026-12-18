@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-N7aZWy++RHcJSczAYZck/oyCLi8AHUxINKOPPALsoHE=' 'sha256-TjMIZ0ZIUI0ZXetn52/ZPsB4HWCH/X9TavaOLwbbAIU=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-uGtCL2YWbg7LieRZ2Y2bQEWVb6JxAtNrA00dJvmQ54E=' 'sha256-N7aZWy++RHcJSczAYZck/oyCLi8AHUxINKOPPALsoHE=' 'sha256-cd7wXNC12B6lOVZRY3PpgiPDDhuR/+7XfFzexa3xeTs=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -11655,6 +11655,7 @@ document.addEventListener('DOMContentLoaded',()=>boot().catch(err=>showStorageEr
  * HTML and URLs are never used as image sources or fetched in the notes view. */
 (() => {
   'use strict';
+  if(window.fnsWin.desktopSlim)return; // This legacy action creates hidden notes, not a raster layer.
   const MAX=16*1024*1024;
   const supported=/^image\/(?:png|jpeg|jpg|gif|webp|bmp|avif)$/i;
   const translations={
