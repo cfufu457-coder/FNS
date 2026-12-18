@@ -1,20 +1,20 @@
 /* A single desktop rail over the workspace. Closed, only the handle hits the mouse. */
 #fnsDesktopSidebar{
-  --sidebar-handle:32px;--sidebar-width:min(320px,calc(100vw - var(--sidebar-handle) - 12px));
-  position:fixed;inset:68px auto 16px 0;width:calc(var(--sidebar-width) + var(--sidebar-handle));z-index:24;pointer-events:none;
-  color:var(--slim-ink);font:500 14px/1.45 var(--fns-design-font,system-ui,sans-serif);
+  --sidebar-handle:32px;--sidebar-width:min(296px,calc(100vw - var(--sidebar-handle) - 12px));
+  position:fixed;inset:70px auto 8px 0;width:calc(var(--sidebar-width) + var(--sidebar-handle));z-index:24;pointer-events:none;
+  color:var(--slim-ink);font:500 14px/1.45 var(--slim-font);
 }
 #fnsSidebarHandle{
   position:absolute;z-index:1;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;
   min-height:86px;width:var(--sidebar-handle);padding:8px 4px;writing-mode:vertical-rl;
   border:1px solid var(--slim-border);border-right:0;border-radius:8px 0 0 8px;
-  color:var(--slim-ink);background:var(--slim-panel);font:650 13px/1 var(--fns-design-font,system-ui,sans-serif);cursor:pointer;
+  color:var(--slim-ink);background:var(--slim-panel);font:650 13px/1 var(--slim-font);cursor:pointer;
 }
 #fnsSidebarDrawer{
   position:absolute;inset:0 auto 0 var(--sidebar-handle);width:var(--sidebar-width);
   padding:12px;overflow:auto;overscroll-behavior:contain;
-  border:1px solid var(--slim-border);border-radius:0 12px 12px 0;
-  background:var(--slim-panel);box-shadow:0 12px 35px #0e10155e;
+  border:1px solid var(--slim-border);border-radius:0 var(--slim-radius) var(--slim-radius) 0;
+  background:var(--slim-panel);box-shadow:0 12px 44px #05080f60;
   opacity:0;visibility:hidden;transform:translateX(calc(-100% - var(--sidebar-handle)));pointer-events:none;
   transition:transform 150ms ease,opacity 150ms ease,visibility 150ms;
 }
@@ -23,9 +23,15 @@
 .fns-sidebar-head,.fns-extension-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .fns-sidebar-head strong{font-size:16px}
 .fns-sidebar-actions{display:grid;gap:6px;margin-block:12px}
-#fnsDesktopSidebar .btn{min-height:37px;padding:7px 10px;border:1px solid var(--slim-border);border-radius:8px;color:var(--slim-ink);background:var(--slim-raised);box-shadow:none}
+#fnsDesktopSidebar .btn{min-height:37px;padding:7px 10px;border:1px solid var(--slim-border);border-radius:var(--slim-radius);color:var(--slim-ink);background:var(--slim-raised);box-shadow:none}
 #fnsDesktopSidebar .btn:is(:hover,[aria-expanded=true]){border-color:var(--slim-accent)}
-.fns-sidebar-actions button{display:flex;align-items:center;text-align:start;gap:8px}
+#fnsDesktopSidebar .fns-sidebar-actions .btn{
+  display:flex;align-items:center;text-align:start;gap:8px;min-height:42px;
+  background:transparent;border-color:transparent;font:600 calc(13px * var(--des-scale,1))/1.25 var(--slim-font);
+}
+#fnsDesktopSidebar .fns-sidebar-actions .btn:hover{background:var(--at-hover);border-color:var(--slim-border)}
+#fnsDesktopSidebar .fns-sidebar-actions .btn[aria-expanded=true]{background:var(--at-soft);color:var(--slim-accent);border-color:var(--slim-accent)}
+
 .fns-sidebar-icon{--fns-icon-size:16px;--fns-icon-gap:0px}
 #fnsDesktopSidebar #themePanel{
   position:relative;inset:auto;width:auto;max-height:none;overflow:visible;padding:10px;box-shadow:none;

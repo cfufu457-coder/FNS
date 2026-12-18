@@ -230,7 +230,9 @@
     }
   };
   const labels=()=>site[document.documentElement.lang]||site.en;
-  const L=k=>labels()[k]||site.en[k]||k;
+  const L=k=>k==='classic'&&window.fnsWin.desktopSlim
+    ?(labels().classic||site.en.classic)+' 4.0'
+    :(labels()[k]||site.en[k]||k);
   const tones=['base','panel','card','text','muted','accent','onAccent','border','thread','note'];
   const settings={font:['system','montserrat','serif','mono'],density:['compact','normal','roomy'],texture:['none','dots','grid']};
   const faces={system:'system-ui,sans-serif',montserrat:'Montserrat,system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,monospace'};

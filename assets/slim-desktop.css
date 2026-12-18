@@ -1,7 +1,9 @@
 /* Desktop FNS: boards and drawing share one fully opaque workspace. */
 html.fns-slim-desktop{
-  --slim-bg:var(--fns-design-base,#181b22);--slim-panel:var(--fns-design-panel,#20252e);--slim-raised:var(--fns-design-card,#292f39);--slim-border:var(--fns-design-border,#444b58);
-  --slim-ink:var(--fns-design-text,#f2f4f8);--slim-muted:var(--fns-design-muted,#bac0cd);--slim-accent:var(--fns-design-accent,#f5cf8b);--slim-on:var(--fns-design-on-accent,#231b12);
+  --slim-bg:var(--fns-design-base,#16181e);--slim-panel:var(--fns-design-panel,#1c1f27);--slim-raised:var(--fns-design-card,#232732);--slim-border:var(--fns-design-border,#373d4a);
+  --slim-ink:var(--fns-design-text,#f5f6f9);--slim-muted:var(--fns-design-muted,#adb6ca);--slim-accent:var(--fns-design-accent,#ffd27e);--slim-on:var(--fns-design-on-accent,#271d0b);
+  --slim-font:var(--fns-design-font,Montserrat,system-ui,sans-serif);
+  --slim-radius:var(--fns-design-radius,13px);
   color-scheme:var(--fns-design-scheme,dark)!important;background:var(--slim-bg)!important;
 }
 html.fns-slim-desktop body,html.fns-slim-desktop body.atlas{
@@ -11,12 +13,12 @@ html.fns-slim-desktop body,html.fns-slim-desktop body.atlas{
   --at-sun:var(--slim-accent);--at-on:var(--slim-on);
   --des-base:var(--slim-bg);--des-panel:var(--slim-panel);--des-card:var(--slim-raised);--des-text:var(--slim-ink);
   --des-border:var(--slim-border);--des-muted:var(--slim-muted);--des-accent:var(--slim-accent);--des-on:var(--slim-on);
-  --des-font:var(--fns-design-font,system-ui,-apple-system,"Segoe UI",sans-serif);--des-scale:var(--fns-design-scale,1);
+  --des-font:var(--slim-font);--des-scale:var(--fns-design-scale,1);
 }
 html.fns-slim-desktop body::after,html.fns-slim-desktop #bgGrad::after{
   content:none!important;display:none!important;background:none!important;box-shadow:none!important;
 }
-html.fns-slim-desktop body :is(#bg,.blob,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator,.atlas-art){
+html.fns-slim-desktop body :is(#bg,.blob,#fnsInactiveBlur,#blurOverlay,#atlasNavRail,#fnsNavigator){
   display:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 /* Do not remove any actual notes or links from the workspace database. */
@@ -28,54 +30,48 @@ html.fns-slim-desktop body :is(
  #fnsDocBoard,#fnsDocNote,#linkBoards,#quickNoteBoard,#quickNoteHub,#planner-launch-toolbar,#planner-launch-hubBtns,
  #board .note,#board #lines
 ){display:none!important}
+/* Original 4.0 Atlas gradients above a solid in-app backing. */
 html.fns-slim-desktop body :is(#hub,#wrap){
-  background:var(--slim-bg)!important;color:var(--slim-ink)!important;
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
-}
-html.fns-slim-desktop body #hub{left:0!important}
-html.fns-slim-desktop body :is(#toolbar,#wrap){margin-inline-start:0!important}
-html.fns-slim-desktop body :is(#toolbar,#hubTop){background:var(--slim-panel)!important;border-bottom:1px solid var(--slim-border)!important;
-  min-height:53px;padding:7px clamp(8px,2vw,20px)!important;
+  color:var(--slim-ink);
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-html.fns-slim-desktop body:not(.inhub) #toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;overflow:visible}
-html.fns-slim-desktop body #toolbar #logo{
-  min-width:55px;flex:1 1 98px;color:var(--slim-ink);
-  -webkit-text-fill-color:var(--slim-ink);font:650 15px/1.3 system-ui,sans-serif;
+html.fns-slim-desktop:not([data-fns-design]) body #hub{
+  background:linear-gradient(154deg,#14171ed9 0%,#171a21ef 62%,#15181fe6);
 }
-html.fns-slim-desktop body #hubTitle{color:var(--slim-ink);font:720 21px/1 system-ui,sans-serif}
+html.fns-slim-desktop:not([data-fns-design]) body #wrap{
+  background:linear-gradient(142deg,#14171dea,#171b23f5);
+}
+html.fns-slim-desktop[data-fns-design] body :is(#hub,#wrap){background:var(--slim-bg)}
+html.fns-slim-desktop body #hub{left:0!important}
+html.fns-slim-desktop body :is(#toolbar,#wrap){margin-inline-start:0!important}
+html.fns-slim-desktop body :is(#toolbar,#hubTop){
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html.fns-slim-desktop body:not(.inhub) #toolbar{
+  flex-wrap:wrap;overflow:visible;
+}
 html.fns-slim-desktop body :is(#atlasBrowser,#atlasBoardBrowser,#themeBtn,#themeBtnHub){display:none!important}
-html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;width:auto!important;
-  min-width:36px;max-width:100%;padding:5px 10px;
-  color:var(--slim-ink);background:var(--slim-raised);border:1px solid var(--slim-border);border-radius:8px;
-  font:650 calc(12px * var(--des-scale))/1.2 var(--des-font);--fns-icon-size:16px;--fns-icon-gap:5px;
-  box-shadow:none;white-space:nowrap;transform:none;
-}
+html.fns-slim-desktop body #toolbar :is(#home,#shareBtn){max-width:100%}
 html.fns-slim-desktop body :is(#hubTop,#toolbar) button:not([hidden]):is(:hover,:focus-visible){border-color:var(--slim-accent)}
-html.fns-slim-desktop body #board,html.fns-slim-desktop body #hub.fm-map #hubInner{
-  background-color:transparent!important;
-  background-image:radial-gradient(#8790a043 .85px,transparent 1.15px)!important;
-  background-size:24px 24px!important;background-repeat:repeat!important;
+html.fns-slim-desktop:not([data-fns-design]) body :is(#board,#hub.fm-map #hubInner){
+  background-image:radial-gradient(#9aaed538 1px,transparent 1.4px);background-size:22px 22px;
 }
 html.fns-slim-desktop body #board::after,html.fns-slim-desktop body #wrap::after{
   content:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 html.fns-slim-desktop body #hub .bcard:not([hidden]){
-  background:var(--slim-panel)!important;box-shadow:none!important;border-color:var(--slim-border);
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-html.fns-slim-desktop body #hub .atlas-preview{background-color:var(--slim-raised)!important}
 html.fns-slim-desktop body #toolbar #hint:not(:empty){
   display:block;position:fixed;bottom:8px;left:8px;z-index:23;pointer-events:none;max-width:min(440px,65vw);
-  margin:0;padding:0;font:500 11px/1.3 system-ui,sans-serif;color:var(--slim-muted);overflow-wrap:anywhere;
+  margin:0;padding:0;font:500 11px/1.3 var(--slim-font);color:var(--slim-muted);overflow-wrap:anywhere;
 }
 html.fns-slim-desktop body #fnsSketchTools :is(.sketch-tool-row,button[data-sketch=tool]),
 html.fns-slim-desktop body #zoomer,
 html.fns-slim-desktop body #themePanel{
   background:var(--slim-panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
-html.fns-slim-desktop body #fnsSketchTools button[data-sketch=tool]{min-height:36px;border-radius:8px;box-shadow:none}
+html.fns-slim-desktop body #fnsSketchTools button[data-sketch=tool]{min-height:36px;border-radius:var(--slim-radius);box-shadow:none}
 html.fns-slim-desktop body #fnsSketchTools .sketch-tool-row{box-shadow:0 6px 12px #08080c55}
 html.fns-slim-desktop body #themePanel{
   margin:0;max-width:calc(100vw - 20px);color:var(--slim-ink);box-shadow:0 14px 30px #08090dac;
@@ -89,7 +85,8 @@ html.fns-slim-desktop body #fnsSlimTransfer{display:grid;grid-template-columns:r
 html.fns-slim-desktop body #fnsSlimTransfer > button{min-width:0;min-height:36px;line-height:1.28;padding:5px;font-size:12px;overflow-wrap:anywhere}
 html.fns-slim-desktop body .fns-slim-panel-note{margin:0;color:var(--slim-muted);font:12px/1.45 system-ui,sans-serif}
 @media (max-width:550px){
-  html.fns-slim-desktop body #toolbar #logo{order:10;flex-basis:100%}
+  html.fns-slim-desktop body.atlas:not(.fns-phone):not(.inhub) #toolbar{padding-inline-start:16px}
+  html.fns-slim-desktop body #toolbar #logo{min-width:0}
   html.fns-slim-desktop body #toolbar #hint:not(:empty){bottom:50px}
 }
 @media (forced-colors:active){
@@ -99,6 +96,10 @@ html.fns-slim-desktop body .fns-slim-panel-note{margin:0;color:var(--slim-muted)
 /* Theme media is composited inside the opaque shell, never into DWM. */
 html.fns-slim-desktop body{isolation:isolate}
 html.fns-slim-desktop body #bgGrad{display:none!important}
+html.fns-slim-desktop:not([data-fns-design]) body #bgGrad{
+  display:block!important;visibility:visible!important;opacity:1!important;transition:none;animation:none;
+  background:radial-gradient(ellipse at 86% 0%,#26314053,transparent 58%),var(--slim-bg);
+}
 html.fns-slim-desktop:is([data-fns-design-photo],[data-fns-wallpaper],[data-fns-background-preset]) body #bgGrad{
   display:block!important;visibility:visible!important;opacity:1!important;transition:none;animation:none;
   background-color:var(--fns-preset-base,var(--slim-bg))!important;

@@ -36,7 +36,8 @@ html[data-fns-material=frosted] body.atlas #bgGrad::after{content:"";position:ab
    assert.equal(await q('atlasBrowser').textContent(),'Браузер');assert.equal(await q('home').textContent(),'Доски');
    assert.match(await q('hint').textContent(),/Правый клик/);
    assert.equal(await q('fnsSlimTransfer').locator('button').count(),2);
-   assert.equal(await q('wrap').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(24, 27, 34)');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(22, 24, 30)');
+   assert.match(await q('wrap').evaluate(n=>getComputedStyle(n).backgroundImage),/^linear-gradient/);
    assert.equal(await q('bgGrad').evaluate(n=>getComputedStyle(n,'::after').content),'none');
    assert.equal(await p.evaluate(()=>getComputedStyle(document.body,'::after').content),'none');
    assert.equal(await q('wrap').evaluate(n=>getComputedStyle(n).backdropFilter),'none');
