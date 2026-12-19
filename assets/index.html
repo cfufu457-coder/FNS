@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>FNS</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M6dtrvX0ELnKF2MEDQzZMlsaYrHLVpyYTeWoCvauaE4=' 'sha256-f50/287xXbUt/MCFVc+tJSQqTa+HdHfxqfhBeEe2T+I=' 'sha256-w3FWziVAJaiAhT2yprG8FOXTC7Qg/E2UWXFjeUyX3lQ=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-M6dtrvX0ELnKF2MEDQzZMlsaYrHLVpyYTeWoCvauaE4=' 'sha256-f50/287xXbUt/MCFVc+tJSQqTa+HdHfxqfhBeEe2T+I=' 'sha256-8f4OhtzPlbB2nG/9LLGtt1JGkS5FOL9sfhJTq7/+1Y8=' 'sha256-nMfrIsHK6RFnFK6kL6lvxvFjiO+NACqJhcsbZHbeWt4='; script-src-attr 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>/* Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -16004,8 +16004,8 @@ window.FnsCanvasModules=(()=>{
         opacity:clamp(Number.isFinite(i.opacity.valueAsNumber)?i.opacity.valueAsNumber:100,0,100)/100,hardness:clamp(Number.isFinite(i.hardness.valueAsNumber)?i.hardness.valueAsNumber:90,0,100)/100,erase:p.tool==='eraser'};
     }
     function syncTools(r){
-      if(r.embedded){r.embedded.sync(r.props||{},r.pending);return;}
       for(const b of r.chrome.children)b.disabled=r.pending;
+      if(r.embedded){r.embedded.sync(r.props||{},r.pending);return;}
       if(!r.paint)return;
       const p=r.paint,s=r.props||{},b=s.brush||{},words=w();
       const names={...words,rect:lang()==='ru'?'Прямоугольное выделение':'Rectangle selection',lasso:lang()==='ru'?'Лассо':'Lasso',move:lang()==='ru'?'Двигать выделенное':'Move selection'};

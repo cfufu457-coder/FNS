@@ -114,6 +114,7 @@ def test(browser,html,platform):
         page.wait_for_function("()=>persisted===revision&&!pendingJobs.size&&!savePending")
         assert workspace["boards"][0]["modules"][0]["state"]["preview_text"]=="Пример с ё"
         expect(card.locator(".fns-app-thumbnail-copy")).to_have_text("Пример с ё")
+        expect(card.locator('.fns-canvas-frame-actions [data-action=close]')).to_be_enabled()
         assert len(ctx.pages)==1 and not errors,errors
     finally:ctx.close()
 

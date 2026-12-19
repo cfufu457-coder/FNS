@@ -389,8 +389,8 @@ window.FnsCanvasModules=(()=>{
         opacity:clamp(Number.isFinite(i.opacity.valueAsNumber)?i.opacity.valueAsNumber:100,0,100)/100,hardness:clamp(Number.isFinite(i.hardness.valueAsNumber)?i.hardness.valueAsNumber:90,0,100)/100,erase:p.tool==='eraser'};
     }
     function syncTools(r){
-      if(r.embedded){r.embedded.sync(r.props||{},r.pending);return;}
       for(const b of r.chrome.children)b.disabled=r.pending;
+      if(r.embedded){r.embedded.sync(r.props||{},r.pending);return;}
       if(!r.paint)return;
       const p=r.paint,s=r.props||{},b=s.brush||{},words=w();
       const names={...words,rect:lang()==='ru'?'Прямоугольное выделение':'Rectangle selection',lasso:lang()==='ru'?'Лассо':'Lasso',move:lang()==='ru'?'Двигать выделенное':'Move selection'};
