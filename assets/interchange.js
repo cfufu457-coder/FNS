@@ -35,8 +35,8 @@ function hubPlacement(boards) {
 
 const WORKSPACE_FORMAT = 'fns-workspace';
 const WORKSPACE_BASE_VERSION = 1, WORKSPACE_DAYS_VERSION = 2, WORKSPACE_RICH_VERSION = 3,
-  WORKSPACE_STAMP_VERSION = 4, WORKSPACE_SLIDE_VERSION = 5, WORKSPACE_CANVAS_VERSION=6;
-const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2, BOARD_STAMP_VERSION = 3, BOARD_SLIDE_VERSION = 4, BOARD_CANVAS_VERSION=5;
+  WORKSPACE_STAMP_VERSION = 4, WORKSPACE_SLIDE_VERSION = 5, WORKSPACE_CANVAS_VERSION=6, WORKSPACE_REFERENCE_VERSION=7, WORKSPACE_ARCHIVE_VERSION=8;
+const BOARD_FORMAT = 'fns-board', BOARD_RICH_VERSION = 2, BOARD_STAMP_VERSION = 3, BOARD_SLIDE_VERSION = 4, BOARD_CANVAS_VERSION=5, BOARD_REFERENCE_VERSION=6, BOARD_ARCHIVE_VERSION=7;
 const PORTABLE_SETTINGS = new Set([
   'lang','transition','showShapes','showBlobs','alwaysOnTop','cutsceneOn',
   'blurOnInactive','askTrain','appOpacity','bgOpacity','fontChoice','customFont',
@@ -107,8 +107,10 @@ function mergeTransferDays(live, incoming) {
 // Older renderers would silently drop these optional fields. Use an explicit
 // version only for files that need it so ordinary exports stay backward compatible.
 function boardNeedsCanvasTransfer(b){
-  return !!b&&['modules','moduleLinks','moduleAssets'].some(k=>Object.hasOwn(b,k));
+  return !!b&&['modules','moduleLinks','moduleAssets','referenceLinks'].some(k=>Object.hasOwn(b,k));
 }
+function boardNeedsArchiveTransfer(b){return Object.keys(b?.moduleAssets??{}).some(key=>/^ora_[a-f0-9]{64}$/.test(key));}
+function workspaceNeedsArchiveTransfer(v){return Array.isArray(v.boards)&&v.boards.some(boardNeedsArchiveTransfer);}
 function workspaceNeedsCanvasTransfer(v){return Array.isArray(v.boards)&&v.boards.some(boardNeedsCanvasTransfer);}
 function boardNeedsSlideTransfer(board) {
   return Array.isArray(board?.notes) && board.notes.some(window.fnsClean.hasSlideStyle);
@@ -151,19 +153,23 @@ function transferVersion(value) {
     return false;
   }
   if (value.app === 'FNS' && value.format === BOARD_FORMAT &&
-      [BOARD_RICH_VERSION, BOARD_STAMP_VERSION, BOARD_SLIDE_VERSION, BOARD_CANVAS_VERSION].includes(value.version)
-      && (value.version===BOARD_CANVAS_VERSION || !boardNeedsCanvasTransfer(value.board)) &&
+      [BOARD_RICH_VERSION, BOARD_STAMP_VERSION, BOARD_SLIDE_VERSION, BOARD_CANVAS_VERSION,BOARD_REFERENCE_VERSION,BOARD_ARCHIVE_VERSION].includes(value.version)
+      && (value.version >= BOARD_CANVAS_VERSION || !boardNeedsCanvasTransfer(value.board))
+      && ((value.version===BOARD_ARCHIVE_VERSION)===boardNeedsArchiveTransfer(value.board))
+      && (value.version===BOARD_ARCHIVE_VERSION||((value.version===BOARD_REFERENCE_VERSION)===Object.hasOwn(value.board||{},'referenceLinks'))) &&
       (value.version >= BOARD_STAMP_VERSION || !boardNeedsStampTransfer(value.board)) &&
       (value.version >= BOARD_SLIDE_VERSION || !boardNeedsSlideTransfer(value.board)) &&
       value.board && typeof value.board === 'object' && !Array.isArray(value.board) && Object.keys(value).length===4) return false;
   if (value.app !== 'FNS' || value.format !== WORKSPACE_FORMAT ||
-      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION, WORKSPACE_STAMP_VERSION, WORKSPACE_SLIDE_VERSION, WORKSPACE_CANVAS_VERSION].includes(value.version) ||
+      ![WORKSPACE_BASE_VERSION, WORKSPACE_DAYS_VERSION, WORKSPACE_RICH_VERSION, WORKSPACE_STAMP_VERSION, WORKSPACE_SLIDE_VERSION, WORKSPACE_CANVAS_VERSION,WORKSPACE_REFERENCE_VERSION,WORKSPACE_ARCHIVE_VERSION].includes(value.version) ||
       !Array.isArray(value.boards) || Object.hasOwn(value,'board') || Object.hasOwn(value,'notes') ||
       (value.version === WORKSPACE_BASE_VERSION && Object.keys(portableDays(value.days)).length) ||
       (value.version < WORKSPACE_RICH_VERSION && workspaceNeedsRichTransfer(value)) ||
       (value.version < WORKSPACE_STAMP_VERSION && workspaceNeedsStampTransfer(value)) ||
       (value.version < WORKSPACE_SLIDE_VERSION && workspaceNeedsSlideTransfer(value)) ||
-      (value.version < WORKSPACE_CANVAS_VERSION && workspaceNeedsCanvasTransfer(value))) {
+      (value.version < WORKSPACE_CANVAS_VERSION && workspaceNeedsCanvasTransfer(value)) ||
+      ((value.version===WORKSPACE_ARCHIVE_VERSION)!==workspaceNeedsArchiveTransfer(value)) ||
+      (value.version!==WORKSPACE_ARCHIVE_VERSION&&((value.version===WORKSPACE_REFERENCE_VERSION)!==value.boards.some(b=>Object.hasOwn(b||{},'referenceLinks'))))) {
     throw new Error(transferLabel('version'));
   }
   return true;
@@ -348,9 +354,9 @@ async function exportBoard() {
   const source=db.boards.find(b=>b.id===state.id);
   const layers=window.fnsSketch?.currentLayers?.()??source?.sketchLayers;
   if(layers?.length || (source && Object.hasOwn(source,'sketchLayers')))content.board.sketchLayers=layers;
-  if(source&&boardNeedsCanvasTransfer(source))for(const k of ['modules','moduleLinks','moduleAssets'])if(Object.hasOwn(source,k))content.board[k]=source[k];
+  if(source&&boardNeedsCanvasTransfer(source))for(const k of ['modules','moduleLinks','moduleAssets','referenceLinks'])if(Object.hasOwn(source,k))content.board[k]=source[k];
   if (boardNeedsCanvasTransfer(content.board)) {
-    content.format=BOARD_FORMAT; content.version=BOARD_CANVAS_VERSION;
+    content.format=BOARD_FORMAT; content.version=boardNeedsArchiveTransfer(content.board)?BOARD_ARCHIVE_VERSION:Object.hasOwn(content.board,'referenceLinks')?BOARD_REFERENCE_VERSION:BOARD_CANVAS_VERSION;
   } else if (boardNeedsSlideTransfer(content.board)) {
     content.format=BOARD_FORMAT; content.version=BOARD_SLIDE_VERSION;
   } else if (boardNeedsStampTransfer(content.board)) {
@@ -377,7 +383,7 @@ function makeWorkspace() {
   const settings = portableSettings(db.settings);
   if (!db.boards.some(b => b.id === settings.quickBoardId)) delete settings.quickBoardId;
   const file = {settings, boards:db.boards};
-  const version = workspaceNeedsCanvasTransfer(file) ? WORKSPACE_CANVAS_VERSION : workspaceNeedsSlideTransfer(file) ? WORKSPACE_SLIDE_VERSION :
+  const version = workspaceNeedsArchiveTransfer(file) ? WORKSPACE_ARCHIVE_VERSION : file.boards.some(b=>Object.hasOwn(b,'referenceLinks')) ? WORKSPACE_REFERENCE_VERSION : workspaceNeedsCanvasTransfer(file) ? WORKSPACE_CANVAS_VERSION : workspaceNeedsSlideTransfer(file) ? WORKSPACE_SLIDE_VERSION :
     workspaceNeedsStampTransfer(file) ? WORKSPACE_STAMP_VERSION :
     workspaceNeedsRichTransfer(file) ? WORKSPACE_RICH_VERSION : withDays ? WORKSPACE_DAYS_VERSION : WORKSPACE_BASE_VERSION;
   const content = {app:'FNS', format:WORKSPACE_FORMAT, version,

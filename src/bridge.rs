@@ -42,6 +42,8 @@ pub(crate) enum Action {
     PickNoteVideo {
         id: u64,
     },
+    #[cfg(not(feature = "android-jni"))]
+    PickCanvasProject { id: u64, request: crate::canvas::project::Request, generation: u64 },
     OpenExactAlarmSettings,
     Autostart {
         id: u64,
@@ -120,6 +122,10 @@ enum Job {
     Canvas(String),
     #[cfg(not(feature = "android-jni"))]
     ImportNoteVideo(PathBuf),
+    #[cfg(not(feature = "android-jni"))]
+    ChooseCanvasProject(crate::canvas::project::Request),
+    #[cfg(not(feature = "android-jni"))]
+    ImportCanvasProject(crate::canvas::project::Request, u64, PathBuf),
     Load,
     Save(String),
     Import(String),
@@ -152,7 +158,7 @@ fn perform(store: &mut Storage, job: Job) -> Result<Value, String> {
         }
         Job::PrepareExport(_) => unreachable!("prepared by the job loop"),
         #[cfg(not(feature = "android-jni"))]
-        Job::Canvas(_) => unreachable!("handled by the canvas host"),
+        Job::Canvas(_) | Job::ChooseCanvasProject(_) | Job::ImportCanvasProject(..) => unreachable!("handled by the canvas host"),
         #[cfg(not(feature = "android-jni"))]
         Job::ImportNoteVideo(path) => store.import_note_video(&path),
     }
@@ -290,6 +296,24 @@ impl App {
                         #[cfg(not(feature = "android-jni"))]
                         Job::Canvas(text) => Action::Eval(reply(id, canvas.handle(&text))),
                         #[cfg(not(feature = "android-jni"))]
+                        Job::ChooseCanvasProject(request) => {
+                            use crate::canvas::project::{valid_bytes, Operation};
+                            let action = match request.operation {
+                                Operation::Open => canvas.project_generation(&request).map(|generation| Action::PickCanvasProject { id, request, generation }),
+                                Operation::Save => canvas.project_export(&request).and_then(|bytes| {
+                                    if !valid_bytes(&bytes) {
+                                        return Err("Не удалось собрать проект OpenRaster (до 16 МиБ)".into());
+                                    }
+                                    Ok(Action::Export { id, name: "FLS.ora".into(), bytes })
+                                }),
+                            };
+                            action.unwrap_or_else(|e| Action::Eval(reply(id, Err(e))))
+                        }
+                        #[cfg(not(feature = "android-jni"))]
+                        Job::ImportCanvasProject(request, generation, path) => Action::Eval(reply(id,
+                            crate::canvas::project::read(&path).and_then(|bytes| canvas.project_import(&request, generation, &bytes)))),
+
+                        #[cfg(not(feature = "android-jni"))]
                         Job::Load => Action::Eval(reply(id, store.load().and_then(|v|{
                             let mut v=v.unwrap_or(Value::Null);let refs=pool.compact(&mut v)?;pool.checkpoint(refs); Ok(v)
                         }))),
@@ -403,6 +427,19 @@ impl App {
         self.platform_result(id, result);
     }
 
+    #[cfg(not(feature = "android-jni"))]
+    pub(crate) fn canvas_project_from(&mut self, id: u64, request: crate::canvas::project::Request, generation: u64, path: Option<PathBuf>) {
+        let result = if let Some(path) = path {
+            match self.enqueue(id, Job::ImportCanvasProject(request, generation, path)) {
+                Ok(_) => return,
+                Err(err) => Err(err),
+            }
+        } else {
+            Ok(Value::Bool(false))
+        };
+        self.platform_result(id, result);
+    }
+
     pub(crate) fn receive(&mut self, message: &str) -> Action {
         if message.len() > MAX_REQUEST {
             return Action::None;
@@ -438,6 +475,9 @@ impl App {
             "canvas" if self.ready && data.len() < 37 * 1024 * 1024 => return self.enqueue(id, Job::Canvas(data.to_owned())),
             #[cfg(not(feature = "android-jni"))]
             "pick_note_video" if self.ready && data == "null" => return Ok(Action::PickNoteVideo { id }),
+            #[cfg(not(feature = "android-jni"))]
+            "canvas_project" if self.ready => return self.enqueue(id, Job::ChooseCanvasProject(crate::canvas::project::Request::parse(data)?)),
+
             "import" if self.ready => return self.enqueue(id, Job::Import(data.to_owned())),
             "export" if self.ready => {
                 if data.len() > storage::MAX_BYTES + 1048576 {

@@ -136,3 +136,16 @@ body.light .fns-canvas-module{--cm-surface:#fcf8ff;--cm-toolbar:#f3ebfb;--cm-edg
 .fns-app-thumbnail-copy{width:100%;max-height:3.9em;overflow:hidden;text-overflow:ellipsis;white-space:pre-wrap;overflow-wrap:anywhere}
 .fns-app-thumbnail-copy:empty,.fns-canvas-module[data-compact=true] .fns-app-thumbnail-copy{display:none}
 .fns-canvas-module[data-compact=true] .fns-app-thumbnail-fallback{padding:0;gap:0}
+
+/* The destructive action lives on the board card, not the editor's Back button. */
+.fns-module-removal:not([open]){display:none}
+.fns-module-removal[open]{box-sizing:border-box;width:min(24rem,calc(100vw - 24px));margin:auto;
+  padding:18px;border:1px solid #6b617b;border-radius:12px;background:#282331;color:#f6f1fc;font:14px/1.45 system-ui,sans-serif}
+body.light .fns-module-removal{background:#fffcff;color:#241e2a}
+.fns-module-removal::backdrop{background:#100d17b3}
+.fns-module-removal strong,.fns-module-removal p{overflow-wrap:anywhere}
+.fns-module-removal div{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.fns-module-removal button{cursor:pointer;padding:7px 12px;border:1px solid #80758e;border-radius:6px;color:inherit;background:transparent;font:inherit}
+.fns-module-removal [data-confirm-remove]{border-color:#b74656;background:#9f3045;color:white}
+.fns-canvas-module.fns-thread-source{outline:3px solid var(--at-sun,#ffc969);outline-offset:1px}
+#board.linkmode~.fns-canvas-plane .fns-canvas-module,#board.linkmode~.fns-canvas-plane .fns-canvas-module *{cursor:crosshair}

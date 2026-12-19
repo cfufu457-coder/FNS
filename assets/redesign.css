@@ -460,8 +460,13 @@ body.atlas:not(.fns-phone) #nfPrimaryTools{
  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:100%;
  padding:4px;border:1px solid var(--at-border);border-radius:var(--at-radius);background:var(--at-panel)
 }
-body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfPrimaryTools>.nfb:not(#nfMoreTools){
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfPrimaryTools>.nfb:empty{
  width:38px;height:38px;--fns-icon-size:18px
+}
+/* Labeled commands size to their icon AND text. Only icon-only tools are squares. */
+body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfPrimaryTools>.nfb:not(:empty):where(:not(#nfMoreTools)){
+ display:inline-flex;align-items:center;justify-content:center;flex:none;width:max-content;max-width:100%;
+ height:auto;min-height:38px;padding:5px 9px;white-space:nowrap;--fns-icon-size:18px;--fns-icon-gap:5px
 }
 body.atlas:not(.fns-phone) #nfPrimaryTools>.nfb:not(:hover,.on,[aria-pressed=true],[aria-pressed=mixed]){
  background:transparent
@@ -506,10 +511,10 @@ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfTools button:focus-visible
  outline:2px solid var(--at-sun);outline-offset:-2px
 }
 @media(any-pointer:coarse){
- body.atlas:not(.fns-phone) #noteFocus:not(.pocket) :is(#nfPrimaryTools,#nfToolOverflow) .nfb:not(#nfMoreTools){
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) :is(#nfPrimaryTools,#nfToolOverflow) .nfb:empty{
   width:44px;height:44px
  }
- body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfMoreTools{min-width:44px;min-height:44px}
+ body.atlas:not(.fns-phone) #noteFocus:not(.pocket) #nfPrimaryTools>.nfb:not(:empty){min-width:44px;min-height:44px}
 }
 @media(max-width:450px){
  body.atlas:not(.fns-phone) #nfPrimaryTools{gap:2px}

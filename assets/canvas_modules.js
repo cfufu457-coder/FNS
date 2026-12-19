@@ -4,12 +4,12 @@ window.FnsCanvasModules=(()=>{
   const ns='http://www.w3.org/2000/svg',PNG='data:image/png;base64,';
   const HEADER=30,BAND=7,MAX_POINTS=4096;
   const labels={
-    ru:{add:'Добавить',raster:'Рисование',openApp:'Открыть',returnApp:'Вернуться к доске',close:'Закрыть модуль',minimize:'Свернуть',expand:'Развернуть',maximize:'На весь холст',restore:'Вернуть размер',
+    ru:{add:'Добавить',raster:'Рисование',openApp:'Открыть',returnApp:'Вернуться к доске',close:'Удалить с доски',removeAsk:'Удалить «{name}» с доски?',removeInfo:'Данные этого экземпляра на доске и его связи будут удалены. Другие заметки, модули и файлы на компьютере останутся.',cancel:'Отмена',minimize:'Свернуть',expand:'Развернуть',maximize:'На весь холст',restore:'Вернуть размер',
       layers:'Слои',layer:'Слой',export:'Передать PNG',deselect:'Снять выделение',invert:'Инвертировать выделение',cut:'Вырезать выделение',
       up:'Поднять слой',down:'Опустить слой',remove:'Удалить слой',blend:'Смешивание',normal:'Обычный',multiply:'Умножение',screen:'Экран',addLayer:'Добавить слой',hide:'Скрыть',show:'Показать',smaller:'Толщина, px',opacity:'Непрозрачность',hardness:'Жёсткость',
       color:'Цвет',brush:'Кисть',eraser:'Ластик',undo:'Отменить',redo:'Повторить',waiting:'Подготовка холста…',unknown:'Модуль недоступен в этой версии',
       attach:'Выбери вход модуля или заметку, куда передать изображение.',unlink:'Разорвать связь правым кликом',failed:'Не удалось выполнить действие модуля.'},
-    en:{add:'Add',raster:'Raster editor',openApp:'Open',returnApp:'Back to board',close:'Close module',minimize:'Minimize',expand:'Expand',maximize:'Fill board viewport',restore:'Restore size',
+    en:{add:'Add',raster:'Raster editor',openApp:'Open',returnApp:'Back to board',close:'Remove from board',removeAsk:'Remove “{name}” from the board?',removeInfo:'This instance’s board data and connections will be removed. Other notes, modules and files on your computer will be kept.',cancel:'Cancel',minimize:'Minimize',expand:'Expand',maximize:'Fill board viewport',restore:'Restore size',
       layers:'Layers',layer:'Layer',export:'Send PNG',deselect:'Deselect',invert:'Invert selection',cut:'Cut selection',
       up:'Raise layer',down:'Lower layer',remove:'Remove layer',blend:'Blend mode',normal:'Normal',multiply:'Multiply',screen:'Screen',addLayer:'Add layer',hide:'Hide',show:'Show',smaller:'Diameter, px',opacity:'Opacity',hardness:'Hardness',
       color:'Color',brush:'Brush',eraser:'Eraser',undo:'Undo',redo:'Redo',waiting:'Preparing canvas…',unknown:'Module unavailable in this version',
@@ -17,7 +17,7 @@ window.FnsCanvasModules=(()=>{
   };
   const path={
     raster:'M3 4h18v16H3zm0 13 5-5 3 3 3-4 6 6m-4-9h.01',
-    down:'M5 12h14',max:'M5 5h14v14H5z',restore:'M4 8h12v12H4zm4-3h12v11h-2',close:'m6 6 12 12M6 18 18 6',
+    down:'M5 12h14',max:'M5 5h14v14H5z',restore:'M4 8h12v12H4zm4-3h12v11h-2',close:'m6 6 12 12M6 18 18 6',trash:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
     brush:'M8.6 14.4c2.7-4.8 7.9-10 12.7-12-2 5-7.2 10.8-11.2 13.3M8.6 14.4c-5-1.6-4.1 4.9-6.4 6.1 4.7.8 9-1.3 7.9-4.8Z',
     erase:'M3 15 14 4l7 7-9 9H8zm4-4 8 8m-1 1h7',layers:'m3 8 9-5 9 5-9 5zm0 4 9 5 9-5m-18 4 9 5 9-5',
     add:'M12 5v14M5 12h14',undo:'M8 5 3 10l5 5m-5-5h10a6 6 0 0 1 6 6v3',
@@ -36,7 +36,7 @@ window.FnsCanvasModules=(()=>{
   const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
   const ownPng=value=>typeof value==='string'&&value.startsWith(PNG)&&value.length<=22*1024*1024;
   const rgb=color=>Array.isArray(color)?'#'+color.slice(0,3).map(v=>clamp(v|0,0,255).toString(16).padStart(2,'0')).join(''):'#202030';
-  function mount({wrap,board,toBoard,getBoardId,getCamera,invoke,getExternalOwner,onError=()=>{},onCommit=()=>{},getLang,getNoteTargets=()=>[],isEnabled=()=>true}){
+  function mount({wrap,board,toBoard,getBoardId,getCamera,invoke,getExternalOwner,onError=()=>{},onCommit=()=>{},getLang,getNoteTargets=()=>[],isEnabled=()=>true,onLayout=()=>{}}){
     if(!wrap||!board||typeof invoke!=='function')throw Error('Missing canvas adapter host');
     const plane=make('div','fns-canvas-plane'),links=svg('svg',{class:'fns-canvas-links','aria-hidden':'true'});
     const debug=make('div','fns-canvas-debug'),outer=make('div','fns-canvas-debug-bounds'),bodyRect=make('div','fns-canvas-debug-body'),debugCaption=make('div','fns-canvas-debug-caption');
@@ -51,6 +51,26 @@ window.FnsCanvasModules=(()=>{
     const dialogBar=make('header','fns-app-dialog-bar'),dialogName=make('strong');
     const dismiss=button(null,'close',()=>requestCloseApp());dismiss.dataset.appDismiss='';
     dialogBar.append(icon('raster'),dialogName,dismiss);dialog.append(dialogBar);wrap.append(dialog);
+    // Removal targets one instance, never the installed module. The dialog's
+    // target is invalidated on board changes and if that record disappears.
+    let removeTarget=null;
+    const removal=make('dialog','fns-module-removal'),removeHeading=make('strong'),removeBody=make('p');
+    const removeButtons=make('div'),keep=button(null,null,()=>dismissRemoval()),erase=button(null,null,()=>{
+      const target=removeTarget;dismissRemoval();
+      if(target?.epoch===epoch&&records.get(target.r.snap.id)===target.r)moduleAction(target.r,'close');
+    });
+    removeButtons.append(keep,erase);erase.dataset.confirmRemove='';removal.append(removeHeading,removeBody,removeButtons);
+    document.body.append(removal);
+    removal.addEventListener('cancel',e=>{e.preventDefault();dismissRemoval();});
+    function dismissRemoval(){removeTarget=null;if(removal.open)removal.close();}
+    function askRemove(r){
+      if(!r||records.get(r.snap.id)!==r||owner||editing||r.pending||getExternalOwner?.()||removal.open)return;
+      const words=w();closeMenus();pick(r);
+      removeTarget={epoch,r};const caption=words.removeAsk.replace('{name}',()=>r.name.textContent);
+      text(removeHeading,caption);removal.setAttribute('aria-label',caption);
+      text(removeBody,words.removeInfo);text(keep,words.cancel);text(erase,words.close);
+      try{removal.showModal();keep.focus({preventScroll:true});}catch(error){dismissRemoval();onError(error);}
+    }
     const lang=()=>String(getLang?.()||document.documentElement.lang||'ru').toLowerCase().startsWith('en')?'en':'ru';
     const w=()=>labels[lang()];
     const cam=()=>{const c=getCamera?.();return c&&finite(c.pan)&&c.zoom>0?c:{pan:{x:0,y:0},zoom:1};};
@@ -139,6 +159,25 @@ window.FnsCanvasModules=(()=>{
     function command(r,name,data={},persist=true){
       commandLock(r,()=>queue({op:'command',id:r.snap.id,name,data},{persist}));
     }
+    function projectFile(r,operation,format){
+      if(editing!==r||owner||r.pending||!['open','save'].includes(operation)||format!=='ora')return Promise.resolve(false);
+      const token=epoch, req={boardId:activeBoard,id:r.snap.id,operation,format};
+      r.pending=true;syncTools(r);
+      const job=tail.catch(()=>{}).then(async()=>{
+        if(token!==epoch||editing!==r)return false;
+        const result=await invoke('canvasProject',req);
+        if(result===false)return false;
+        if(operation==='save'){
+          if(result!==true)throw Error(w().failed);
+          return true;
+        }
+        if(!result?.committed||result.boardId!==req.boardId)throw Error(w().failed);
+        if(token===epoch&&activeBoard===req.boardId)render(result);
+        await onCommit(result);
+        return true;
+      }).finally(()=>{r.pending=false;syncTools(r);});
+      tail=job;return job;
+    }
     function create(s,info){
       const el=make('section','fns-canvas-module');el.dataset.moduleId=s.id;el.dataset.moduleKind=s.kind;el.tabIndex=-1;
       const titlebar=make('div','fns-canvas-titlebar');titlebar.dataset.part='titlebar';
@@ -146,8 +185,8 @@ window.FnsCanvasModules=(()=>{
       const app=info?.presentation==='overlay'&&window.FnsBuiltinViews?.has(s.kind);
       const r={el,titlebar,name,chrome,body,app,snap:s,descriptor:null,paint:null,pending:false,layersOpen:false,ports:new Map(),signature:null};
       titlebar.append(icon('raster'),name,chrome);
-      for(const [act,k] of [['minimize','down'],['maximize','max'],['close','close']]){
-        const b=button(null,k,()=>moduleAction(r,act));b.dataset.action=act;chrome.append(b);
+      for(const [act,k] of (app?[['close','trash']]:[['minimize','down'],['maximize','max'],['close','trash']])){
+        const b=button(null,k,()=>act==='close'?askRemove(r):moduleAction(r,act));b.dataset.action=act;chrome.append(b);
       }
       const ports=make('div','fns-canvas-ports'),inlet=make('div'),outlet=make('div');ports.append(inlet,outlet);ports.hidden=true;
       r.portsPanel=ports;r.inlet=inlet;r.outlet=outlet;
@@ -162,7 +201,7 @@ window.FnsCanvasModules=(()=>{
         img.alt='';img.draggable=false;img.decoding='async';img.hidden=true;thumb.append(img,fallback);
         img.addEventListener('load',()=>{if(img.getAttribute('src')===r.thumbSrc){img.hidden=false;fallback.hidden=true;}});
         img.addEventListener('error',()=>{img.hidden=true;fallback.hidden=false;});
-        r.thumbnail=thumb;r.thumbnailImage=img;r.thumbnailFallback=fallback;r.thumbnailCopy=copy;el.insertBefore(thumb,body);chrome.hidden=true;
+        r.thumbnail=thumb;r.thumbnailImage=img;r.thumbnailFallback=fallback;r.thumbnailCopy=copy;el.insertBefore(thumb,body);
         thumb.setAttribute('aria-haspopup','dialog');
       }else{
         titlebar.addEventListener('dblclick',e=>{if(!e.target.closest('button'))moduleAction(r,'maximize');});
@@ -182,7 +221,8 @@ window.FnsCanvasModules=(()=>{
       if(!r.embedded){
         r.unknown.remove();
         r.embedded=window.FnsBuiltinViews.get(r.snap.kind)(r.body,{
-          command:(name,data)=>command(r,name,data),asset:assetUrl,language:lang
+          command:(name,data)=>command(r,name,data),asset:assetUrl,language:lang,
+          projectFile:(operation,format)=>projectFile(r,operation,format)
         });
       }
       r.embedded.sync(r.props,r.pending);
@@ -211,9 +251,13 @@ window.FnsCanvasModules=(()=>{
       // Do not expose board navigation while a completed edit is still in the
       // native queue. A follow-up open must not hydrate an older snapshot.
       r.closing=true;dismiss.disabled=true;
-      void tail.finally(()=>{if(editing===r)closeApp();});
+      void tail.catch(()=>{}).then(()=>{if(editing===r)closeApp();});
     }
     function detach(r){
+      if(removeTarget?.r===r)dismissRemoval();
+      if(linkFrom?.module_id===r.snap.id){
+        linkFrom=null;plane.dataset.linking='false';text(live,'');
+      }
       if(editing===r)closeApp(false);
       if(owner?.record===r)dropOwner(false);
       r.el.remove();records.delete(r.snap.id);
@@ -518,11 +562,18 @@ window.FnsCanvasModules=(()=>{
       menu.hidden=true;menuAnchor=null;
     }
     function cancel(){
-      dropOwner(false);linkFrom=null;plane.dataset.linking='false';closeMenus();
+      dismissRemoval();dropOwner(false);linkFrom=null;plane.dataset.linking='false';closeMenus();
       for(const r of records.values())syncPorts(r,r.descriptor?.ports||[]);
     }
     function context(e){
-      if(!activeBoard||owner||e.target.closest('.fns-canvas-module,.note,#lines line,.fns-canvas-links path,.fns-canvas-popup'))return;
+      if(!activeBoard||owner||editing||removal.open)return;
+      const record=closestModule(e);
+      if(record&&(record.app||record.el.dataset.compact==='true'||e.target.closest('[data-part=titlebar]'))){
+        stop(e);pick(record);
+        const remove=button(null,'trash',()=>askRemove(record));remove.dataset.removeModule='';
+        remove.append(document.createTextNode(w().close));menu.replaceChildren(remove);menuAnchor=null;placeMenu(e);return;
+      }
+      if(e.target.closest('.fns-canvas-module,.note,#lines line,.fns-canvas-links path,.fns-canvas-popup'))return;
       const available=kinds.filter(kind=>isEnabled(kind.kind));
       if(!wrap.contains(e.target)||!available.length)return;
       stop(e);menuAnchor=world(e);
@@ -535,6 +586,9 @@ window.FnsCanvasModules=(()=>{
         });
         b.dataset.kind=kind.kind;b.append(document.createTextNode(kind.kind==='raster_editor'?w().raster:kind.title||kind.kind));menu.append(b);
       }
+      placeMenu(e);
+    }
+    function placeMenu(e){
       menu.hidden=false;
       const b=menu.getBoundingClientRect();
       menu.style.left=clamp(e.clientX,8,Math.max(8,innerWidth-b.width-8))+'px';menu.style.top=clamp(e.clientY,8,Math.max(8,innerHeight-b.height-8))+'px';
@@ -574,7 +628,7 @@ window.FnsCanvasModules=(()=>{
         r.el.dataset.compact=String(small);r.el.title=small?r.name.textContent:'';
         box(r.el,rect);
       }
-      linkGeometry();layoutDebug();
+      linkGeometry();layoutDebug();onLayout();
     }
     function closestModule(e){
       if(editing&&dialog.contains(e.target))return editing;
@@ -636,6 +690,10 @@ window.FnsCanvasModules=(()=>{
     document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target))closeMenus();},true);
     document.addEventListener('keydown',e=>{
       if(e.isComposing||!activeBoard)return;
+      if(removal.open){
+        if(e.key==='Escape'){stop(e);dismissRemoval();}
+        return;
+      }
       if(e.key==='Escape'&&e.repeat&&editing){stop(e);return;}
       if(e.key==='Escape'&&(owner||!menu.hidden||linkFrom)){stop(e);cancel();return;}
       if(e.key==='Escape'&&editing){stop(e);requestCloseApp();return;}

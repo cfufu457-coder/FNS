@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
 
 pub(super) fn present(board: &Value) -> bool {
-    ["modules", "moduleLinks", "moduleAssets"]
+    ["modules", "moduleLinks", "moduleAssets", "referenceLinks"]
         .iter()
         .any(|k| board.get(k).is_some())
 }
@@ -23,6 +23,37 @@ fn id<'a>(v: &'a Value, k: &str) -> Result<&'a str, String> {
 fn dim(v: &Value, min: f64, max: f64) -> bool {
     v.as_f64()
         .is_some_and(|x| x.is_finite() && x >= min && x <= max)
+}
+pub(crate) const ARCHIVE_MAX: usize = 16 * 1024 * 1024;
+pub(crate) const ARCHIVE_DATA: &str = "data:image/openraster;base64,";
+pub(crate) fn archive_hash(id: &str) -> Option<&str> {
+    id.strip_prefix("ora_").filter(|hash| {
+        hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+}
+pub(super) fn has_archives(board: &Value) -> bool {
+    board["moduleAssets"].as_object().is_some_and(|table| table.keys().any(|key| archive_hash(key).is_some()))
+}
+pub(crate) fn valid_archive(id: &str, bytes: &[u8]) -> bool {
+    use sha2::{Digest, Sha256};
+    bytes.len() <= ARCHIVE_MAX && bytes.starts_with(b"PK\x03\x04")
+        && archive_hash(id).is_some_and(|hash| hash == format!("{:x}", Sha256::digest(bytes)))
+}
+pub(crate) fn decode_archive(id: &str, s: &str) -> Result<Vec<u8>, String> {
+    let encoded = s.strip_prefix(ARCHIVE_DATA).ok_or_else(error)?;
+    if encoded.len() > ARCHIVE_MAX.div_ceil(3) * 4 {
+        return Err(error());
+    }
+    let bytes = STANDARD.decode(encoded).map_err(|_| error())?;
+    if !valid_archive(id, &bytes) {
+        return Err(error());
+    }
+    Ok(bytes)
+}
+fn check_encoded_archive(v: &Value) -> bool {
+    v.as_str().and_then(|s| s.strip_prefix(ARCHIVE_DATA)).is_some_and(|s| {
+        s.starts_with("UEsDB") && s.len() <= ARCHIVE_MAX.div_ceil(3) * 4
+    })
 }
 fn check_png(v: &Value) -> bool {
     let Some(s) = v
@@ -70,7 +101,7 @@ pub(super) fn validate(board: &Value) -> Result<(), String> {
     };
     let mut total = 0;
     for (id1, b) in assets.into_iter().flatten() {
-        if !safe_id(id1) || !check_png(b) {
+        if !safe_id(id1) || if archive_hash(id1).is_some() { !check_encoded_archive(b) } else { !check_png(b) } {
             return Err(error());
         }
         total += b.as_str().unwrap().len();
@@ -116,6 +147,21 @@ pub(super) fn validate(board: &Value) -> Result<(), String> {
             }
         }
     }
+    // Structural threads have no direction or payload. Keep note-only
+    // edges in the legacy graph and require each other endpoint to belong
+    // to the current board (unknown module kinds are legitimate endpoints).
+    let mut refs = BTreeSet::new();
+    for pair in array(board, "referenceLinks", 1024)? {
+        let pair = pair.as_array().filter(|v| v.len() == 2).ok_or_else(error)?;
+        let a = pair[0].as_str().filter(|v| safe_id(v)).ok_or_else(error)?;
+        let b = pair[1].as_str().filter(|v| safe_id(v)).ok_or_else(error)?;
+        let ma = types.contains_key(a);
+        let mb = types.contains_key(b);
+        if a == b || (!ma && !mb) || (!ma && !note_ids.contains(a))
+            || (!mb && !note_ids.contains(b)) || !refs.insert(if a < b {(a,b)} else {(b,a)}) {
+            return Err(error());
+        }
+    }
     let mut seen = BTreeSet::new();
     for l in links {
         let f = id(&l["from"], "module_id")?;
@@ -154,6 +200,11 @@ pub(super) fn validate_portable_assets(board: &Value) -> Result<(), String> {
     }
     if let Some(table) = board["moduleAssets"].as_object() {
         for (key,value) in table {
+            if archive_hash(key).is_some() {
+                decode_archive(key, value.as_str().ok_or_else(error)?)?;
+                continue;
+            }
+
             let encoded = value
                 .as_str()
                 .and_then(|v| v.strip_prefix("data:image/png;base64,"))
@@ -192,6 +243,15 @@ pub(super) fn remap(
             let new = format!("{prefix}_{i}");
             w["id"] = Value::String(new.clone());
             module_ids.insert(old, new);
+        }
+    }
+    if let Some(pairs) = board.get_mut("referenceLinks").and_then(Value::as_array_mut) {
+        for pair in pairs {
+            for endpoint in pair.as_array_mut().ok_or_else(error)? {
+                let old = endpoint.as_str().ok_or_else(error)?;
+                let new = module_ids.get(old).or_else(|| note_ids.get(old)).ok_or_else(error)?;
+                *endpoint = Value::String(new.clone());
+            }
         }
     }
     if let Some(a) = board.get_mut("moduleLinks").and_then(Value::as_array_mut) {

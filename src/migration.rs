@@ -28,13 +28,17 @@ const WORKSPACE_V3: u64 = 3;
 const WORKSPACE_V4: u64 = 4;
 const WORKSPACE_V5: u64 = 5;
 const WORKSPACE_V6: u64 = 6;
+const WORKSPACE_V7: u64 = 7;
+const WORKSPACE_V8: u64 = 8;
 const BOARD_FORMAT: &str = "fns-board";
 const BOARD_V2: u64 = 2;
 const BOARD_V3: u64 = 3;
 const BOARD_V4: u64 = 4;
 const BOARD_V5: u64 = 5;
+const BOARD_V6: u64 = 6;
+const BOARD_V7: u64 = 7;
 #[path = "canvas_data.rs"]
-mod canvas_data;
+pub(crate) mod canvas_data;
 #[path = "daily_transfer.rs"]
 mod daily;
 #[path = "slide_image.rs"]
@@ -441,14 +445,16 @@ pub(super) fn validate_workspace_file(value: &Value) -> Checked<()> {
         || value["format"].as_str() != Some(WORKSPACE_FORMAT)
         || !matches!(
             version,
-            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4 | WORKSPACE_V5 | WORKSPACE_V6)
+            Some(WORKSPACE_V1 | WORKSPACE_V2 | WORKSPACE_V3 | WORKSPACE_V4 | WORKSPACE_V5 | WORKSPACE_V6 | WORKSPACE_V7 | WORKSPACE_V8)
         )
         || (matches!(version, Some(WORKSPACE_V1 | WORKSPACE_V2))
             && workspace_needs_rich_transfer(value))
-        || (!matches!(version, Some(WORKSPACE_V4 | WORKSPACE_V5 | WORKSPACE_V6))
+        || (!matches!(version, Some(WORKSPACE_V4 | WORKSPACE_V5 | WORKSPACE_V6 | WORKSPACE_V7 | WORKSPACE_V8))
             && workspace_needs_stamp_transfer(value))
-        || (!matches!(version, Some(WORKSPACE_V5 | WORKSPACE_V6)) && workspace_needs_slide_transfer(value))
-        || (version != Some(WORKSPACE_V6) && workspace_has_canvas(value))
+        || (!matches!(version, Some(WORKSPACE_V5 | WORKSPACE_V6 | WORKSPACE_V7 | WORKSPACE_V8)) && workspace_needs_slide_transfer(value))
+        || (!matches!(version, Some(WORKSPACE_V6 | WORKSPACE_V7 | WORKSPACE_V8)) && workspace_has_canvas(value))
+        || ((version == Some(WORKSPACE_V8)) != value["boards"].as_array().is_some_and(|boards| boards.iter().any(canvas_data::has_archives)))
+        || (version != Some(WORKSPACE_V8) && ((version == Some(WORKSPACE_V7)) != value["boards"].as_array().is_some_and(|boards|boards.iter().any(|b|b.get("referenceLinks").is_some()))))
         || (version == Some(WORKSPACE_V1) && daily::contains_content(&value["days"]))
         || value.get("board").is_some()
         || value.get("notes").is_some()
@@ -718,10 +724,12 @@ pub(super) fn validate_board_export(content: &Value) -> Checked<()> {
     let valid_envelope = if versioned {
         let version = content["version"].as_u64();
         content["format"].as_str() == Some(BOARD_FORMAT)
-            && matches!(version, Some(BOARD_V2 | BOARD_V3 | BOARD_V4 | BOARD_V5))
-            && (matches!(version, Some(BOARD_V3 | BOARD_V4 | BOARD_V5)) || !board_needs_stamp_transfer(board))
-            && (matches!(version, Some(BOARD_V4 | BOARD_V5)) || !board_needs_slide_transfer(board))
-            && (version == Some(BOARD_V5) || !canvas_data::present(board))
+            && matches!(version, Some(BOARD_V2 | BOARD_V3 | BOARD_V4 | BOARD_V5 | BOARD_V6 | BOARD_V7))
+            && (matches!(version, Some(BOARD_V3 | BOARD_V4 | BOARD_V5 | BOARD_V6 | BOARD_V7)) || !board_needs_stamp_transfer(board))
+            && (matches!(version, Some(BOARD_V4 | BOARD_V5 | BOARD_V6 | BOARD_V7)) || !board_needs_slide_transfer(board))
+            && (matches!(version, Some(BOARD_V5 | BOARD_V6 | BOARD_V7)) || !canvas_data::present(board))
+            && ((version == Some(BOARD_V7)) == canvas_data::has_archives(board))
+            && (version == Some(BOARD_V7) || ((version == Some(BOARD_V6)) == board.get("referenceLinks").is_some()))
             && content.as_object().is_some_and(|fields| fields.len() == 4)
     } else {
         !canvas_data::present(board)

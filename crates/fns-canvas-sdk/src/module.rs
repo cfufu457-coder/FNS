@@ -154,6 +154,19 @@ pub trait CanvasModule {
     fn hydrate(&mut self, _assets: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<(), ModuleError> {
         Ok(())
     }
+    /// Optional project codecs for trusted native modules. The host owns the
+    /// picker, limits and paths; the module only receives or returns bytes.
+    fn project_formats(&self) -> &[&str] {
+        &[]
+    }
+    /// On failure, leave the document and queued assets unchanged. Successful
+    /// imports stage new durable assets via `take_asset_writes`.
+    fn import_project(&mut self, _format: &str, _bytes: &[u8], _write_budget: usize) -> Result<(), ModuleError> {
+        Err("Формат проекта не поддерживается".into())
+    }
+    fn export_project(&self, _format: &str) -> Result<Vec<u8>, ModuleError> {
+        Err("Формат проекта не поддерживается".into())
+    }
     fn take_asset_writes(&mut self) -> Vec<(String, Vec<u8>)> {
         Vec::new()
     }

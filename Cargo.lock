@@ -317,7 +317,7 @@ dependencies = [
 
 [[package]]
 name = "fns"
-version = "4.0.7"
+version = "4.0.8"
 dependencies = [
  "base64",
  "flate2",

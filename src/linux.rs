@@ -81,6 +81,7 @@ unsafe extern "C" {
     fn gtk_file_chooser_add_filter(chooser: Ptr, filter: Ptr);
     fn gtk_file_filter_new() -> Ptr;
     fn gtk_file_filter_set_name(filter: Ptr, name: *const c_char);
+    fn gtk_file_filter_add_pattern(filter: Ptr, pattern: *const c_char);
     fn gtk_file_filter_add_mime_type(filter: Ptr, mime: *const c_char);
     fn gtk_native_dialog_set_modal(dialog: Ptr, modal: c_int);
     fn gtk_native_dialog_show(dialog: Ptr);
@@ -699,6 +700,7 @@ unsafe fn handle(h: &Host, act: Action) {
                 .platform_result(id, Ok(serde_json::Value::Null));
         }
         Action::OpenExactAlarmSettings => {}
+        Action::PickCanvasProject { id, request, generation } => unsafe { new_open_dialog(h, id, OpenPurpose::CanvasProject(request, generation)) },
         Action::PickNoteVideo { id } => unsafe { new_note_video_dialog(h, id) },
         Action::Reminders { id, alarms } => {
             drop(alarms); // Desktop reminders are delivered by the open window.
@@ -722,6 +724,9 @@ unsafe fn new_save_dialog(h: &Host, id: u64, name: String, bytes: Vec<u8>) {
         if d.is_null() {
             h.app.borrow_mut().export_to(id, None, bytes);
             return;
+        }
+        if name.ends_with(".ora") {
+            add_ora_filter(d);
         }
         let name = CString::new(name).unwrap_or_else(|_| c"board.fns.json".to_owned());
         gtk_file_chooser_set_current_name(d, name.as_ptr());
@@ -772,44 +777,80 @@ unsafe extern "C" fn save_response(d: Ptr, response: c_int, data: Ptr) {
     }
 }
 
-struct NoteVideoDialog {
+enum OpenPurpose {
+    NoteVideo,
+    CanvasProject(crate::canvas::project::Request, u64),
+}
+impl OpenPurpose {
+    fn deliver(&self, h: &Host, id: u64, path: Option<PathBuf>) {
+        let mut app = h.app.borrow_mut();
+        match self {
+            Self::NoteVideo => app.note_video_from(id, path),
+            Self::CanvasProject(request, generation) => app.canvas_project_from(id, request.clone(), *generation, path),
+        }
+    }
+}
+
+struct OpenDialog {
     host: *const Host,
     id: u64,
+    purpose: OpenPurpose,
+}
+
+unsafe fn add_ora_filter(d: Ptr) {
+    unsafe {
+        let filter = gtk_file_filter_new();
+        gtk_file_filter_set_name(filter, c"OpenRaster (*.ora)".as_ptr());
+        gtk_file_filter_add_pattern(filter, c"*.[oO][rR][aA]".as_ptr());
+        gtk_file_chooser_add_filter(d, filter);
+    }
 }
 
 unsafe fn new_note_video_dialog(h: &Host, id: u64) {
+    unsafe { new_open_dialog(h, id, OpenPurpose::NoteVideo) }
+}
+
+unsafe fn new_open_dialog(h: &Host, id: u64, purpose: OpenPurpose) {
     if !h.alive.get() || !h.dialog.get().is_null() || h.closing.get().is_some() {
-        h.app.borrow_mut().note_video_from(id, None);
+        purpose.deliver(h, id, None);
         return;
     }
     unsafe {
-        let d = gtk_file_chooser_native_new(c"Выбрать видео для заметки".as_ptr(), h.window, 0, null(), null());
+        let title = match &purpose {
+            OpenPurpose::NoteVideo => c"Выбрать видео для заметки",
+            OpenPurpose::CanvasProject(..) => c"Проект FLS: открыть OpenRaster",
+        };
+        let d = gtk_file_chooser_native_new(title.as_ptr(), h.window, 0, null(), null());
         if d.is_null() {
-            h.app.borrow_mut().note_video_from(id, None);
+            purpose.deliver(h, id, None);
             return;
         }
-        let filter = gtk_file_filter_new();
-        gtk_file_filter_set_name(filter, c"Видео MP4 и WebM".as_ptr());
-        gtk_file_filter_add_mime_type(filter, c"video/mp4".as_ptr());
-        gtk_file_filter_add_mime_type(filter, c"video/webm".as_ptr());
-        gtk_file_chooser_add_filter(d, filter);
+        match &purpose {
+            OpenPurpose::NoteVideo => {
+                let filter = gtk_file_filter_new();
+                gtk_file_filter_set_name(filter, c"Видео MP4 и WebM".as_ptr());
+                gtk_file_filter_add_mime_type(filter, c"video/mp4".as_ptr());
+                gtk_file_filter_add_mime_type(filter, c"video/webm".as_ptr());
+                gtk_file_chooser_add_filter(d, filter);
+            }
+            OpenPurpose::CanvasProject(..) => add_ora_filter(d),
+        }
         gtk_native_dialog_set_modal(d, 1);
-        let payload = Box::into_raw(Box::new(NoteVideoDialog { host: h, id })).cast();
-        g_signal_connect_data(d, c"response".as_ptr(), cb!(note_video_response), payload, Some(drop_note_video_dialog), 0);
+        let payload = Box::into_raw(Box::new(OpenDialog { host: h, id, purpose })).cast();
+        g_signal_connect_data(d, c"response".as_ptr(), cb!(open_response), payload, Some(drop_open_dialog), 0);
         h.dialog.set(d);
         gtk_native_dialog_show(d);
     }
 }
 
-unsafe extern "C" fn drop_note_video_dialog(data: Ptr, _: Ptr) {
-    drop(unsafe { Box::from_raw(data.cast::<NoteVideoDialog>()) });
+unsafe extern "C" fn drop_open_dialog(data: Ptr, _: Ptr) {
+    drop(unsafe { Box::from_raw(data.cast::<OpenDialog>()) });
 }
 
-unsafe extern "C" fn note_video_response(d: Ptr, response: c_int, data: Ptr) {
+unsafe extern "C" fn open_response(d: Ptr, response: c_int, data: Ptr) {
     unsafe {
-        let params = &*data.cast::<NoteVideoDialog>();
+        let params = &*data.cast::<OpenDialog>();
         let h = &*params.host;
-        let id = params.id;
         let filename = if response == -3 { gtk_file_chooser_get_filename(d) } else { null_mut() };
         let path = if filename.is_null() {
             None
@@ -818,7 +859,7 @@ unsafe extern "C" fn note_video_response(d: Ptr, response: c_int, data: Ptr) {
             g_free(filename.cast());
             Some(path)
         };
-        h.app.borrow_mut().note_video_from(id, path);
+        params.purpose.deliver(h, params.id, path);
         h.dialog.set(null_mut());
         gtk_native_dialog_destroy(d);
         g_object_unref(d);

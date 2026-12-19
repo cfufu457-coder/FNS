@@ -59,6 +59,11 @@
     }
   }
 
+  // Only for note pictures explicitly routed by the native canvas host.
+  // Never accept these URLs as wallpapers, fonts, browser imports or links.
+  function notePng(src) {
+    return typeof src==='string' && /^\.\/note-images\/[A-Za-z0-9_-]{1,128}\/(?:png_|fls_)[a-f0-9]{64}$/.test(src) ? src : '';
+  }
   function video(value) {
     if (!value || typeof value !== 'object' ||
         typeof value.id !== 'string' || !/^video_[a-f0-9]{64}$/.test(value.id) ||
@@ -169,7 +174,8 @@
         }
         const el = doc.createElement(tag);
         if (tag === 'img') {
-          const src = image(child.getAttribute('src'));
+          const raw=child.getAttribute('src');
+          const src = image(raw) || (child.getAttribute('alt')==='Рисунок с холста' && notePng(raw));
           if (!src) continue;
           el.setAttribute('src', src);
           el.setAttribute('alt', (child.getAttribute('alt') || '').slice(0, 512));
@@ -375,7 +381,7 @@
     return safe;
   }
   function canvasBoard(from, into) {
-    if (!['modules','moduleLinks','moduleAssets'].some(key=>Object.hasOwn(from,key))) return;
+    if (!['modules','moduleLinks','moduleAssets','referenceLinks'].some(key=>Object.hasOwn(from,key))) return;
     const modules=array(from.modules??[],32), moduleLinks=array(from.moduleLinks??[],256), assets=object(from.moduleAssets??{});
     if (Object.keys(assets).length>512) fail();
     // Native migration validates exact shape, references and PNG dimensions.
@@ -391,12 +397,21 @@
     if(JSON.stringify(modules).length>4*1024*1024)fail();
     let bytes=0;
     for(const [key,data] of Object.entries(assets)){
-      id(key);if(typeof data!=='string'||!(data.startsWith('data:image/png;base64,')||(/^(?:png|fls)_[a-f0-9]{64}$/.test(key)&&data==='fns-png:'+key))||data.length>6*1024*1024)fail();
+      id(key);if(typeof data!=='string')fail();
+      const ora=/^ora_[a-f0-9]{64}$/.test(key);
+      if(ora){
+        if(data!=='fns-ora:'+key&&(!data.startsWith('data:image/openraster;base64,UEsDB')||data.length>Math.ceil(16*1024*1024/3)*4+"data:image/openraster;base64,".length))fail();
+      }else if(!(data.startsWith('data:image/png;base64,')||(/^(?:png|fls)_[a-f0-9]{64}$/.test(key)&&data==='fns-png:'+key))||data.length>6*1024*1024)fail();
       bytes+=data.length;if(bytes>32*1024*1024)fail();
     }
     into.modules=JSON.parse(JSON.stringify(modules));
     into.moduleLinks=JSON.parse(JSON.stringify(moduleLinks));
     into.moduleAssets={...assets};
+    if(Object.hasOwn(from,'referenceLinks')){
+      const pairs=array(from.referenceLinks,1024), moduleIds=new Set(modules.map(m=>id(m.id)));
+      into.referenceLinks=links(pairs,[...into.notes,...modules]);
+      if(into.referenceLinks.some(([a,b])=>!moduleIds.has(a)&&!moduleIds.has(b)))fail();
+    }
   }
   function board(raw) {
     const b = object(raw);
@@ -593,5 +608,5 @@
     }
     return workspace;
   }
-  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, video, videoFigure, board, db, preview, slideLimits, slides, hasSlideStyle, hotkeys, hotkeyDefaults, isHotkeyBinding})});
+  Object.defineProperty(window, 'fnsClean', {value: Object.freeze({systemFontName, noteFontStyle, html, image, notePng, video, videoFigure, board, db, preview, slideLimits, slides, hasSlideStyle, hotkeys, hotkeyDefaults, isHotkeyBinding})});
 })();

@@ -135,6 +135,15 @@ impl CanvasWindow {
     pub fn update(&mut self, ctx: &AppContext) {
         self.module.update(ctx);
     }
+    pub fn supports_project(&self, format: &str) -> bool {
+        self.module.project_formats().contains(&format)
+    }
+    pub fn import_project(&mut self, format: &str, bytes: &[u8], budget: usize) -> Result<(), String> {
+        self.module.import_project(format, bytes, budget)
+    }
+    pub fn export_project(&self, format: &str) -> Result<Vec<u8>, String> {
+        self.module.export_project(format)
+    }
     pub fn take_asset_writes(&mut self) -> Vec<(String, Vec<u8>)> {
         self.module.take_asset_writes()
     }

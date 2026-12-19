@@ -8,5 +8,3 @@
 #fnsVideoStatus{margin:0;padding:6px 15px;font:500 12px/1.4 system-ui,sans-serif;color:inherit}
 .fns-video-badge{display:flex;gap:4px;align-items:center;margin-top:3px;font:600 11px/1.35 system-ui,sans-serif;pointer-events:none}
 #board .fns-mixed-preview .fns-video-badge{grid-column:1/-1}
-
-#noteFocus #nfPrimaryTools>#noteVideoBtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:max-content;max-width:100%;padding-inline:9px;white-space:nowrap;--fns-icon-gap:5px}

@@ -574,6 +574,7 @@ function save(paperChanged=false){
   const b=db.boards.find(x=>x.id===state.id);
   if(b){b.name=state.name;b.notes=state.notes;b.links=state.links;
     if(Array.isArray(b.moduleLinks)){const ids=new Set([...state.notes,...(b.modules||[])].map(v=>v.id));b.moduleLinks=b.moduleLinks.filter(l=>ids.has(l.to.module_id)&&ids.has(l.from.module_id));}
+    pruneReferences(b);
     if(dirty){b.updated=Date.now();dirty=false;}}
   persistDb();
 }
@@ -765,7 +766,7 @@ function applyLang(){
   for(const [id,key] of STAB)if(id!=='themeBtn')document.getElementById(id).title=T(key);
   logo.title=T('rename');
   searchInput.placeholder=T('searchPh');searchInput.setAttribute('aria-label',T('searchPh'));
-  hint.textContent=linkMode?T('hintLink'):T('hint');
+  hint.textContent=linkMode?referenceHint():T('hint');
   document.getElementById('setT').textContent=T('setT');
   document.getElementById('transTxt').textContent=T('transT');
   document.getElementById('secApp').textContent=T('secApp');
@@ -838,7 +839,9 @@ function canvasBoardSnapshot(b){return {
   modules:b.modules||[],moduleLinks:b.moduleLinks||[],assets:b.moduleAssets||{},noteTargets:canvasTargets()
 };}
 async function putCanvasOutput(b,item){
-  if(!window.fnsClean.image(item.png))return;
+  const source=item.source===('./note-images/'+b.id+'/'+item.asset_id)?window.fnsClean.notePng(item.source):'';
+  const png=source||window.fnsClean.image(item.png);
+  if(!png)return;
   const note=b.notes.find(n=>n.id===item.id);
   if(!note)return;
   const outputId=('out_'+String(item.asset_id)).slice(0,128);
@@ -846,7 +849,7 @@ async function putCanvasOutput(b,item){
     const original=Array.isArray(note.slides)?note.slides:[];
     const used=original.reduce((n,row)=>n+(row.image?.length||0),0);
     if(original.length>=40||used>=1_970_000)throw Error('Достигнут лимит слайдов или картинок.');
-    const image=new Image();image.src=item.png;await image.decode();
+    const image=new Image();image.src=png;await image.decode();
     if(!b.notes.includes(note))return;
     const c=document.createElement('canvas'),k=Math.min(1,768/Math.max(image.naturalWidth,image.naturalHeight));
     c.width=Math.max(1,Math.round(image.naturalWidth*k));c.height=Math.max(1,Math.round(image.naturalHeight*k));
@@ -856,8 +859,16 @@ async function putCanvasOutput(b,item){
     if(src.length>Math.min(190000,2_000_000-used)||!src.startsWith('data:image/jpeg;base64,'))throw Error('Рисунок превышает лимит слайда.');
     note.slides=[...original,{title:'Рисунок с холста',body:'',layout:'image-right',image:src}];
   }else if(item.kind==='note-image'&&note.editorMode!=='presentation'){
+    if(note===focusNote)snapshotEditor();
+    ensureHtml(note);
     if((note.html||'').includes('data-id="'+outputId+'"'))return;
-    note.html=(note.html||'')+imgFigHtml({id:outputId,src:item.png,w:220});
+    const figure=imgFigHtml({id:outputId,src:png,w:220,nativeOutput:!!source});
+    if(!figure)return;
+    if(note===focusNote){
+      nfEditor.insertAdjacentHTML('beforeend',figure);
+      note.html=window.fnsNoteVideo?.snapshot(nfEditor)??nfEditor.innerHTML;
+      labelImageControls();
+    }else note.html=(note.html||'')+figure;
   }else return;
   note.updated=Date.now();
 }
@@ -871,11 +882,13 @@ async function commitCanvasBoard(payload){
   if(payload.modules?.length||payload.moduleLinks?.length||Object.keys(assets).length){
     b.modules=payload.modules||[];b.moduleLinks=payload.moduleLinks||[];b.moduleAssets=assets;
   }else{delete b.modules;delete b.moduleLinks;delete b.moduleAssets;}
+  pruneReferences(b);
   b.updated=Date.now();persistDb();
-  for(const item of window.fnsWin.desktopSlim?[]:(payload.noteOutputs||[])){
+  for(const item of payload.noteOutputs||[]){
+    if(window.fnsWin.desktopSlim&&item.kind!=='note-image')continue;
     try{await putCanvasOutput(b,item);}catch(e){hint.textContent=String(e.message||e);}
   }
-  if(!window.fnsWin.desktopSlim&&payload.noteOutputs?.length){
+  if(payload.noteOutputs?.length){
     if(state.id===b.id&&!focusNote)render();
     persistDb();
   }
@@ -886,8 +899,9 @@ function mountCanvasModules(){
   canvasModulesController=window.FnsCanvasModules?.mount({wrap,board,toBoard:moduleViewportPosition,
     getBoardId:()=>state.id,getCamera:()=>({pan:{x:panX,y:panY},zoom}),getNoteTargets:canvasTargets,
     getExternalOwner:()=>!!(panDrag||drag),
+    onLayout:()=>{if(referenceBoard()?.referenceLinks?.length)drawLinks();},
     isEnabled:kind=>window.fnsExtensions?.enabled(kind)??true,
-    invoke:(_command,data)=>window.fnsWin.canvas(data),onCommit:commitCanvasBoard,
+    invoke:(command,data)=>command==='canvasProject'?window.fnsWin.canvasProject(data):window.fnsWin.canvas(data),onCommit:commitCanvasBoard,
     onError:e=>{hint.textContent=String(e?.message||e).slice(0,220);}});
   window.fnsCanvasModules=canvasModulesController;
 }
@@ -1109,7 +1123,7 @@ addEventListener('resize',()=>{if(!db)return;if(hub.style.display!=='none'){fitH
 
 function clearBoardModes(){
   canvasModulesController?.cancel();canvasModulesController?.closeMenus?.();cancelBoardMove();linkFrom=null;linkMode=false;panDrag=null;
-  linkBtn.classList.remove('active');board.classList.remove('linkmode');
+  linkBtn.classList.remove('active');linkBtn.setAttribute('aria-pressed','false');board.classList.remove('linkmode');clearThreadPick();
   hint.textContent=window.fnsWin.desktopSlim?(lang()==='ru'?'ПКМ по свободному месту → Рисование. Колесо меняет масштаб.':'Right-click the board to add a drawing. Scroll to zoom.'):T('hint');
   wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');
   hubLinkMode=false;hubSel=null;hubLinkBtn.classList.remove('active');hubCards.classList.remove('linking');
@@ -1146,10 +1160,19 @@ searchInput.addEventListener('input',applySearch);
 searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){searchInput.value='';applySearch();searchInput.blur();}});
 wipeBtn.addEventListener('click',()=>{if(window.fnsWin.desktopSlim)return;if(wipeBtn.dataset.arm){wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');linkFrom=null;state.notes=[];state.links=[];markDirty();save();render();}else{const armed=freshId('wipe');wipeBtn.dataset.arm=armed;wipeBtn.textContent=T('wipeArm');setTimeout(()=>{if(wipeBtn.dataset.arm===armed){wipeBtn.dataset.arm='';wipeBtn.textContent=T('wipe');}},3000);}});
 
+<!-- include:board-reference-links.js -->
 function drawLinks(){
-  const points=new Map();
-  if(state.links.length){
-    const wanted=new Set(state.links.flat().map(String)), positions=new Map();
+  const b=referenceBoard(),refs=b?.referenceLinks||[];
+  const edges=refs.length?[...state.links,...refs]:state.links,points=new Map();
+  if(edges.length){
+    const wanted=new Set(edges.flat().map(String)), positions=new Map();
+    if(refs.length){
+      for(const module of wrap.querySelectorAll('.fns-canvas-module[data-module-id]')){
+        if(!wanted.has(module.dataset.moduleId))continue;
+        const r=module.getBoundingClientRect();
+        points.set(module.dataset.moduleId,toBoard({clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+      }
+    }
     for(const note of state.notes){const id=String(note.id);if(wanted.has(id))positions.set(id,note);}
     for(const el of board.querySelectorAll('.note')){
       const n=positions.get(el.dataset.id);
@@ -1159,8 +1182,11 @@ function drawLinks(){
       }
     }
   }
-  paintThreads(svg,state.links,points,(a,b)=>{
-    state.links=state.links.filter(l=>!(l[0]===a&&l[1]===b));markDirty();save();drawLinks();
+  paintThreads(svg,edges,points,(from,to)=>{
+    const b=referenceBoard(),keep=l=>!(l[0]===from&&l[1]===to);
+    state.links=state.links.filter(keep);
+    if(b?.referenceLinks){b.referenceLinks=b.referenceLinks.filter(keep);if(!b.referenceLinks.length)delete b.referenceLinks;}
+    markDirty();save();drawLinks();
   });
 }
 
@@ -1179,7 +1205,7 @@ function labelImageControls(){
   }
   for(const grip of nfEditor.querySelectorAll('.doc-img .img-drag'))grip.textContent=T('dragPhoto');
 }
-function imgFigHtml(im){if(!window.fnsClean.image(im.src))return '';const id=/^[a-zA-Z0-9_-]{1,128}$/.test(im.id||'')?im.id:freshId('img');const align=['left','center','right'].includes(im.align)?im.align:'left';const w=Math.min(4096,Math.max(1,Number(im.w)||240));return '<figure class="doc-img align-'+align+'" contenteditable="false" data-id="'+id+'" style="width:'+w+'px"><div class="img-drag">Перетащи в нужное место</div><img src="'+im.src+'" alt=""><div class="img-bar"><button type="button" data-act="left"></button><button type="button" data-act="right"></button><button type="button" data-act="center"></button><button type="button" data-act="del"></button></div></figure><p><br></p>';}
+function imgFigHtml(im){const native=im.nativeOutput&&window.fnsClean.notePng(im.src);if(!native&&!window.fnsClean.image(im.src))return '';const id=/^[a-zA-Z0-9_-]{1,128}$/.test(im.id||'')?im.id:freshId('img');const align=['left','center','right'].includes(im.align)?im.align:'left';const w=Math.min(4096,Math.max(1,Number(im.w)||240));return '<figure class="doc-img align-'+align+'" contenteditable="false" data-id="'+id+'" style="width:'+w+'px"><div class="img-drag">Перетащи в нужное место</div><img src="'+im.src+'" alt="'+(native?'Рисунок с холста':'')+'"><div class="img-bar"><button type="button" data-act="left"></button><button type="button" data-act="right"></button><button type="button" data-act="center"></button><button type="button" data-act="del"></button></div></figure><p><br></p>';}
 function migrateImgsToHtml(n){ensureImgs(n);if(!n.imgs.length)return;n.html=(n.html||'')+n.imgs.map(imgFigHtml).join('');n.imgs=[];}
 function stripHtmlPreview(h){
   const t=document.createElement('template');t.innerHTML=h||'';
@@ -1811,13 +1837,7 @@ function noteEl(n){ensureHtml(n);migrateImgsToHtml(n);if(!Object.hasOwn(n,'cardC
   fp.classList.remove('show');
   if(linkMode){
     e.preventDefault();
-    if(linkFrom===n.id){linkFrom=null;el.classList.remove('selected');return;}
-    if(!linkFrom){linkFrom=n.id;el.classList.add('selected');return;}
-    const a=linkFrom,b=n.id;
-    const i=state.links.findIndex(l=>(l[0]===a&&l[1]===b)||(l[0]===b&&l[1]===a));
-    if(i>=0)state.links.splice(i,1);else state.links.push([a,b]);
-    linkFrom=null;board.querySelector('.note.selected')?.classList.remove('selected');
-    markDirty();save();drawLinks();return;
+    pickThreadEnd(n.id,el);return;
   }
   if(mmOn||e.target.closest('.editor,button'))return;
   const [sx,sy]=toBoard(e),pos={n,x:n.x,y:n.y};
@@ -1862,8 +1882,8 @@ document.getElementById('add').addEventListener('click',()=>{
      (y+162)*zoom+panY>wrap.clientHeight)centerOn(x+120,y+70,zoom);
   addNote(x,y);
 });
-linkBtn.addEventListener('click',()=>{linkMode=!linkMode;linkFrom=null;linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?T('hintLink'):T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){if(!document.querySelector('dialog[open]'))closeTheme(true);return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;linkFrom=null;board.querySelectorAll('.note.selected').forEach(x=>x.classList.remove('selected'));}});
+linkBtn.addEventListener('click',()=>{linkMode=!linkMode;clearThreadPick();canvasModulesController?.cancel();linkBtn.setAttribute('aria-pressed',String(linkMode));linkBtn.classList.toggle('active',linkMode);board.classList.toggle('linkmode',linkMode);hint.textContent=linkMode?referenceHint():T('hint');board.querySelectorAll('.note.selected').forEach(e=>e.classList.remove('selected'));});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(cpick.classList.contains('show')){closePicker();return;}if(themePanel.classList.contains('show')){if(!document.querySelector('dialog[open]'))closeTheme(true);return;}if(noteFocus.classList.contains('show')){closeNoteFocus();return;}if(langPick.classList.contains('show'))return;if(trainAskEl.classList.contains('show')){trainAskEl.classList.remove('show');return;}if(guide.classList.contains('show')){closeGuide();return;}if(exitPinMode())return;clearThreadPick();}});
 async function attachPhoto(file,target,insert,range=null){
   const src=await shrink(file);
   const figure=imgFigHtml({id:freshId('img'),src,align:'left',w:insert?280:Math.min(280,target.w||240)});

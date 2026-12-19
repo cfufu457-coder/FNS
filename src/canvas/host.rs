@@ -115,6 +115,7 @@ pub struct Host {
     registry: ModuleRegistry,
     overlay_kinds: BTreeSet<&'static str>,
     board: String,
+    board_generation: u64,
     entries: Vec<Entry>,
     links: Vec<Link>,
     assets: BTreeMap<String, Vec<u8>>,
@@ -133,6 +134,7 @@ impl Host {
             overlay_kinds,
             binary: None,
             board: String::new(),
+            board_generation: 0,
             entries: vec![],
             links: vec![],
             assets: BTreeMap::new(),
@@ -174,11 +176,13 @@ impl Host {
             if !key(&id) {
                 return Err("Неверный ID растрового ресурса".into());
             }
-            let b = if super::binary::is_id(&id) && s == super::binary::BinaryAssets::marker(&id) {
+            let b = if super::binary::is_stored_id(&id) && s == super::binary::BinaryAssets::marker(&id) {
                 self.binary.as_ref().and_then(|p|p.get(&id)).ok_or("Нет ресурса холста")?.to_vec()
             } else {
-                let b=png_input(&s)?;
-                if super::binary::is_id(&id) && let Some(pool)=&self.binary {pool.put(&id,&b)?;}
+                let b=if super::binary::is_archive(&id) {
+                    crate::storage::migration::canvas_data::decode_archive(&id,&s)?
+                } else { png_input(&s)? };
+                if super::binary::is_stored_id(&id) && let Some(pool)=&self.binary {pool.put(&id,&b)?;}
                 b
             };
             total += b.len();
@@ -250,6 +254,7 @@ impl Host {
         }
         self.owner = None;
         self.board = board;
+        self.board_generation = self.board_generation.wrapping_add(1);
         self.entries = entries;
         self.assets = assets;
         self.links = links;
@@ -284,41 +289,7 @@ impl Host {
             w.update(&bounded);
             (w.take_asset_writes(), w.take_outputs())
         };
-        // A module emits a batch of immutable PNGs for a single document edit.
-        // Never publish a partial batch or advance its saved metadata on failure.
-        let staged = (|| -> Reply<BTreeMap<String,(Vec<u8>,String)>> {
-            let e=&self.entries[i];
-            let candidate=e.window.as_ref().ok_or("Недоступный модуль")?.snapshot(&e.saved.kind,e.saved.version);
-            let peers=self.entries.iter().enumerate().filter(|(index,_)|*index!=i).map(|(_,e)|pixels(&e.saved)).sum::<usize>();
-            if peers.saturating_add(pixels(&candidate))>MAX_BOARD_PIXELS_BYTES{return Err("Слишком много растровых слоёв на доске".into())}
-            let mut staged:BTreeMap<String,(Vec<u8>,String)>=BTreeMap::new();
-            for (k,b) in writes {
-                if !key(&k) || !b.starts_with(b"\x89PNG\r\n\x1a\n") || b.len()>4*1024*1024 {return Err("Неверный PNG слоя".into())}
-                if let Some(old)=self.assets.get(&k).or_else(||staged.get(&k).map(|v|&v.0)){
-                    if old==&b{continue}
-                    return Err("Растровый ID уже занят".into())
-                }
-                total+=b.len();
-                if total>MAX_ASSETS||self.assets.len()+staged.len()>=512{return Err("Хранилище растровых ресурсов заполнено".into())}
-                let wire=if super::binary::is_id(&k) && let Some(pool)=&self.binary {pool.put(&k,&b)?}else{png_output(&b)};
-                staged.insert(k,(b,wire));
-            }
-            Ok(staged)
-        })();
-        let staged=match staged{
-            Ok(rows)=>rows,
-            Err(error)=>{
-                let old=&self.entries[i].saved;
-                let restored=self.registry.restore(&old.kind,old.id.clone(),old.version,old.state.clone()).and_then(|mut module|{
-                    module.hydrate(&|id|self.assets.get(id).cloned())?;
-                    CanvasWindow::restore(module,old).map_err(str::to_owned)
-                });
-                self.entries[i].window=restored.ok();
-                return Err(error)
-            }
-        };
-        for (k,(b,wire)) in staged {delta.insert(k.clone(),wire);self.assets.insert(k,b);}
-        self.sync_entry(i);
+        self.commit_writes(i, writes, delta, &mut total)?;
         if route {
             let from_ports = self.w_mut(i)?.ports();
             for output in outputs {
@@ -340,7 +311,7 @@ impl Host {
                     let Payload::RasterPng { asset_id } = &output.value else {
                         continue;
                     };
-                    let Some(b) = self.assets.get(asset_id).cloned() else {
+                    let Some(b) = self.assets.get(asset_id).filter(|b| b.starts_with(b"\x89PNG\r\n\x1a\n")).cloned() else {
                         continue;
                     };
                     if let Ok(target) = self.index(&link.to.module_id) {
@@ -366,8 +337,17 @@ impl Host {
                         });
                         next.asset_inputs.push((asset_id.clone(), b));
                         self.updates(target, &next, delta, notes, false)?;
-                    } else if !(self.binary.is_some() && super::binary::is_id(asset_id)) && self.note_targets.get(&link.to.module_id) == Some(&link.to.port_key) {
-                        notes.push(json!({"id":link.to.module_id,"kind":link.to.port_key,"asset_id":asset_id,"png":png_output(&b)}));
+                    } else if self.note_targets.get(&link.to.module_id) == Some(&link.to.port_key) {
+                        let mut note=json!({"id":link.to.module_id,"kind":link.to.port_key,"asset_id":asset_id});
+                        if let Some(pool)=&self.binary && super::binary::is_id(asset_id) {
+                            // Explicit port delivery creates an independent note copy. No image
+                            // bytes enter the IPC response, even for an opaque native extension.
+                            pool.grant_note(&self.board,asset_id)?;
+                            note["source"]=json!(format!("./note-images/{}/{asset_id}",self.board));
+                        } else {
+                            note["png"]=json!(png_output(&b));
+                        }
+                        notes.push(note);
                     }
                 }
             }
@@ -402,6 +382,92 @@ impl Host {
                 && self.note_targets.get(&l.to.module_id) == Some(&l.to.port_key)
         }
     }
+    fn commit_writes(
+        &mut self,
+        i: usize,
+        writes: Vec<(String, Vec<u8>)>,
+        delta: &mut BTreeMap<String, String>,
+        total: &mut usize,
+    ) -> Reply<()> {
+        // A module emits a batch of immutable PNGs for a single document edit.
+        // Never publish a partial batch or advance its saved metadata on failure.
+        let staged = (|| -> Reply<BTreeMap<String,(Vec<u8>,String)>> {
+            let e=&self.entries[i];
+            let candidate=e.window.as_ref().ok_or("Недоступный модуль")?.snapshot(&e.saved.kind,e.saved.version);
+            let peers=self.entries.iter().enumerate().filter(|(index,_)|*index!=i).map(|(_,e)|pixels(&e.saved)).sum::<usize>();
+            if peers.saturating_add(pixels(&candidate))>MAX_BOARD_PIXELS_BYTES{return Err("Слишком много растровых слоёв на доске".into())}
+            let mut staged:BTreeMap<String,(Vec<u8>,String)>=BTreeMap::new();
+            for (k,b) in writes {
+                let archive = super::binary::is_archive(&k);
+                if !key(&k) || if archive { !crate::storage::migration::canvas_data::valid_archive(&k, &b) } else {
+                    !b.starts_with(b"\x89PNG\r\n\x1a\n") || b.len()>4*1024*1024
+                } {return Err("Неверный ресурс модуля".into())}
+                if let Some(old)=self.assets.get(&k).or_else(||staged.get(&k).map(|v|&v.0)){
+                    if old==&b{continue}
+                    return Err("Растровый ID уже занят".into())
+                }
+                *total+=b.len();
+                if *total>MAX_ASSETS||self.assets.len()+staged.len()>=512{return Err("Хранилище растровых ресурсов заполнено".into())}
+                let wire=if super::binary::is_stored_id(&k) && let Some(pool)=&self.binary { pool.put(&k,&b)? }
+                    else if archive { super::binary::portable_archive(&b) } else { png_output(&b) };
+                staged.insert(k,(b,wire));
+            }
+            Ok(staged)
+        })();
+        let staged=match staged{
+            Ok(rows)=>rows,
+            Err(error)=>{
+                let old=&self.entries[i].saved;
+                let restored=self.registry.restore(&old.kind,old.id.clone(),old.version,old.state.clone()).and_then(|mut module|{
+                    module.hydrate(&|id|self.assets.get(id).cloned())?;
+                    CanvasWindow::restore(module,old).map_err(str::to_owned)
+                });
+                self.entries[i].window=restored.ok();
+                return Err(error)
+            }
+        };
+        for (k,(b,wire)) in staged {delta.insert(k.clone(),wire);self.assets.insert(k,b);}
+        self.sync_entry(i);
+        Ok(())
+    }
+
+    pub(crate) fn project_generation(&self, request: &super::project::Request) -> Reply<u64> {
+        self.project_index(request)?;
+        Ok(self.board_generation)
+    }
+
+    fn project_index(&self, request: &super::project::Request) -> Reply<usize> {
+        if self.board != request.board_id || self.owner.is_some() {
+            return Err("Доска сменилась или занят инструмент".into());
+        }
+        let i = self.index(&request.id)?;
+        if !self.overlay_kinds.contains(self.entries[i].saved.kind.as_str()) ||
+            !self.entries[i].window.as_ref().is_some_and(|w| w.supports_project(request.format.as_str())) {
+            return Err("Модуль не поддерживает этот формат проекта".into());
+        }
+        Ok(i)
+    }
+
+    pub(crate) fn project_export(&self, request: &super::project::Request) -> Reply<Vec<u8>> {
+        let i = self.project_index(request)?;
+        self.entries[i].window.as_ref().ok_or("Недоступный модуль")?.export_project(request.format.as_str())
+    }
+
+    pub(crate) fn project_import(&mut self, request: &super::project::Request, generation: u64, bytes: &[u8]) -> Reply<Value> {
+        if self.board_generation != generation {
+            return Err("Доска сменилась, проект не открыт".into());
+        }
+        let i = self.project_index(request)?;
+        let mut total = self.assets.values().map(Vec::len).sum::<usize>();
+        let budget = MAX_ASSETS.saturating_sub(total);
+        let window = self.w_mut(i)?;
+        window.import_project(request.format.as_str(), bytes, budget)?;
+        let writes = window.take_asset_writes();
+        let mut delta = BTreeMap::new();
+        self.commit_writes(i, writes, &mut delta, &mut total)?;
+        Ok(self.response(delta, Vec::new(), true, None, false))
+    }
+
     fn cleanup(&mut self) {
         // Preserve the complete opaque table if an unrecognized type is present.
         if self.entries.iter().any(|e| e.window.is_none()) {
@@ -497,7 +563,8 @@ impl Host {
             delta.extend(
                 self.assets
                     .iter()
-                    .map(|(id, b)| (id.clone(), if self.binary.is_some() && super::binary::is_id(id) {super::binary::BinaryAssets::marker(id)}else{png_output(b)})),
+                    .map(|(id, b)| (id.clone(), if self.binary.is_some() && super::binary::is_stored_id(id) {super::binary::BinaryAssets::marker(id)}
+                        else if super::binary::is_archive(id) {super::binary::portable_archive(b)} else {png_output(b)})),
             );
             return Ok(self.response(delta, notes, false, None, false));
         }
@@ -794,6 +861,59 @@ mod tests {
         )
     }
     #[test]
+    fn native_project_picker_is_bound_to_the_original_board_and_module() {
+        struct TestProject {
+            id: ModuleId,
+            value: u8,
+        }
+        impl CanvasModule for TestProject {
+            fn id(&self) -> ModuleId { self.id.clone() }
+            fn title(&self) -> &str { "Test file module" }
+            fn update(&mut self, _: &AppContext) {}
+            fn ui(&mut self, _: &mut Ui, _: Rect, _: f32) {}
+            fn ports(&self) -> Vec<Port> { vec![] }
+            fn serialize(&self) -> Value { json!(self.value) }
+            fn deserialize(id: ModuleId, _: u32, state: Value) -> Result<Self, String> {
+                Ok(Self { id, value: state.as_u64().unwrap_or(0) as u8 })
+            }
+            fn project_formats(&self) -> &[&str] { &["ora"] }
+            fn import_project(&mut self, _: &str, bytes: &[u8], _: usize) -> Reply<()> {
+                self.value = *bytes.last().ok_or("invalid test document")?;
+                Ok(())
+            }
+            fn export_project(&self, _: &str) -> Reply<Vec<u8>> {
+                let mut out = b"PK\x03\x04".to_vec();
+                out.push(self.value);
+                Ok(out)
+            }
+        }
+
+        let mut registry = ModuleRegistry::default();
+        registry.register(super::super::registry::ModuleType {
+            kind:"test_file", title:"Test file module", version:1,
+            factory:fns_canvas_sdk::registry::factory::<TestProject>,
+        }).unwrap();
+        let mut h = Host::with_registry(registry, BTreeSet::from(["test_file"]));
+        begin(&mut h);
+        let create = json!({"op":"create","boardId":"board","kind":"test_file","id":"file","pos":{"x":200.,"y":100.}});
+        call(&mut h, create.clone());
+        let request = super::super::project::Request::parse(r#"{"boardId":"board","id":"file","operation":"open","format":"ora"}"#).unwrap();
+        assert_eq!(h.project_export(&request).unwrap(), b"PK\x03\x04\0");
+        let generation = h.project_generation(&request).unwrap();
+        let out = h.project_import(&request, generation, b"PK\x03\x04*").unwrap();
+        assert_eq!(out["committed"], true);
+        assert_eq!(out["modules"][0]["state"], 42);
+        assert_eq!(h.project_export(&request).unwrap(), b"PK\x03\x04*");
+
+        begin(&mut h); // Even reopening the same board invalidates the pending picker.
+        call(&mut h, create);
+        assert!(h.project_import(&request, generation, b"PK\x03\x04*").is_err());
+        assert_eq!(h.project_export(&request).unwrap(), b"PK\x03\x04\0");
+        call(&mut h, json!({"op":"action","boardId":"board","id":"file","action":"close"}));
+        assert!(h.project_generation(&request).is_err());
+    }
+
+    #[test]
     fn catalog_and_snapshot_are_read_only_and_invalid_addition_does_not_block_sibling() {
         let mut h = Host::new();
         let catalog = call(&mut h, json!({"op":"catalog"}));
@@ -885,6 +1005,50 @@ mod tests {
     }
 
     #[test]
+    fn native_png_port_to_note_issues_only_a_granted_local_copy() {
+        use sha2::{Digest,Sha256};
+        use crate::canvas::registry::{ModuleType,factory};
+        use crate::canvas::binary::BinaryAssets;
+        struct Sender(ModuleId, bool, bool);
+        impl Sender {
+            fn pixel() -> Vec<u8> { STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=").unwrap() }
+            fn png_id() -> String { format!("fls_{:x}",Sha256::digest(Self::pixel())) }
+        }
+        impl CanvasModule for Sender {
+            fn id(&self)->ModuleId{self.0.clone()}
+            fn title(&self)->&str{"Synthetic native sender"}
+            fn update(&mut self,c:&AppContext) {
+                if c.events.iter().any(|e|matches!(e,UiEvent::Command{name,..} if name=="publish")) {self.1=true;self.2=true;}
+            }
+            fn ui(&mut self,_:&mut Ui,_:Rect,_:f32){}
+            fn serialize(&self)->Value{Value::Null}
+            fn deserialize(id:ModuleId,_:u32,_:Value)->Result<Self,ModuleError>{Ok(Self(id,false,false))}
+            fn ports(&self)->Vec<Port>{vec![Port{key:"image_out".into(),label:"PNG".into(),direction:Direction::Output,payload:PayloadKind::RasterPng}]}
+            fn take_asset_writes(&mut self)->Vec<(String,Vec<u8>)>{if std::mem::take(&mut self.1){vec![(Self::png_id(),Self::pixel())]}else{vec![]}}
+            fn take_outputs(&mut self)->Vec<PortOutput>{if std::mem::take(&mut self.2){vec![PortOutput{port_key:"image_out".into(),value:Payload::RasterPng{asset_id:Self::png_id()}}]}else{vec![]}}
+        }
+        let mut registry=ModuleRegistry::default();
+        registry.register(ModuleType{kind:"native_fixture",title:"PNG",version:1,factory:factory::<Sender>}).unwrap();
+        let mut host=Host::with_registry(registry,BTreeSet::new());
+        let pool=BinaryAssets::default();host.binary=Some(pool.clone());
+        begin(&mut host);
+        call(&mut host,json!({"op":"create","boardId":"board","kind":"native_fixture","id":"sender","pos":{"x":200,"y":100}}));
+        let send=json!({"op":"command","boardId":"board","id":"sender","name":"publish","data":{}});
+        let id=Sender::png_id();
+        let path=format!("note-images/board/{id}");
+        let no_link=call(&mut host,send.clone());
+        assert_eq!(no_link["noteOutputs"],json!([]));assert!(pool.image(&path).is_none());
+        call(&mut host,json!({"op":"link","boardId":"board","from":{"module_id":"sender","port_key":"image_out"},"to":{"module_id":"note","port_key":"note-image"}}));
+        let sent=call(&mut host,send);
+        assert_eq!(sent["noteOutputs"],json!([{"id":"note","kind":"note-image","asset_id":id,"source":format!("./{path}")}]));
+        assert!(!sent.to_string().contains("base64"));
+        call(&mut host,json!({"op":"action","boardId":"board","id":"sender","action":"close"}));
+        assert_eq!(&*pool.image(&path).unwrap(),Sender::pixel().as_slice());
+        assert!(pool.image(&format!("canvas-assets/board/{id}")).is_none());
+        assert!(pool.image(&format!("note-images/other/{id}")).is_none());
+    }
+
+    #[test]
     fn corner_controls_precede_both_resize_edges() {
         let mut h = Host::new();
         begin(&mut h);
@@ -906,6 +1070,28 @@ mod tests {
             w.hit(Vec2 { x: 849., y: 150. }, cam, viewport),
             Some(Hit::Resize(_))
         ));
+    }
+    #[test]
+    fn remove_one_instance_keeps_sibling_data_and_unrelated_links() {
+        let mut h = Host::new();
+        begin(&mut h);
+        create(&mut h, "gone");
+        let before = create(&mut h, "kept")["modules"][1].clone();
+        for from in ["gone", "kept"] {
+            call(&mut h, json!({"op":"link", "boardId":"board",
+                "from":{"module_id":from,"port_key":"image_out"},
+                "to":{"module_id":"note","port_key":"note-image"}}));
+        }
+        let removed = call(&mut h, json!({"op":"action","boardId":"board","id":"gone","action":"close"}));
+        assert_eq!(removed["committed"], true);
+        assert_eq!(removed["modules"], json!([before]));
+        assert_eq!(removed["moduleLinks"], json!([{
+            "from":{"module_id":"kept","port_key":"image_out"},
+            "to":{"module_id":"note","port_key":"note-image"}
+        }]));
+        let snapshot = call(&mut h, json!({"op":"snapshot","boardId":"board"}));
+        assert_eq!(snapshot["modules"], removed["modules"]);
+        assert_eq!(snapshot["moduleLinks"], removed["moduleLinks"]);
     }
     #[test]
     fn body_pointer_commits_once_and_png_survives_reload() {

@@ -201,3 +201,50 @@ fn canvas_import_rejects_png_whose_dimensions_disagree_with_document() {
     bad["modules"][0]["state"]["height"] = json!(2);
     assert!(validate_board_export(&board_file(5,bad)).is_err());
 }
+
+#[test]
+fn structural_threads_remap_and_stay_separate_from_ports() {
+    let mut src=board("scope");
+    src["referenceLinks"]=json!([["note-a","future-b"],["raster-a","future-b"]]);
+    let file=board_file(6,src.clone());
+    validate_board_export(&file).unwrap();
+    validate_workspace_file(&workspace_file(7,vec![src.clone()])).unwrap();
+    let merged=merge(empty(),file,"".into(),0.,0.).unwrap();
+    let copy=&merged["boards"][0];
+    check_after_copy(&src,copy);
+    assert_eq!(copy["referenceLinks"],json!([
+        [copy["notes"][0]["id"],copy["modules"][1]["id"]],
+        [copy["modules"][0]["id"],copy["modules"][1]["id"]]
+    ]));
+    assert!(validate_board_export(&board_file(5,src.clone())).is_err());
+    assert!(validate_workspace_file(&workspace_file(6,vec![src.clone()])).is_err());
+    for refs in [
+        json!([["absent","future-b"]]), json!([["note-a","note-a"]]),
+        json!([["note-a","note-b"]]), json!([["future-b","note-b"],["note-b","future-b"]]),
+        json!([["note-b",null]]), json!([["note-a","future-b","extra"]])
+    ] {
+        src["referenceLinks"]=refs;
+        assert!(validate_board_export(&board_file(6,src.clone())).is_err());
+    }
+}
+
+#[test]
+fn archive_board_and_workspace_require_the_archive_schema_and_verify_digests() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use sha2::{Digest, Sha256};
+    let mut source = board("source");
+    let bytes = b"PK\x03\x04native openraster fixture";
+    let key = format!("ora_{:x}", Sha256::digest(bytes));
+    source["moduleAssets"][&key] = json!(format!("data:image/openraster;base64,{}", STANDARD.encode(bytes)));
+    source["modules"][1]["state"]["original_archive"] = json!(key);
+    source["referenceLinks"] = json!([["note-a","future-b"]]);
+    let input = board_file(7, source.clone());
+    validate_board_export(&input).unwrap();
+    validate_portable_export(&workspace_file(8, vec![source.clone()])).unwrap();
+    assert!(validate_board_export(&board_file(6, source.clone())).is_err());
+    assert!(validate_portable_export(&workspace_file(7, vec![source.clone()])).is_err());
+    let merged = merge(empty(), input, "Imported".into(), 0.0, 0.0).unwrap();
+    assert_eq!(merged["boards"][0]["moduleAssets"][&key], source["moduleAssets"][&key]);
+    source["moduleAssets"][&key] = json!(format!("data:image/openraster;base64,{}", STANDARD.encode(b"PK\x03\x04different")));
+    assert!(validate_board_export(&board_file(7, source)).is_err());
+}

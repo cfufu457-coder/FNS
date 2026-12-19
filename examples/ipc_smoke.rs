@@ -81,6 +81,13 @@ fn main() -> Result<(), String> {
                     let fixture = std::env::var_os("FNS_TEST_NOTE_VIDEO").map(PathBuf::from);
                     app.note_video_from(id, fixture);
                 }
+                Action::PickCanvasProject { id, request, generation } => {
+                    summary = "canvas-project-open";
+                    // Only the harness caller can provide the disposable picker fixture.
+                    // An unset fixture emulates Cancel without modifying any document.
+                    let fixture = std::env::var_os("FNS_TEST_OPEN_ORA").map(PathBuf::from);
+                    app.canvas_project_from(id, request, generation, fixture);
+                }
                 Action::OpenFontCatalog => summary = "catalog", // Test never opens a browser.
                 Action::ListSystemFonts { id } => {
                     summary = "system-fonts";
@@ -127,10 +134,14 @@ fn main() -> Result<(), String> {
                             | "pptx"
                             | "txt"
                             | "md"
+                            | "ora"
                     ));
                     let local = format!("export.{extension}");
-                    app.export_to(id, Some(dir.join(&local)), bytes);
-                    path = Some(json!({"actual":local,"suggested":name}));
+                    let picked = !(extension == "ora" && std::env::var_os("FNS_TEST_CANCEL_ORA_SAVE").is_some());
+                    app.export_to(id, picked.then(|| dir.join(&local)), bytes);
+                    if picked {
+                        path = Some(json!({"actual":local,"suggested":name}));
+                    }
                     summary = "export";
                 }
             };

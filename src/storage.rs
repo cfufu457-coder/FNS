@@ -9,7 +9,7 @@ use std::{
 };
 
 #[path = "migration.rs"]
-mod migration;
+pub(crate) mod migration;
 
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 const DATA: &str = "workspace.json";
@@ -177,6 +177,8 @@ pub fn export(path: &Path, bytes: &[u8]) -> Result<(), String> {
         "pdf" => bytes.starts_with(b"%PDF-"),
         "docx" => office(b"word/document.xml"),
         "pptx" => office(b"ppt/presentation.xml"),
+        "ora" => office(b"image/openraster") && office(b"stack.xml"),
+
         "txt" | "md" => std::str::from_utf8(bytes).is_ok(),
         _ => false,
     };

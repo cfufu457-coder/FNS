@@ -106,6 +106,9 @@ def exercise(browser, html, platform, kind):
                 state.update({"preview_asset_id":ids[0]} if legacy else {"preview_text":CAPTION})
                 current.append({"id":req["id"],"kind":kind,"pos":req["pos"],
                                 "size":{"x":570,"y":380},"mode":"Normal","version":1,"state":state})
+            elif op=="action" and req["action"]=="close":
+                assert any(m["id"]==req["id"] for m in current)
+                current=[m for m in current if m["id"]!=req["id"]]
             elif op=="pointer" and req["phase"]=="up":
                 next(m for m in current if m["id"]==req["id"])["state"]["preview_asset_id"]=ids[1]
             answer=result(req)
@@ -267,6 +270,29 @@ def exercise(browser, html, platform, kind):
         check_px("190,40,10,255")
         dialog.locator("[data-app-dismiss]").click()
         expect(dialog).to_be_hidden()
+        # Miniature can be removed either by context menu (also at distant zoom)
+        # or a visible board button. Neither a normal dismissal nor cancel deletes.
+        marker=len(canvas_messages)
+        thumb.click(button="right")
+        loc('.fns-canvas-add-menu [data-remove-module]').click()
+        confirm=loc('dialog.fns-module-removal')
+        expect(confirm).to_be_visible()
+        expect(confirm.get_by_role('button',name='Отмена')).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(confirm).to_be_hidden()
+        assert len(current)==1 and not any(m["op"]=="action" for m in canvas_messages[marker:])
+        zoom_to(1)
+        node.get_by_role('button',name='Удалить с доски').click()
+        expect(confirm).to_be_visible()
+        confirm.get_by_role('button',name='Удалить с доски').click()
+        expect(node).to_have_count(0)
+        saved()
+        assert [m["id"] for m in canvas_messages[marker:] if m["op"]=="action" and m["action"]=="close"]==ids_before
+        assert workspace["boards"][0].get("modules",[])==[]
+        page.reload()
+        page.wait_for_function("()=>started")
+        enter_board()
+        expect(node).to_have_count(0)
         assert len(ctx.pages)==1 and not page.evaluate("externalFlsQA")
         assert not any(cmd in {"openBrowser","openExternal","launchFls","run","open_process"} for cmd in calls),calls
         assert ids[1] in requests

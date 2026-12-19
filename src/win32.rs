@@ -591,6 +591,16 @@ impl Host {
                     }
                 }
                 Some(Action::OpenExactAlarmSettings) => {}
+                Some(Action::PickCanvasProject { id, request, generation }) => {
+                    let selected = if self.closing.get().is_some() || self.dialog.replace(true) {
+                        None
+                    } else {
+                        let path = open_ora(self.hwnd);
+                        self.dialog.set(false);
+                        path
+                    };
+                    self.app.borrow_mut().canvas_project_from(id, request, generation, selected);
+                }
                 Some(Action::PickNoteVideo { id }) => {
                     if self.closing.get().is_some() || self.dialog.replace(true) {
                         self.app.borrow_mut().note_video_from(id, None);
@@ -702,6 +712,7 @@ impl Host {
 
 fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
     let (filter, suffix) = match name.rsplit_once('.').map(|(_, ext)| ext) {
+        Some("ora") => (w!("OpenRaster (*.ora)\0*.ora\0"), w!("ora")),
         Some("pdf") => (w!("PDF (*.pdf)\0*.pdf\0"), w!("pdf")),
         Some("docx") => (w!("Word (*.docx)\0*.docx\0"), w!("docx")),
         Some("pptx") => (w!("PowerPoint (*.pptx)\0*.pptx\0"), w!("pptx")),
@@ -745,14 +756,22 @@ fn save_dialog(hwnd: HWND, name: &str) -> Option<PathBuf> {
     Some(PathBuf::from(OsString::from_wide(&buffer[..end])))
 }
 
+fn open_ora(hwnd: HWND) -> Option<PathBuf> {
+    open_local_file(hwnd, w!("Проект FLS: открыть OpenRaster"), w!("OpenRaster (*.ora)\0*.ora\0"))
+}
+
 fn open_note_video(hwnd: HWND) -> Option<PathBuf> {
+    open_local_file(hwnd, w!("Выбрать видео для заметки"), w!("Видео (*.mp4; *.webm)\0*.mp4;*.webm\0"))
+}
+
+fn open_local_file(hwnd: HWND, title: windows::core::PCWSTR, filter: windows::core::PCWSTR) -> Option<PathBuf> {
     let mut buffer = vec![0u16; 32_768];
     let mut dialog = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: hwnd,
-        lpstrFilter: w!("Видео (*.mp4; *.webm)\0*.mp4;*.webm\0"),
+        lpstrFilter: filter,
         nFilterIndex: 1,
-        lpstrTitle: w!("Выбрать видео для заметки"),
+        lpstrTitle: title,
         lpstrFile: PWSTR(buffer.as_mut_ptr()),
         nMaxFile: buffer.len() as u32,
         Flags: OFN_EXPLORER

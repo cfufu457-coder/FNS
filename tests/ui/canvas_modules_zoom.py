@@ -76,7 +76,7 @@ def exercise(page):
     page.add_script_tag(path=ASSETS / "canvas_modules.js")
     page.evaluate(FIXTURE)
     first = page.locator('[data-module-id="first"]')
-    close = first.get_by_role("button", name="Закрыть модуль")
+    close = first.get_by_role("button", name="Удалить с доски")
     output = first.locator('[data-port-key="image_out"]')
     tool = first.get_by_role("button", name="Кисть")
     line = page.locator(".fns-canvas-links path")

@@ -272,7 +272,8 @@
     if(!candidate||candidate.html!==html||candidate.legacy!==legacy){
       const prefix='<img src="',start=html.indexOf(prefix)+prefix.length;
       const end=start>=prefix.length?html.indexOf('"',start):-1;
-      const src=window.fnsClean.image(end>start?html.slice(start,end):legacy);
+      const value=end>start?html.slice(start,end):legacy;
+      const src=window.fnsClean.image(value)||(end>0&&html.startsWith('" alt="Рисунок с холста"',end)?window.fnsClean.notePng(value):'');
       candidate={html,legacy,src};thumbnails.set(note,candidate);
     }
     if(!candidate.src)return;
